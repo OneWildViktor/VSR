@@ -547,7 +547,7 @@ function buildShell(): void {
           ${
             tutorialMode
               ? ''
-              : `<button type="button" class="backup-status-btn app-update-btn" id="app-update-btn" hidden title="App Update — click to install" aria-label="App update available. Update now."><span class="backup-status-icon" aria-hidden="true">${icons.download}</span></button>`
+              : `<button type="button" class="backup-status-btn app-update-btn" id="app-update-btn" hidden title="App Update — click to install" aria-label="App update available. Update now."><span class="backup-status-icon" aria-hidden="true">${icons.download}</span><span class="app-update-label">Update available</span></button>`
           }
           <button type="button" class="site-link" id="site-about-btn" aria-haspopup="dialog" aria-controls="about-dialog" aria-label="About" title="About">
             ${icons.siteMark}

@@ -5501,6 +5501,14 @@ body.tutorial-complete .tutorial-banner {
 }
 
 .app-update-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  height: 34px;
+  padding: 0 12px 0 10px;
+  border-radius: 999px;
   border-color: color-mix(in srgb, var(--brand) 48%, var(--line));
   background: var(--brand-soft);
   color: var(--brand-strong);
@@ -5511,6 +5519,18 @@ body.tutorial-complete .tutorial-banner {
   border-color: var(--brand);
   background: #fbe4d6;
   color: var(--brand-strong);
+}
+
+.app-update-btn .backup-status-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.app-update-label {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .app-update-btn .spinner {
@@ -5557,9 +5577,19 @@ body.tutorial-complete .tutorial-banner {
     font-size: 10px;
   }
 
-  .backup-status-btn {
+  .backup-status-btn:not(.app-update-btn) {
     width: 32px;
     height: 32px;
+  }
+
+  .app-update-btn {
+    height: 30px;
+    padding: 0 9px 0 8px;
+    gap: 5px;
+  }
+
+  .app-update-label {
+    font-size: 10px;
   }
 }
 

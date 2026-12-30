@@ -24,6 +24,8 @@ function renderUpdateButton(): void {
   button.classList.toggle('is-busy', applyingUpdate);
   const icon = button.querySelector<HTMLSpanElement>('.backup-status-icon');
   if (icon) icon.innerHTML = applyingUpdate ? icons.spinner : icons.download;
+  const label = button.querySelector<HTMLSpanElement>('.app-update-label');
+  if (label) label.textContent = applyingUpdate ? 'Updating…' : 'Update available';
   button.title = applyingUpdate ? 'Updating…' : 'App Update — click to install';
   button.setAttribute(
     'aria-label',

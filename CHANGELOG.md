@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.5.2-beta] - 2026-12-30
+
+### Changed
+
+- Added a visible “Update available” label to the top-right app update button.
+
 ## [4.5.1-beta] - 2026-12-30
 
 ### Changed
