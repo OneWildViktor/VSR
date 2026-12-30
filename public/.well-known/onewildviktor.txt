@@ -1,0 +1,5 @@
+OneWildViktor - operated by Viktor Dimov, sole trader trading as OneWildViktor
+GitHub: https://github.com/OneWildViktor
+Repository: https://github.com/OneWildViktor/VSR
+Licensing: viktor@onewildviktor.uk
+Commercial licence: https://github.com/OneWildViktor/VSR/blob/main/COMMERCIAL-LICENSE.md
