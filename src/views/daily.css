@@ -1,0 +1,716 @@
+/* Daily workspace: week-at-a-glance view, daily overlay and nested refund dialogs. */
+
+.daily-shell {
+  width: 100%;
+  max-width: 780px;
+  margin: 0 auto;
+}
+
+.daily-shell .page-head {
+  margin-bottom: 18px;
+}
+
+.daily-week-card {
+  width: 100%;
+}
+
+.daily-week-card .card-head {
+  gap: 12px;
+}
+
+.daily-week-card .entry-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 7px;
+}
+
+.daily-week-card .entry-sub {
+  text-transform: none;
+}
+
+.badge-missing {
+  background: var(--warn-soft);
+  border: 1px solid var(--warn-line);
+  color: var(--warn);
+}
+
+.daily-entry-missing {
+  flex: none;
+  padding: 2px 7px;
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.daily-entry-missing svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* Daily overlay dialog */
+
+.daily-modal.section-modal {
+  width: min(880px, calc(100vw - 24px));
+  height: min(88dvh, 920px);
+  max-height: min(92dvh, 940px);
+}
+
+.daily-modal-form {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.daily-modal .section-modal-head {
+  align-items: flex-start;
+}
+
+.daily-modal .section-modal-head .muted {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.daily-modal-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+}
+
+.daily-modal-foot {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.daily-modal-foot .btn.primary {
+  margin-left: auto;
+}
+
+.daily-modal-form .section-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.daily-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px 12px;
+  border: 1px solid var(--warn-line);
+  border-radius: 12px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.daily-notice[hidden] {
+  display: none;
+}
+
+.daily-notice > svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin-top: 1px;
+}
+
+.daily-notice div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.daily-notice strong {
+  font-weight: 700;
+}
+
+.daily-notice span {
+  color: var(--ink-2);
+}
+
+.daily-modal .refunds-section {
+  gap: 10px;
+}
+
+.daily-modal .reconciliation-section {
+  margin: 0;
+}
+
+/* Compact refund rows inside the daily overlay */
+
+.daily-refund-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.daily-refund-row:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+
+.daily-refund-row:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.daily-refund-row.has-error {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px var(--danger-soft);
+}
+
+.daily-refund-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.daily-refund-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+
+.daily-refund-type {
+  font-size: 13px;
+  font-weight: 680;
+  color: var(--ink);
+}
+
+.daily-refund-amount {
+  font-size: 13.5px;
+  font-weight: 720;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.daily-refund-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 11.8px;
+  color: var(--muted);
+}
+
+.daily-refund-note {
+  overflow: hidden;
+  font-size: 11.8px;
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.daily-refund-chev {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  color: var(--faint);
+}
+
+.daily-refund-chev svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Refund dialog */
+
+.refund-dialog {
+  width: min(640px, calc(100vw - 24px));
+  max-width: none;
+  max-height: min(90dvh, 920px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 30px 80px -24px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+.refund-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.refund-dialog::backdrop {
+  background: rgba(18, 14, 13, 0.7);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+.refund-dialog-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: min(90dvh, 920px);
+}
+
+.refund-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex: none;
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.refund-dialog-heading {
+  min-width: 0;
+}
+
+.refund-dialog-heading .eyebrow {
+  margin: 0 0 3px;
+}
+
+.refund-dialog-heading h2 {
+  margin: 0;
+  font-size: clamp(18px, 2.4vw, 21px);
+  font-weight: 740;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.refund-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 18px;
+  overscroll-behavior: contain;
+}
+
+.refund-dialog-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: none;
+  padding: 11px 18px;
+  border-top: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.refund-dialog-foot .btn.ghost.danger-text {
+  margin-right: auto;
+  color: var(--danger);
+}
+
+.refund-dialog-foot .btn.ghost.danger-text:hover:not(:disabled) {
+  background: var(--danger-soft);
+}
+
+.refund-identity-grid {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  align-items: start;
+}
+
+.refund-identity-grid .refund-type-field,
+.refund-identity-grid .refund-amount-field {
+  min-width: 0;
+}
+
+.event-options-select {
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.event-options-select > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.3;
+  cursor: pointer;
+  list-style: none;
+}
+
+.event-options-select > summary::-webkit-details-marker {
+  display: none;
+}
+
+.event-options-select > summary::after {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-right: 2px;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 0.15s ease;
+}
+
+.event-options-select[open] > summary::after {
+  transform: rotate(-135deg);
+}
+
+.event-options-select > summary:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.event-options-menu {
+  display: grid;
+  gap: 2px;
+  padding: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.event-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 8px;
+  border-radius: 7px;
+  color: var(--ink);
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.event-option:hover {
+  background: var(--surface-2);
+}
+
+.event-option input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--brand);
+}
+
+.refund-dialog .refund-platform-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
+}
+
+.refund-dialog .refund-explanation {
+  min-height: 76px;
+}
+
+.refund-dialog .form-error {
+  margin-top: 2px;
+}
+
+/* Refund view mode */
+
+.refund-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.refund-view-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  margin: 0;
+}
+
+.refund-view-details > div {
+  min-width: 0;
+}
+
+.refund-view-details dt {
+  margin-bottom: 3px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.refund-view-details dd {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.refund-view-amount {
+  font-size: 18px !important;
+  font-weight: 740;
+  font-variant-numeric: tabular-nums;
+}
+
+.refund-view-explanation {
+  grid-column: 1 / -1;
+}
+
+.refund-view-muted {
+  color: var(--faint);
+  font-style: italic;
+}
+
+.refund-view-missing {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.refund-view-attachments h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 690;
+  color: var(--ink);
+}
+
+.refund-view-empty {
+  margin: 0;
+  padding: 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.refund-view-media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 10px;
+}
+
+.refund-view-thumb {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+button.refund-view-thumb {
+  cursor: zoom-in;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+button.refund-view-thumb:hover,
+button.refund-view-thumb:focus-visible {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px -8px rgba(31, 26, 25, 0.35);
+}
+
+button.refund-view-thumb:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.refund-view-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #ffffff;
+}
+
+.refund-view-thumb-zoom {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(20, 16, 15, 0.72);
+  color: #ffffff;
+}
+
+.refund-view-thumb-zoom svg {
+  width: 14px;
+  height: 14px;
+}
+
+.refund-view-thumb.is-missing {
+  border-color: var(--danger-line);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.refund-view-thumb.is-loading {
+  border-style: dashed;
+}
+
+.refund-view-thumb.is-missing svg,
+.refund-view-thumb.is-loading svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Enlarged receipt / attachment preview */
+
+.daily-image-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 24px;
+  border: 0;
+  background: rgba(12, 10, 9, 0.92);
+  color: #ffffff;
+  overflow: hidden;
+}
+
+.daily-image-dialog[open] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.daily-image-dialog::backdrop {
+  background: rgba(12, 10, 9, 0.75);
+}
+
+.daily-image-dialog .image-overlay-close {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 1;
+}
+
+/* Responsive */
+
+@media (max-width: 760px) {
+  .daily-modal.section-modal {
+    width: calc(100vw - 16px);
+    height: 92dvh;
+    max-height: 92dvh;
+  }
+
+  .refund-dialog {
+    width: calc(100vw - 16px);
+    max-height: 92dvh;
+  }
+
+  .refund-dialog-card {
+    max-height: 92dvh;
+  }
+
+  .refund-dialog-head {
+    padding: 14px 14px 11px;
+  }
+
+  .refund-dialog-body {
+    padding: 14px;
+  }
+
+  .refund-dialog-foot {
+    padding: 10px 14px;
+  }
+}
+
+@media (max-width: 540px) {
+  .daily-week-card .entry-title {
+    white-space: normal;
+  }
+
+  .daily-modal-foot .btn,
+  .refund-dialog-foot .btn {
+    flex: 1 1 auto;
+  }
+
+  .daily-modal-foot .btn.primary {
+    margin-left: 0;
+  }
+
+  .refund-dialog-foot .btn.ghost.danger-text {
+    flex-basis: 100%;
+    margin-right: 0;
+  }
+
+  .refund-identity-grid,
+  .refund-dialog .refund-platform-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .refund-view-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .refund-view-explanation {
+    grid-column: auto;
+  }
+
+  .refund-view-media-grid {
+    grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  }
+}
+
+@media (max-width: 380px) {
+  .daily-modal .section-modal-head,
+  .daily-modal .section-modal-body,
+  .daily-modal .section-modal-foot {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .refund-dialog-head,
+  .refund-dialog-body,
+  .refund-dialog-foot {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .daily-image-dialog {
+    padding: 12px;
+  }
+
+  .daily-image-dialog .image-overlay-close {
+    top: 10px;
+    right: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .daily-refund-row,
+  .refund-view-thumb {
+    transition: none;
+  }
+}

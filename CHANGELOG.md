@@ -1,0 +1,97 @@
+# Changelog
+
+Notable updates to Vik’s Store Report.
+
+## [4.2.1-beta] - 2026-12-30
+
+### Changed
+
+- Cross-device locking now uses instant WebSocket push, with HTTP fallback.
+
+### Fixed
+
+- PDF: Sickness stays with the preceding sections when it fits.
+
+## [4.1.3-beta] - 2026-12-30
+
+### Fixed (v4.1.1-beta → v4.1.3-beta)
+
+- Fixed cross-device locking, faster lock checks, Safari update checks, and logout signing out other devices.
+
+## [4.1.0-beta] - 2026-12-30
+
+### Added
+
+- Same-device tab protection and cross-device Drive conflict prompts with active-device locking and takeover.
+
+## [4.0.1-beta] - 2026-12-30
+
+### Added (v4.0.0-beta → v4.0.1-beta)
+
+- Guided tutorial and trial mode, 500-character report text fields, and About/UI polish.
+
+## [3.1.22-beta] - 2026-12-30
+
+### Changed (v3.1.18-beta → v3.1.22-beta)
+
+- Updated refund totals and PDF Events & Refunds layout.
+
+## [3.1.17-beta] - 2026-12-30
+
+### Fixed (v3.1.11-beta → v3.1.17-beta)
+
+- Fixed Google Drive sign-in on Safari/iOS and added update prompts for stale versions.
+
+## [3.1.10-beta] - 2026-12-29
+
+### Changed (v3.1.3-beta → v3.1.10-beta)
+
+- Settings and About polish, including password reveal and update controls.
+
+## [3.1.2-beta] - 2026-12-29
+
+### Changed (v3.1.0-beta → v3.1.2-beta)
+
+- Added multi-option Till events, in-app update prompts, and clearer event counts.
+
+## [3.0.2-beta] - 2026-12-29
+
+### Added (v3.0.0-beta → v3.0.2-beta)
+
+- Google Drive backups, restore and delete controls, and the Report ready dialog.
+
+## [2.5.9-beta] - 2026-12-29
+
+### Added (v2.5.1-beta → v2.5.9-beta)
+
+- Setup backup import, G4S appendix, legal pages, and report polish.
+
+## [2.5.0-beta] - 2026-12-28
+
+### Added
+
+- Theme setting, setup wizard, auto-saved settings, and safer data controls.
+
+## [2.4.1-beta] - 2026-12-28
+
+### Added (v2.4.0-beta → v2.4.1-beta)
+
+- First-run tour, changelog overlay, Daily default view, and mobile fixes.
+
+## [2.3.0-beta] - 2026-12-28
+
+### Added
+
+- Edit overlays, inline password setup, showcase reports, and PDF cleanup.
+
+## [2.2.0-beta] - 2026-12-28
+
+### Added
+
+- Redesigned Daily workspace and added structured sickness, labour cost, and G4S collection.
+
+## [2.1.0-beta]
+
+### Added
+
+- Initial release: daily summaries, weekly reports, refunds, backups, and PDF export.

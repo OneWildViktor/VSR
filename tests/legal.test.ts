@@ -1,0 +1,72 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+function readPublicFile(name: string): string {
+  return readFileSync(new URL(`../public/${name}`, import.meta.url), 'utf8');
+}
+
+function flat(html: string): string {
+  return html.replace(/\s+/g, ' ');
+}
+
+describe('legal pages', () => {
+  it('ships the privacy policy with Google Limited Use disclosure and contact details', () => {
+    const privacy = readPublicFile('privacy.html');
+    expect(privacy).toContain('Privacy Policy');
+    expect(privacy).toContain('30 December 2026');
+    expect(privacy).toContain('viktor@onewildviktor.uk');
+    expect(privacy).toContain('drive.file');
+    expect(privacy).toContain('Google API Services User Data Policy');
+    expect(privacy).toContain('Limited Use requirements');
+    expect(privacy).toContain('Connecting Google Drive is required to use the App');
+    expect(privacy).not.toContain('local-first reporting app');
+    expect(privacy).not.toContain('Optional Google Drive backups');
+    expect(privacy).toContain('vsr-auth.onewildviktor.uk');
+    expect(privacy).toContain('Cloudflare KV');
+    expect(privacy).toContain('Delete all data in the App deletes the local database');
+    expect(flat(privacy)).toContain('not encrypted at rest');
+    expect(flat(privacy)).toContain('Delete local data only');
+    expect(flat(privacy)).toContain('host-only');
+    expect(flat(privacy)).toContain('Clearing your browser or app storage');
+    expect(flat(privacy)).toContain('Cookies and browser storage');
+    expect(flat(privacy)).toContain('vsr_drive_session');
+    expect(flat(privacy)).toContain('vsr_drive_state');
+    expect(flat(privacy)).toContain('one-way hash of your Google Drive account identifier');
+    expect(flat(privacy)).toContain('Cloudflare Durable Object');
+    expect(flat(privacy)).toContain('WebSocket connection');
+    expect(flat(privacy)).toContain('random device identifier');
+    expect(flat(privacy)).toContain('strictly necessary');
+    expect(flat(privacy)).not.toContain('report-snapshots');
+  });
+
+  it('ships the Google Drive connection gate with clear storage messaging', () => {
+    const connect = readFileSync(new URL('../connect.html', import.meta.url), 'utf8');
+    expect(connect).toContain('Google Drive Required');
+    expect(connect).toContain('has no servers of its own');
+    expect(connect).toContain('connect-drive-btn');
+    expect(connect).toContain('./privacy.html');
+    expect(connect).toContain('./terms.html');
+    expect(connect).toContain('Use another Google account');
+    expect(connect).toContain('Start fresh (delete old Google Drive backup)');
+    expect(connect).toContain('Keep this device’s data');
+    const connectScript = readFileSync(new URL('../src/connect.ts', import.meta.url), 'utf8');
+    expect(connectScript).toContain('Connect Google Drive');
+  });
+
+  it('ships the terms of service with governing law and backup responsibilities', () => {
+    const terms = readPublicFile('terms.html');
+    expect(terms).toContain('Terms of Service');
+    expect(terms).toContain('30 December 2026');
+    expect(terms).toContain('viktor@onewildviktor.uk');
+    expect(terms).toContain('England and Wales');
+    expect(terms).toContain('cannot be reset or recovered');
+    expect(terms).toContain('Cloudflare Worker token broker');
+    expect(terms).toContain('Noncommercial Source License 1.0');
+    expect(flat(terms)).toContain('separate paid commercial licence');
+    expect(flat(terms)).toContain('automatic backup file');
+    expect(flat(terms)).toContain('backup files and folders from Google Drive');
+    expect(flat(terms)).toContain('Delete local data only');
+    expect(flat(terms)).toContain('Clearing browser or app storage');
+    expect(flat(terms)).not.toContain('report-snapshots');
+  });
+});

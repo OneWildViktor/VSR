@@ -1,0 +1,14 @@
+node_modules/
+dist/
+*.log
+.env
+.env.*
+!.env.example
+.wrangler/
+.dev.vars
+.dev.vars.*
+CONTEXT.md
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

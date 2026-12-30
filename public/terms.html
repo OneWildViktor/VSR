@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="description" content="Terms of Service for Vik’s Store Report.">
+    <title>Terms of Service · Vik’s Store Report</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+    <style>
+      :root {
+        --bg: #f5f3f0;
+        --surface: #ffffff;
+        --surface-2: #faf8f6;
+        --ink: #1c1817;
+        --ink-2: #3a3432;
+        --muted: #5f5854;
+        --faint: #817873;
+        --line: #e5dfda;
+        --brand: #d95824;
+        --brand-strong: #9f3300;
+        --brand-soft: #fdf0e8;
+        --font: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--font);
+        font-size: 15px;
+        line-height: 1.65;
+      }
+
+      a {
+        color: var(--brand-strong);
+        text-underline-offset: 2px;
+      }
+
+      .page {
+        width: min(760px, calc(100vw - 32px));
+        margin: 0 auto;
+        padding: 28px 0 48px;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 18px;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--ink);
+        text-decoration: none;
+        font-weight: 750;
+        letter-spacing: -0.01em;
+      }
+
+      .brand img {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+      }
+
+      .back-link {
+        font-size: 13px;
+        font-weight: 650;
+        text-decoration: none;
+      }
+
+      .card {
+        padding: clamp(22px, 5vw, 42px);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        background: var(--surface);
+        box-shadow: 0 20px 50px -34px rgba(28, 24, 23, 0.35);
+      }
+
+      .eyebrow {
+        margin: 0 0 8px;
+        color: var(--brand);
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(30px, 5vw, 42px);
+        line-height: 1.08;
+        letter-spacing: -0.035em;
+      }
+
+      .updated {
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .intro {
+        margin: 22px 0 0;
+        padding: 14px 16px;
+        border: 1px solid var(--line);
+        border-left: 4px solid var(--brand);
+        border-radius: 10px;
+        background: var(--surface-2);
+        color: var(--ink-2);
+      }
+
+      h2 {
+        margin: 34px 0 10px;
+        padding-top: 22px;
+        border-top: 1px solid var(--line);
+        font-size: 20px;
+        line-height: 1.25;
+        letter-spacing: -0.02em;
+      }
+
+      p {
+        margin: 10px 0 0;
+        color: var(--ink-2);
+        overflow-wrap: anywhere;
+      }
+
+      ul {
+        margin: 10px 0 0;
+        padding-left: 22px;
+        color: var(--ink-2);
+      }
+
+      li {
+        overflow-wrap: anywhere;
+      }
+
+      code {
+        padding: 1px 5px;
+        border-radius: 5px;
+        background: var(--surface-2);
+        font-size: 0.86em;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
+
+      li + li {
+        margin-top: 6px;
+      }
+
+      strong {
+        color: var(--ink);
+      }
+
+      .footer {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+        margin-top: 22px;
+        color: var(--muted);
+        font-size: 12.5px;
+      }
+
+      .footer a {
+        color: var(--muted);
+      }
+
+      @media (max-width: 520px) {
+        .page {
+          padding-top: 18px;
+        }
+
+        .card {
+          border-radius: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="topbar">
+        <a class="brand" href="./index.html">
+          <img src="./favicon.svg" alt="">
+          <span>Vik’s Store Report</span>
+        </a>
+        <a class="back-link" href="./index.html">Back to the app</a>
+      </header>
+
+      <article class="card">
+        <p class="eyebrow">Legal</p>
+        <h1>Terms of Service</h1>
+        <p class="updated">Effective date: 30 December 2026</p>
+
+        <p class="intro">
+          These Terms of Service (“Terms”) govern your use of Vik’s Store Report (the “App”), operated by Viktor
+          Dimov. By using the App, you agree to these Terms.
+        </p>
+
+        <h2>1. The App</h2>
+        <p>
+          Vik’s Store Report is a reporting app for recording daily shop summaries, refunds, weekly
+          report notes and PDF reports. Working data is kept on your device and backed up to your own Google
+          Drive. It is provided in beta and may change as it is developed.
+        </p>
+        <p>
+          The App is available under the Noncommercial Source License 1.0. Personal, educational, research,
+          community and evaluation use is free. Any business, commercial or operational use by an organisation
+          requires a separate paid commercial licence from OneWildViktor; contact
+          <a href="mailto:viktor@onewildviktor.uk">viktor@onewildviktor.uk</a>.
+        </p>
+        <p>
+          The App is a record-keeping aid only. It is not accounting, tax, legal or financial advice. You are
+          responsible for checking figures, reports and records for accuracy and for complying with your own
+          legal, employment, tax and record-keeping obligations.
+        </p>
+
+        <h2>2. Your data and backups</h2>
+        <ul>
+          <li>Your store data is stored locally on your device and backed up to your own Google Drive. You are responsible for keeping your device and Google Account secure.</li>
+          <li>
+            Encryption passwords cannot be reset or recovered. If you lose your encryption password, you may
+            not be able to open encrypted backups or PDFs.
+          </li>
+          <li>
+            Deleting all data in the App removes the local database and the App’s backup files and folders from
+            Google Drive, and cannot be undone. If Google Drive cannot be reached, you may choose Delete local
+            data only, which deletes the local copy while leaving the encrypted backup in Google Drive.
+          </li>
+          <li>Logging out of Google Drive removes the local copy of your data from this device while leaving the encrypted backup in Google Drive.</li>
+          <li>
+            Clearing browser or app storage, or uninstalling the App, does not delete backups in Google Drive
+            or delete the Worker session. Use Log out first to remove this device’s data and Worker session,
+            or revoke access in your Google Account to disconnect the App everywhere.
+          </li>
+          <li>
+            The App may export encrypted backup files. You choose where to save them. I do not store a copy of
+            your backups or data and cannot recover lost data for you.
+          </li>
+          <li>Keep your device, backups and encryption password safe, and check that backups open successfully when you need them.</li>
+        </ul>
+
+        <h2>3. Google Drive backups</h2>
+        <ul>
+          <li>
+            You must connect your Google Drive account to use the App. You authorise the App to create, read
+            and manage only the backup files it creates in your Google Drive using the
+            <code>drive.file</code> permission.
+          </li>
+          <li>
+            Automatic backups overwrite a single automatic backup file. Generating a report triggers an
+            immediate backup that overwrites that same automatic backup file. Do not rely on Google Drive as
+            your only copy of important records.
+          </li>
+          <li>
+            Google OAuth tokens are handled by a Cloudflare Worker token broker and stored in Cloudflare KV,
+            linked to a host-only HttpOnly browser session that expires after at most one year. Only OAuth
+            credentials are stored there; your App data remains in local storage and your Google Drive. Logging
+            out in the App deletes this device’s stored token session without revoking access on your other
+            devices. Revoke access in your Google Account to disconnect the App everywhere.
+          </li>
+          <li>
+            Your use of Google Drive and Cloudflare is also governed by their respective terms and policies.
+            Google Drive and Cloudflare are third-party services and I do not control their availability,
+            features, quotas or data practices.
+          </li>
+          <li>
+            Google Drive connections can fail, be interrupted or be revoked by you or Google. I am not
+            responsible for Google Drive outages or for backup files you delete or lose there.
+          </li>
+        </ul>
+
+        <h2>4. Acceptable use</h2>
+        <p>You agree not to:</p>
+        <ul>
+          <li>use the App for anything unlawful or fraudulent;</li>
+          <li>store or share illegal content or malicious files;</li>
+          <li>interfere with the App’s operation, hosting or security, or attempt to access systems you are not authorised to use;</li>
+          <li>enter personal data about other people without having a lawful reason and any necessary permissions or notices.</li>
+        </ul>
+
+        <h2>5. Availability and changes</h2>
+        <p>
+          The App is provided “as is” and “as available”. Features may be added, changed, suspended or removed
+          at any time during development. I do not guarantee that the App will always be available, error-free
+          or compatible with every device or browser.
+        </p>
+
+        <h2>6. Disclaimer of warranties</h2>
+        <p>
+          To the fullest extent permitted by law, the App is provided without warranties of any kind, express
+          or implied, including warranties of accuracy, fitness for a particular purpose, reliability or
+          uninterrupted access. Nothing in these Terms excludes or limits any rights you have that cannot
+          lawfully be excluded or limited, including your statutory rights as a consumer.
+        </p>
+
+        <h2>7. Limitation of liability</h2>
+        <p>
+          To the fullest extent permitted by law, I will not be liable for any indirect, incidental, special,
+          consequential or punitive loss, or for any loss of profits, business, revenue, goodwill or data
+          arising out of or in connection with your use of or inability to use the App. Where the App is
+          provided free of charge, my total liability to you in connection with the App is limited to the
+          amount you paid to use it (if any), to the fullest extent permitted by law.
+        </p>
+
+        <h2>8. Intellectual property</h2>
+        <p>
+          The App, its design and its content (excluding your own data and content) belong to OneWildViktor and
+          are protected by applicable intellectual property laws. These Terms do not give you ownership of the
+          App itself. You retain ownership of the data you enter and create in the App.
+        </p>
+
+        <h2>9. Third-party services and links</h2>
+        <p>
+          The App may link to third-party services such as Google Drive. I am not responsible for third-party
+          services, their availability or their terms and policies.
+        </p>
+
+        <h2>10. Changes to these Terms</h2>
+        <p>
+          I may update these Terms from time to time. The updated version will be posted on this page with a new
+          effective date. Continuing to use the App after changes means you accept the updated Terms.
+        </p>
+
+        <h2>11. Governing law</h2>
+        <p>
+          These Terms are governed by the laws of England and Wales. Any disputes will be subject to the
+          non-exclusive jurisdiction of the courts of England and Wales.
+        </p>
+
+        <h2>12. Contact</h2>
+        <p>
+          OneWildViktor<br>
+          Email: <a href="mailto:viktor@onewildviktor.uk">viktor@onewildviktor.uk</a>
+        </p>
+      </article>
+
+      <footer class="footer">
+        <a href="./privacy.html">Privacy Policy</a>
+        <span aria-hidden="true">·</span>
+        <a href="./terms.html">Terms of Service</a>
+      </footer>
+    </main>
+  </body>
+</html>

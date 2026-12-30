@@ -1,0 +1,765 @@
+import './styles.css';
+import type { AppContext, Tab, ToastKind, UiState } from './app';
+import { aboutDialogHtml, initAboutDialog } from './about';
+import {
+  backupNeedsPassword,
+  parseBackupFile,
+  tryParseEncryptedBackupWithPassword,
+  type ImportedBackup,
+} from './backup';
+import { startOfWeek, todayISO } from './dates';
+import { initAppUpdateHandler } from './app-update';
+import { esc, isDialogBackdropClick } from './dom';
+import { icons } from './icons';
+import {
+  deleteReceipts,
+  getAllReceipts,
+  loadDatabaseData,
+  readDatabaseSnapshot,
+  replaceDatabaseData,
+  saveAppData,
+} from './database';
+import {
+  adoptRemoteBackupBaseline,
+  clearPendingAutoBackup,
+  initDriveBackup,
+  refreshDriveBackupInfo,
+  restoreDriveBackupBytes,
+  scheduleAutoBackup,
+  setDriveConflictHandler,
+  type DriveConflictChoice,
+  type DriveConflictInfo,
+} from './drive-backup';
+import { hasKnownDriveConnection, markDriveConnected, verifyDriveAccess } from './google-drive';
+import {
+  acquireCrossDeviceAccess,
+  ensureActiveCrossDeviceLease,
+  isCrossDeviceLocked,
+} from './cross-device-lock';
+import { acquireInstanceLock } from './instance-lock';
+import { markOnboardingSeen, startOnboardingTour, shouldShowOnboarding } from './onboarding';
+import { shouldShowSetupWizard, startSetupWizard } from './setup-wizard';
+import { collectReceiptIds, countWeeklyReports, emptyData, normalizeData } from './store';
+import { applyTheme, watchSystemTheme } from './theme';
+import {
+  TUTORIAL_SETUP_VALUES,
+  exitTutorial,
+  isTutorialEditingUnlocked,
+  isTutorialMode,
+  unlockTutorialEditing,
+} from './tutorial-mode';
+import { APP_NAME, type AppData, type ReceiptRecord } from './types';
+import { APP_RELEASE } from './version';
+import { renderDaily } from './views/daily';
+import { renderPreview } from './views/preview';
+import { buildRestoreConfirmation, renderSettings } from './views/settings';
+import { renderWeekly } from './views/weekly';
+
+const TABS: Tab[] = ['daily', 'weekly', 'preview', 'settings'];
+const TAB_LABELS: Record<Tab, string> = {
+  daily: 'Daily',
+  weekly: 'Weekly',
+  preview: 'Preview',
+  settings: 'Settings',
+};
+const TAB_ICONS: Record<Tab, string> = {
+  daily: icons.calendar,
+  weekly: icons.report,
+  preview: icons.eye,
+  settings: icons.settings,
+};
+const TAB_TITLES: Record<Tab, string> = {
+  daily: `Daily summary · ${APP_NAME}`,
+  weekly: `Weekly report · ${APP_NAME}`,
+  preview: `Report preview · ${APP_NAME}`,
+  settings: `Settings · ${APP_NAME}`,
+};
+
+function isTab(value: string): value is Tab {
+  return (TABS as string[]).includes(value);
+}
+
+let data: AppData = emptyData();
+
+const ui: UiState = {
+  dailyDate: todayISO(),
+  weeklyWeekStart: startOfWeek(todayISO(), data.settings.weekStartsOn),
+};
+
+const appEl = document.querySelector<HTMLDivElement>('#app')!;
+const toastsEl = document.querySelector<HTMLDivElement>('#toasts')!;
+const tutorialMode = isTutorialMode();
+
+document.addEventListener(
+  'beforeinput',
+  (event) => {
+    if (!tutorialMode || isTutorialEditingUnlocked()) return;
+    const target = event.target as HTMLElement | null;
+    if (
+      target &&
+      (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+    ) {
+      event.preventDefault();
+    }
+  },
+  true,
+);
+
+window.addEventListener('vsr-drive-error', (event) => {
+  const message = (event as CustomEvent<{ message?: string }>).detail?.message;
+  if (message) toast(message, 'error');
+});
+
+let redirectingToConnect = false;
+
+window.addEventListener('vsr-drive-auth-required', () => {
+  if (redirectingToConnect || tutorialMode) return;
+  // The delete dialog catches this failure itself so the user can choose a local-only delete.
+  if (document.querySelector('#clear-dialog')?.hasAttribute('open')) return;
+  redirectingToConnect = true;
+  window.location.replace(new URL('./connect.html', window.location.href).toString());
+});
+
+function toast(message: string, kind: ToastKind = 'success'): void {
+  // Trial overlays already explain outcomes, so non-error toasts would only appear behind them.
+  if (tutorialMode && kind !== 'error') return;
+  const el = document.createElement('div');
+  el.className = `toast toast-${kind}`;
+  const icon = kind === 'error' ? icons.alert : kind === 'info' ? icons.info : icons.check;
+  el.innerHTML = `${icon}<span>${esc(message)}</span>`;
+  toastsEl.appendChild(el);
+  while (toastsEl.children.length > 3) toastsEl.firstElementChild?.remove();
+  window.setTimeout(() => {
+    el.classList.add('leaving');
+    window.setTimeout(() => el.remove(), 260);
+  }, 3600);
+}
+
+/** The app always opens on the Daily view. */
+function defaultTab(): Tab {
+  return 'daily';
+}
+
+function hasAnyData(): boolean {
+  return Object.keys(data.entries).length > 0 || countWeeklyReports(data) > 0;
+}
+
+function maybeStartOnboarding(): void {
+  if (!shouldShowOnboarding(hasAnyData())) return;
+  const tab = tabFromHash() ?? defaultTab();
+  if (tab !== 'daily') return;
+  requestAnimationFrame(() => startOnboardingTour());
+}
+
+function skipTutorialToTrial(): void {
+  data.settings = {
+    ...data.settings,
+    storeName: TUTORIAL_SETUP_VALUES.storeName,
+    managerName: TUTORIAL_SETUP_VALUES.managerName,
+    pdfPassword: TUTORIAL_SETUP_VALUES.pdfPassword,
+    postOfficeEnabled: true,
+    g4sEnabled: TUTORIAL_SETUP_VALUES.g4sEnabled,
+  };
+  unlockTutorialEditing();
+  document.body.classList.add('tutorial-complete');
+  ctx.render();
+}
+
+function startupOnboarding(): void {
+  if (shouldShowSetupWizard(data.settings)) {
+    requestAnimationFrame(() => {
+      startSetupWizard({
+        tutorial: tutorialMode ? { onSkip: skipTutorialToTrial } : undefined,
+        async onSave(values) {
+          data.settings = {
+            ...data.settings,
+            storeName: values.storeName,
+            managerName: values.managerName,
+            pdfPassword: values.pdfPassword,
+            postOfficeEnabled: true,
+            g4sEnabled: values.g4sEnabled,
+          };
+          const saved = await ctx.save();
+          if (saved && !tutorialMode) ctx.toast('Setup complete.');
+          return saved;
+        },
+        async onImportBackup(imported) {
+          if (tutorialMode) return false;
+          if (!(await ctx.replaceData(imported.data, imported.receipts))) return false;
+          scheduleAutoBackup();
+          ctx.render();
+          const imageCount = imported.receipts.length;
+          ctx.toast(
+            `Backup imported${imageCount > 0 ? ` with ${imageCount} image${imageCount === 1 ? '' : 's'}` : ''}.`,
+          );
+          return true;
+        },
+        onDone(imported) {
+          if (imported) {
+            markOnboardingSeen();
+            return;
+          }
+          if (tutorialMode) {
+            ctx.render();
+            requestAnimationFrame(() => {
+              void import('./tutorial-flow').then(({ startTutorialFlow }) => startTutorialFlow());
+            });
+            return;
+          }
+          requestAnimationFrame(() => startOnboardingTour());
+        },
+      });
+    });
+    return;
+  }
+  if (tutorialMode) return;
+  maybeStartOnboarding();
+}
+
+function tabFromHash(): Tab | null {
+  const raw = location.hash.replace(/^#\/?/, '');
+  return isTab(raw) ? raw : null;
+}
+
+let shellBuilt = false;
+let booted = false;
+let viewEl: HTMLElement;
+let lastRenderedTab: Tab | null = null;
+
+function initTutorialExitFab(): void {
+  appEl.querySelector<HTMLButtonElement>('#tutorial-exit-fab')?.addEventListener('click', () => {
+    exitTutorial();
+  });
+}
+
+function driveConflictDialogHtml(): string {
+  return `<dialog class="backup-dialog drive-conflict-dialog" id="drive-conflict-dialog" aria-labelledby="drive-conflict-title">
+    <div class="backup-dialog-card">
+      <div class="backup-dialog-head">
+        <div>
+          <p class="eyebrow">Google Drive backup</p>
+          <h2 id="drive-conflict-title">Backup changed on another device</h2>
+        </div>
+      </div>
+      <p class="muted" id="drive-conflict-message"></p>
+      <div class="field" id="drive-conflict-password-field" hidden>
+        <label for="drive-conflict-password">Encryption password for the Drive backup</label>
+        <input class="input" id="drive-conflict-password" type="password" maxlength="256" autocomplete="off" spellcheck="false" autocapitalize="off">
+      </div>
+      <p class="form-error" id="drive-conflict-error" role="alert" hidden></p>
+      <div class="backup-dialog-actions">
+        <button type="button" class="btn ghost" id="drive-conflict-cancel">Not now</button>
+        <button type="button" class="btn ghost" id="drive-conflict-remote">Restore Drive backup</button>
+        <button type="button" class="btn primary" id="drive-conflict-local">Overwrite Drive with this device</button>
+      </div>
+    </div>
+  </dialog>`;
+}
+
+function initDriveConflictDialog(): void {
+  const dialog = appEl.querySelector<HTMLDialogElement>('#drive-conflict-dialog');
+  const message = appEl.querySelector<HTMLParagraphElement>('#drive-conflict-message');
+  const passwordField = appEl.querySelector<HTMLDivElement>('#drive-conflict-password-field');
+  const passwordInput = appEl.querySelector<HTMLInputElement>('#drive-conflict-password');
+  const errorEl = appEl.querySelector<HTMLParagraphElement>('#drive-conflict-error');
+  const cancelBtn = appEl.querySelector<HTMLButtonElement>('#drive-conflict-cancel');
+  const remoteBtn = appEl.querySelector<HTMLButtonElement>('#drive-conflict-remote');
+  const localBtn = appEl.querySelector<HTMLButtonElement>('#drive-conflict-local');
+  if (
+    !dialog ||
+    !message ||
+    !passwordField ||
+    !passwordInput ||
+    !errorEl ||
+    !cancelBtn ||
+    !remoteBtn ||
+    !localBtn
+  ) {
+    return;
+  }
+
+  let resolver: ((choice: DriveConflictChoice) => void) | null = null;
+  let currentConflict: DriveConflictInfo | null = null;
+  let pendingFile: Awaited<ReturnType<typeof restoreDriveBackupBytes>> | null = null;
+  let busy = false;
+
+  const clearError = (): void => {
+    errorEl.hidden = true;
+    errorEl.textContent = '';
+    passwordInput.closest('.field')?.classList.remove('has-error');
+    passwordInput.removeAttribute('aria-invalid');
+  };
+  const showError = (text: string): void => {
+    clearError();
+    errorEl.textContent = text;
+    errorEl.hidden = false;
+  };
+  const syncButtons = (): void => {
+    cancelBtn.disabled = busy;
+    localBtn.disabled = busy;
+    remoteBtn.disabled = busy || !currentConflict?.hasRemoteBackup;
+  };
+  const setBusy = (value: boolean): void => {
+    busy = value;
+    syncButtons();
+  };
+  const resetFields = (): void => {
+    pendingFile = null;
+    passwordField.hidden = true;
+    passwordInput.value = '';
+    remoteBtn.textContent = 'Restore Drive backup';
+    clearError();
+    setBusy(false);
+  };
+
+  const finish = (choice: DriveConflictChoice): void => {
+    const resolve = resolver;
+    resolver = null;
+    currentConflict = null;
+    resetFields();
+    if (dialog.open) dialog.close();
+    document.body.classList.toggle('modal-open', Boolean(document.querySelector('dialog[open]')));
+    resolve?.(choice);
+  };
+
+  const formatModified = (value?: string): string => {
+    if (!value) return '';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    return date.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+  };
+
+  const applyRestoredFile = async (
+    imported: ImportedBackup,
+    file: Awaited<ReturnType<typeof restoreDriveBackupBytes>>,
+  ): Promise<void> => {
+    let currentImageCount = 0;
+    try {
+      currentImageCount = (await readDatabaseSnapshot()).receipts.length;
+    } catch {
+      /* still allow restore without image count */
+    }
+    const confirmed = window.confirm(
+      buildRestoreConfirmation(ctx.data, currentImageCount, imported, {
+        fromDrive: true,
+        modifiedTime: file.modifiedTime,
+      }),
+    );
+    if (!confirmed) return;
+    if (!(await ctx.replaceData(imported.data, imported.receipts))) {
+      showError('Could not replace this device’s data with the Drive backup.');
+      return;
+    }
+    adoptRemoteBackupBaseline(file);
+    clearPendingAutoBackup();
+    ctx.render();
+    ctx.toast('Backup restored from Google Drive.');
+    finish('remote');
+  };
+
+  const restoreDriveChoice = async (): Promise<void> => {
+    if (busy || !currentConflict?.hasRemoteBackup) return;
+    clearError();
+    setBusy(true);
+    try {
+      let file = pendingFile;
+      if (!file) {
+        file = await restoreDriveBackupBytes({ adoptBaseline: false });
+        pendingFile = file;
+      }
+      let imported: ImportedBackup | null = null;
+      if (await backupNeedsPassword(file.bytes, file.filename)) {
+        if (passwordField.hidden) {
+          imported = await tryParseEncryptedBackupWithPassword(
+            file.bytes,
+            file.filename,
+            ctx.data.settings.pdfPassword,
+          );
+          if (!imported) {
+            passwordField.hidden = false;
+            remoteBtn.textContent = 'Unlock & restore';
+            message.textContent =
+              'Enter the encryption password for the Google Drive backup to restore it.';
+            requestAnimationFrame(() => passwordInput.focus());
+            return;
+          }
+        } else {
+          if (passwordInput.value.trim() === '') {
+            showError('Enter the encryption password for the Google Drive backup.');
+            passwordInput.focus();
+            return;
+          }
+          imported = await tryParseEncryptedBackupWithPassword(
+            file.bytes,
+            file.filename,
+            passwordInput.value,
+          );
+          if (!imported) {
+            showError('That encryption password could not unlock the backup.');
+            passwordInput.focus();
+            passwordInput.select();
+            return;
+          }
+        }
+      } else {
+        imported = await parseBackupFile(file.bytes, file.filename);
+      }
+      if (!imported) {
+        showError('Could not read the Google Drive backup.');
+        return;
+      }
+      await applyRestoredFile(imported, file);
+    } catch (error) {
+      showError(
+        error instanceof Error ? error.message : 'Could not restore the Google Drive backup.',
+      );
+    } finally {
+      if (resolver) setBusy(false);
+    }
+  };
+
+  const showConflictDialog = (info: DriveConflictInfo): Promise<DriveConflictChoice> =>
+    new Promise((resolve) => {
+      if (resolver) {
+        const previous = resolver;
+        resolver = null;
+        previous('cancel');
+      }
+      currentConflict = info;
+      resolver = resolve;
+      resetFields();
+      const when = formatModified(info.remoteModified);
+      message.textContent = info.hasRemoteBackup
+        ? `The Google Drive backup was changed by another device${when ? ` at ${when}` : ''}. Automatic backups are paused so this device does not overwrite it. Choose which copy to keep. You can export a local backup from Settings first if you want a copy before deciding.`
+        : 'The Google Drive backup was removed or changed by another device. Automatic backups are paused so this device does not overwrite that change. Overwrite Drive only if your local copy is the one you want to keep.';
+      syncButtons();
+      if (!dialog.open) {
+        dialog.showModal();
+        document.body.classList.add('modal-open');
+      }
+      requestAnimationFrame(() => cancelBtn.focus());
+    });
+
+  passwordInput.addEventListener('input', clearError);
+  cancelBtn.addEventListener('click', () => finish('cancel'));
+  localBtn.addEventListener('click', () => finish('local'));
+  remoteBtn.addEventListener('click', () => {
+    void restoreDriveChoice();
+  });
+  dialog.addEventListener('click', (event) => {
+    if (isDialogBackdropClick(dialog, event)) finish('cancel');
+  });
+  dialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    finish('cancel');
+  });
+  dialog.addEventListener('close', () => {
+    document.body.classList.toggle('modal-open', Boolean(document.querySelector('dialog[open]')));
+    if (resolver) finish('cancel');
+  });
+
+  setDriveConflictHandler(showConflictDialog);
+}
+
+function buildShell(): void {
+  appEl.innerHTML = `
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">${icons.report}</span>
+          <span class="brand-copy">
+            <span class="brand-name">${esc(APP_NAME)}${APP_RELEASE.endsWith('-beta') ? '<sup class="brand-beta">beta</sup>' : ''}</span>
+            ${tutorialMode ? '<span class="brand-subtitle">Trial mode</span>' : ''}
+          </span>
+        </div>
+        <div class="topbar-right">
+          <nav class="tabs" role="tablist" aria-label="Sections">
+            ${TABS.map(
+              (tab) =>
+                `<button type="button" class="tab" role="tab" data-tab="${tab}" aria-controls="view">${TAB_ICONS[tab]}<span>${TAB_LABELS[tab]}</span></button>`,
+            ).join('')}
+          </nav>
+          ${
+            tutorialMode
+              ? `<button type="button" class="tutorial-exit-fab" id="tutorial-exit-fab">Exit trial mode</button>`
+              : ''
+          }
+          <button type="button" class="site-link" id="site-about-btn" aria-haspopup="dialog" aria-controls="about-dialog" aria-label="About" title="About">
+            ${icons.siteMark}
+          </button>
+        </div>
+      </div>
+    </header>
+    <div class="offline-banner" id="offline-banner" role="status" hidden>
+      <span id="offline-banner-text"></span>
+      <button type="button" class="btn ghost small" id="offline-reconnect-btn">Reconnect</button>
+    </div>
+    ${
+      tutorialMode
+        ? `<div class="tutorial-banner" id="tutorial-banner" role="status">
+             <span>Tutorial mode · Sample data — nothing is saved or backed up.</span>
+           </div>`
+        : ''
+    }
+    <div class="update-banner" id="update-banner" role="status" aria-live="polite" hidden>
+      <span class="update-banner-icon" aria-hidden="true">${icons.refresh}</span>
+      <div class="update-banner-copy">
+        <strong>Update available</strong>
+        <span>You can get it by pressing “Update now” or it will be automatically applied after your next backup.</span>
+      </div>
+      <button type="button" class="btn primary small" id="update-now-btn">Update now</button>
+    </div>
+    <main class="main" id="view" role="tabpanel" tabindex="-1"></main>
+    <div class="update-confirm" id="update-confirm" role="status" aria-live="polite" hidden>
+      <span class="update-confirm-icon" aria-hidden="true">${icons.check}</span>
+      <span class="update-confirm-copy">
+        <strong>App updated</strong>
+        <small>You’re on the latest version.</small>
+      </span>
+    </div>
+    ${aboutDialogHtml()}
+    ${tutorialMode ? '' : driveConflictDialogHtml()}
+  `;
+  viewEl = appEl.querySelector<HTMLElement>('#view')!;
+  appEl.querySelector<HTMLButtonElement>('#offline-reconnect-btn')?.addEventListener('click', () => {
+    window.location.reload();
+  });
+  initTutorialExitFab();
+
+  appEl.querySelectorAll<HTMLButtonElement>('.tab').forEach((button) => {
+    button.addEventListener('click', () => {
+      const tab = button.dataset.tab;
+      if (tab && isTab(tab)) navigate(tab);
+    });
+  });
+
+  initAboutDialog(appEl);
+  if (!tutorialMode) initDriveConflictDialog();
+
+  // Left/right arrows move between tabs when a tab has focus.
+  appEl.querySelector<HTMLElement>('.tabs')!.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    const target = event.target as HTMLElement;
+    if (!target.classList.contains('tab')) return;
+    event.preventDefault();
+    const active = tabFromHash() ?? defaultTab();
+    const index = TABS.indexOf(active);
+    const next = TABS[(index + (event.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length];
+    navigate(next);
+    appEl.querySelector<HTMLButtonElement>(`.tab[data-tab="${next}"]`)?.focus();
+  });
+
+  shellBuilt = true;
+}
+
+function navigate(tab: Tab): void {
+  const hash = `#${tab}`;
+  if (location.hash === hash) render();
+  else location.hash = tab;
+}
+
+const ctx: AppContext = {
+  get data() {
+    return data;
+  },
+  ui,
+  async save() {
+    applyTheme(data.settings.theme);
+    if (tutorialMode) return true;
+    if (isCrossDeviceLocked()) return false;
+    try {
+      await saveAppData(data);
+      scheduleAutoBackup();
+      return true;
+    } catch (error) {
+      console.error(error);
+      toast('Could not save to the local database. Its storage may be full or blocked.', 'error');
+      return false;
+    }
+  },
+  async replaceData(next: AppData, receipts: ReceiptRecord[]) {
+    const normalized = normalizeData(next);
+    if (tutorialMode) {
+      data = normalized;
+      applyTheme(data.settings.theme);
+      const today = todayISO();
+      ui.dailyDate = today;
+      ui.weeklyWeekStart = startOfWeek(today, data.settings.weekStartsOn);
+      return true;
+    }
+    if (isCrossDeviceLocked()) return false;
+    try {
+      await replaceDatabaseData(normalized, receipts);
+    } catch (error) {
+      console.error(error);
+      toast('Could not write to the local database. Its storage may be full or blocked.', 'error');
+      return false;
+    }
+    data = normalized;
+    applyTheme(data.settings.theme);
+    const today = todayISO();
+    ui.dailyDate = today;
+    ui.weeklyWeekStart = startOfWeek(today, data.settings.weekStartsOn);
+    return true;
+  },
+  navigate,
+  render,
+  toast,
+};
+
+function render(): void {
+  if (!shellBuilt) buildShell();
+
+  let tab = tabFromHash();
+  if (tab === null) {
+    tab = defaultTab();
+    history.replaceState(null, '', `#${tab}`);
+  }
+
+  appEl.querySelectorAll<HTMLButtonElement>('.tab').forEach((button) => {
+    const active = button.dataset.tab === tab;
+    button.setAttribute('aria-selected', String(active));
+    button.tabIndex = active ? 0 : -1;
+  });
+  document.title = TAB_TITLES[tab];
+
+  if (tab === 'daily') renderDaily(viewEl, ctx);
+  else if (tab === 'weekly') renderWeekly(viewEl, ctx);
+  else if (tab === 'preview') renderPreview(viewEl, ctx);
+  else renderSettings(viewEl, ctx);
+
+  if (lastRenderedTab !== tab) {
+    window.scrollTo(0, 0);
+    lastRenderedTab = tab;
+  }
+}
+
+/** Remove receipt photos that are no longer referenced (e.g. after an interrupted upload). */
+async function cleanupOrphanReceipts(): Promise<void> {
+  try {
+    const referenced = collectReceiptIds(data);
+    const stored = await getAllReceipts();
+    const orphans = stored.filter((receipt) => !referenced.has(receipt.id)).map((receipt) => receipt.id);
+    if (orphans.length > 0) await deleteReceipts(orphans);
+  } catch (error) {
+    console.warn('Receipt cleanup skipped:', error);
+  }
+}
+
+function showOfflineBanner(message: string): void {
+  const banner = document.querySelector<HTMLDivElement>('#offline-banner');
+  const text = document.querySelector<HTMLSpanElement>('#offline-banner-text');
+  if (!banner || !text) return;
+  text.textContent = message;
+  banner.hidden = false;
+}
+
+function hideOfflineBanner(): void {
+  const banner = document.querySelector<HTMLDivElement>('#offline-banner');
+  if (banner) banner.hidden = true;
+}
+
+window.addEventListener('hashchange', () => {
+  if (booted) render();
+});
+
+window.addEventListener('offline', () => {
+  if (!booted || !hasKnownDriveConnection()) return;
+  showOfflineBanner(
+    'Offline — changes are saved on this device and will be backed up to Google Drive when you reconnect.',
+  );
+});
+
+window.addEventListener('online', () => {
+  if (!booted || !hasKnownDriveConnection()) return;
+  void verifyDriveAccess().then(async (status) => {
+    if (status === 'connected') {
+      markDriveConnected();
+      hideOfflineBanner();
+      if (await ensureActiveCrossDeviceLease()) await refreshDriveBackupInfo();
+    } else if (status === 'disconnected') {
+      showOfflineBanner('Google Drive sign-in needed. Reconnect to resume backups.');
+    }
+  });
+});
+
+async function bootstrap(): Promise<void> {
+  if (tutorialMode) {
+    const { createTutorialData } = await import('./tutorial');
+    data = createTutorialData();
+    const today = todayISO();
+    ui.dailyDate = today;
+    ui.weeklyWeekStart = startOfWeek(today, data.settings.weekStartsOn);
+    applyTheme(data.settings.theme);
+    watchSystemTheme(() => data.settings.theme);
+    booted = true;
+    document.body.classList.add('tutorial-mode');
+    render();
+    startupOnboarding();
+    return;
+  }
+  const driveConnection = await verifyDriveAccess();
+  const allowOffline = driveConnection === 'unavailable' && hasKnownDriveConnection();
+  if (driveConnection !== 'connected' && !allowOffline) {
+    window.location.replace(new URL('./connect.html', window.location.href).toString());
+    return;
+  }
+  if (driveConnection === 'connected') {
+    markDriveConnected();
+    await acquireCrossDeviceAccess();
+  }
+  try {
+    const loaded = await loadDatabaseData();
+    data = loaded.data;
+    const today = todayISO();
+    ui.dailyDate = today;
+    ui.weeklyWeekStart = startOfWeek(today, data.settings.weekStartsOn);
+  } catch (error) {
+    console.error(error);
+    toast('Could not open the local database. Your data cannot be loaded or saved.', 'error');
+  }
+  applyTheme(data.settings.theme);
+  watchSystemTheme(() => data.settings.theme);
+  booted = true;
+  render();
+  if (driveConnection === 'unavailable') {
+    showOfflineBanner(
+      'Offline — changes are saved on this device and will be backed up to Google Drive when you reconnect.',
+    );
+  }
+  startupOnboarding();
+  void initDriveBackup();
+  void cleanupOrphanReceipts();
+  void initAppUpdateHandler();
+}
+
+function showInstanceBlockedOverlay(): HTMLElement {
+  let overlay = document.querySelector<HTMLElement>('#instance-blocked-overlay');
+  if (overlay) return overlay;
+  overlay = document.createElement('div');
+  overlay.id = 'instance-blocked-overlay';
+  overlay.className = 'instance-blocked-overlay';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-labelledby', 'instance-blocked-title');
+  overlay.innerHTML = `
+    <section class="instance-blocked-card">
+      <h1 id="instance-blocked-title">Already open in another tab</h1>
+      <p>Vik’s Store Report is open in another tab or window on this device. Close it to continue here.</p>
+      <p class="instance-blocked-hint">This tab will open automatically when the other one closes.</p>
+    </section>
+  `;
+  document.body.appendChild(overlay);
+  return overlay;
+}
+
+async function startApp(): Promise<void> {
+  const holder: { overlay: HTMLElement | null } = { overlay: null };
+  await acquireInstanceLock(() => {
+    holder.overlay = showInstanceBlockedOverlay();
+  });
+  holder.overlay?.remove();
+  await bootstrap();
+}
+
+void startApp();
