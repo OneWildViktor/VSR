@@ -6,6 +6,10 @@
   margin: 0 auto;
 }
 
+.daily-shell .page-head {
+  margin-bottom: 18px;
+}
+
 .daily-week-card {
   width: 100%;
 }

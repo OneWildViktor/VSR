@@ -478,6 +478,12 @@ export function renderDaily(root: HTMLElement, ctx: AppContext): void {
 
   root.innerHTML = `
     <div class="daily-shell">
+      <section class="page-head">
+        <p class="eyebrow">Daily summary</p>
+        <h1>Week at a glance</h1>
+        <p class="lede">Weekly reports build themselves from these entries.</p>
+      </section>
+
       <aside class="card week-card daily-week-card" aria-label="Entries for the selected week"></aside>
     </div>
 
@@ -587,7 +593,6 @@ export function renderDaily(root: HTMLElement, ctx: AppContext): void {
     weekCard.innerHTML = `
       <div class="card-head">
         <div>
-          <h2>Week at a glance</h2>
           <p class="muted">${esc(weekLabel)}</p>
         </div>
         <div class="week-nav">
