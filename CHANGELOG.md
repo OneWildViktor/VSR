@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.7.0-beta] - 2026-12-30
+
+### Changed
+
+- Switched the project licence to MIT and replaced commercial licence terms with a commercial/deployment-hire note.
+
 ## [4.6.2-beta] - 2026-12-30
 
 ### Changed

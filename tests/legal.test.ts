@@ -62,6 +62,19 @@ describe('legal pages', () => {
     expect(connectScript).toContain('enableOfflineMode');
   });
 
+  it('ships the MIT license and a commercial deployment note', () => {
+    const license = readFileSync(new URL('../LICENSE', import.meta.url), 'utf8');
+    expect(license).toContain('MIT License');
+    expect(license).toContain('Copyright (c) 2026 Viktor Dimov (OneWildViktor)');
+    expect(license).toContain('Permission is hereby granted, free of charge');
+    expect(license).not.toContain('Noncommercial Source License');
+
+    const commercial = readFileSync(new URL('../COMMERCIAL.md', import.meta.url), 'utf8');
+    expect(commercial).toContain('MIT License');
+    expect(commercial).toContain('available to hire for deployment');
+    expect(commercial).toContain('viktor@onewildviktor.uk');
+  });
+
   it('ships the terms of service with governing law and backup responsibilities', () => {
     const terms = readPublicFile('terms.html');
     expect(terms).toContain('Terms of Service');
@@ -70,8 +83,8 @@ describe('legal pages', () => {
     expect(terms).toContain('England and Wales');
     expect(terms).toContain('cannot be reset or recovered');
     expect(terms).toContain('Cloudflare Worker token broker');
-    expect(terms).toContain('Noncommercial Source License 1.0');
-    expect(flat(terms)).toContain('separate paid commercial licence');
+    expect(terms).toContain('MIT License');
+    expect(flat(terms)).toContain('Deployment help is available for hire');
     expect(terms).toContain('Google Drive is optional');
     expect(terms).toContain('local-only mode');
     expect(terms).not.toContain('fully offline');

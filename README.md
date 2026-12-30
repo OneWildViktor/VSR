@@ -4,4 +4,4 @@ Vik's Store Report is a simple web app for shop managers to record daily takings
 
 Try it at [vsr.onewildviktor.uk](https://vsr.onewildviktor.uk).
 
-Commercial licensing: see [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md).
+Commercial: see [COMMERCIAL.md](COMMERCIAL.md).
