@@ -1,7 +1,7 @@
 {
   "name": "viks-store-report",
   "private": true,
-  "version": "4.4.0-beta",
+  "version": "4.4.1-beta",
   "description": "Vik's Store Report — daily shop summaries, refunds and password-protected weekly PDF reports.",
   "license": "SEE LICENSE IN LICENSE",
   "author": "OneWildViktor (https://github.com/onewildviktor)",

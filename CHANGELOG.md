@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.4.1-beta] - 2026-12-30
+
+### Changed
+
+- Reordered the start screen options: Google Drive and local-only first, then sample trial mode.
+
 ## [4.4.0-beta] - 2026-12-30
 
 ### Changed
