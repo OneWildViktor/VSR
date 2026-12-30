@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.3.3-beta] - 2026-12-30
+
+### Changed
+
+- Clicking the backup status pill jumps directly to Backups & data in Settings.
+
 ## [4.3.2-beta] - 2026-12-30
 
 ### Changed

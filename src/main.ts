@@ -10,7 +10,7 @@ import {
 } from './backup';
 import { startOfWeek, todayISO } from './dates';
 import { initAppUpdateHandler } from './app-update';
-import { esc, isDialogBackdropClick } from './dom';
+import { esc, isDialogBackdropClick, scrollToElement } from './dom';
 import { icons } from './icons';
 import {
   deleteReceipts,
@@ -234,6 +234,17 @@ let shellBuilt = false;
 let booted = false;
 let viewEl: HTMLElement;
 let lastRenderedTab: Tab | null = null;
+let scrollToBackupsOnRender = false;
+
+function openBackupSection(): void {
+  if ((tabFromHash() ?? defaultTab()) === 'settings') {
+    render();
+    requestAnimationFrame(() => scrollToElement(viewEl.querySelector('.backups-card')));
+    return;
+  }
+  scrollToBackupsOnRender = true;
+  navigate('settings');
+}
 
 function initTutorialExitFab(): void {
   appEl.querySelector<HTMLButtonElement>('#tutorial-exit-fab')?.addEventListener('click', () => {
@@ -332,7 +343,7 @@ function initBackupStatusButton(root: HTMLElement): void {
 
   window.addEventListener('vsr-drive-state', renderStatus);
   renderStatus();
-  button.addEventListener('click', () => navigate('settings'));
+  button.addEventListener('click', () => openBackupSection());
 }
 
 function driveConflictDialogHtml(): string {
@@ -741,6 +752,10 @@ function render(): void {
   if (lastRenderedTab !== tab) {
     window.scrollTo(0, 0);
     lastRenderedTab = tab;
+  }
+  if (scrollToBackupsOnRender && tab === 'settings') {
+    scrollToBackupsOnRender = false;
+    requestAnimationFrame(() => scrollToElement(viewEl.querySelector('.backups-card')));
   }
 }
 

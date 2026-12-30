@@ -5766,29 +5766,25 @@ body.tutorial-complete .tutorial-banner {
 }
 
 @media (max-width: 480px) {
-  .tutorial-mode .topbar-inner,
-  .offline-mode .topbar-inner {
+  .topbar-inner {
     gap: 6px;
     padding-inline: 12px;
   }
 
-  .tutorial-mode .brand,
-  .offline-mode .brand {
+  .brand {
     gap: 8px;
   }
 
-  .tutorial-mode .brand-mark,
-  .offline-mode .brand-mark {
+  .brand-mark {
     width: 36px;
     height: 36px;
   }
 
-  .tutorial-mode .brand-name,
-  .offline-mode .brand-name {
+  .brand-name {
     font-size: 14px;
   }
 
-  .tutorial-mode .tutorial-exit-fab,
+  .tutorial-exit-fab,
   .offline-mode-btn,
   .backup-status-btn {
     padding: 4px 7px;
