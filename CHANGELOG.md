@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.3.4-beta] - 2026-12-30
+
+### Changed
+
+- Replaced the backup status text pill with a coloured circular indicator and rotating progress icon.
+
 ## [4.3.3-beta] - 2026-12-30
 
 ### Changed

@@ -306,13 +306,13 @@ function initOfflineDialog(root: HTMLElement): void {
 
 function initBackupStatusButton(root: HTMLElement): void {
   const button = root.querySelector<HTMLButtonElement>('#backup-status-btn');
-  const longLabel = button?.querySelector<HTMLSpanElement>('.backup-status-long');
-  const shortLabel = button?.querySelector<HTMLSpanElement>('.backup-status-short');
-  if (!button || !longLabel || !shortLabel) return;
+  const icon = button?.querySelector<HTMLSpanElement>('.backup-status-icon');
+  if (!button || !icon) return;
 
   let recentBackup = false;
   let recentTimer: number | undefined;
   let observedLastBackupAt = getDriveState().lastBackupAt;
+  let renderedTone = '';
 
   const renderStatus = (): void => {
     const state = getDriveState();
@@ -335,8 +335,17 @@ function initBackupStatusButton(root: HTMLElement): void {
     }
     const display = getBackupStatusDisplay(state, recentBackup);
     button.dataset.tone = display.tone;
-    longLabel.textContent = display.text;
-    shortLabel.textContent = display.shortText;
+    if (renderedTone !== display.tone) {
+      renderedTone = display.tone;
+      icon.innerHTML =
+        display.tone === 'busy'
+          ? icons.refresh
+          : display.tone === 'done'
+            ? icons.check
+            : display.tone === 'paused'
+              ? icons.alert
+              : icons.cloud;
+    }
     button.title = `${display.title} — open backup settings`;
     button.setAttribute('aria-label', `${display.title}. Open backup settings.`);
   };
@@ -598,7 +607,7 @@ function buildShell(): void {
               ? `<button type="button" class="tutorial-exit-fab" id="tutorial-exit-fab">Exit trial mode</button>`
               : offlineMode
                 ? `<button type="button" class="offline-mode-btn" id="offline-mode-btn" aria-haspopup="dialog" aria-controls="offline-dialog" title="Local only — automatic backups are off">Local only</button>`
-                : `<button type="button" class="backup-status-btn" id="backup-status-btn" data-tone="idle" title="Backup status" aria-label="Backup status. Open backup settings."><span class="backup-status-long"></span><span class="backup-status-short"></span></button>`
+                : `<button type="button" class="backup-status-btn" id="backup-status-btn" data-tone="idle" title="Backup status" aria-label="Backup status. Open backup settings."><span class="backup-status-icon" aria-hidden="true"></span></button>`
           }
           <button type="button" class="site-link" id="site-about-btn" aria-haspopup="dialog" aria-controls="about-dialog" aria-label="About" title="About">
             ${icons.siteMark}
