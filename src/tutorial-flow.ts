@@ -22,8 +22,6 @@ type TutorialPhase =
   | 'section-closing'
   | 'g4s'
   | 'g4s-opening'
-  | 'g4s-date'
-  | 'g4s-amount'
   | 'g4s-receipt'
   | 'g4s-save'
   | 'g4s-saving'
@@ -248,6 +246,7 @@ export function startTutorialFlow(): void {
     inlineCard?.remove();
     inlineCard = null;
     activeModal?.classList.remove('is-tutorial-choice');
+    activeModal?.removeAttribute('data-tutorial-editable');
     activeModal?.querySelectorAll('.is-tutorial-target, .tutorial-target-field').forEach((element) => {
       element.classList.remove('is-tutorial-target', 'tutorial-target-field');
     });
@@ -272,12 +271,15 @@ export function startTutorialFlow(): void {
     phase = 'done';
     document.removeEventListener('click', onDocumentClick, true);
     document.removeEventListener('keydown', onDocumentKeydown, true);
+    document.removeEventListener('pointerdown', blockOutsidePointer, true);
+    document.removeEventListener('mousedown', blockOutsidePointer, true);
+    document.removeEventListener('touchstart', blockOutsidePointer, true);
     window.removeEventListener('vsr-daily-saved', onDailySaved);
     if (previewScrollHandler) {
       window.removeEventListener('scroll', previewScrollHandler);
       previewScrollHandler = null;
     }
-    document.body.classList.remove('modal-open');
+    document.body.classList.remove('modal-open', 'tutorial-flow-active');
 
     clearOverlay();
     clearDailyStepUi();
@@ -294,6 +296,7 @@ export function startTutorialFlow(): void {
   const startUpdateStep = (): void => {
     if (phase !== 'amount' || !activeModal || !saveButton || !inlineCard) return;
     phase = 'update';
+    inlineCard.querySelector('.tutorial-flow-actions')?.remove();
     grossInput?.closest('.field')?.classList.remove('tutorial-target-field');
     saveButton.disabled = false;
     saveButton.classList.add('is-tutorial-target');
@@ -441,11 +444,63 @@ export function startTutorialFlow(): void {
     }
   };
 
+  const isAllowedInteractionTarget = (target: Element): boolean => {
+    if (root?.contains(target) || inlineCard?.contains(target)) return true;
+    if (target.closest('.image-overlay')) return true;
+    if (phase === 'preview-ready' && target.closest('#report-ready-dialog')) return true;
+
+    switch (phase) {
+      case 'entry':
+        return Boolean(
+          target.closest(`.entry-main[data-pick="${CSS.escape(targetDate)}"]`),
+        );
+      case 'update':
+        return Boolean(target.closest('#daily-save-btn'));
+      case 'weekly':
+        return Boolean(target.closest('.tab[data-tab="weekly"]'));
+      case 'reasons':
+        return Boolean(target.closest('[data-section-toggle="reasons"]'));
+      case 'section-explain':
+        return Boolean(
+          (document.querySelector('#entry-dialog[open]') && target.closest('#entry-dialog')) ||
+            activeModal?.contains(target),
+        );
+      case 'g4s':
+        return Boolean(target.closest('#open-g4s-btn'));
+      case 'g4s-receipt':
+        return Boolean(target.closest('.receipt-pick'));
+      case 'g4s-save':
+        return Boolean(target.closest('#g4s-save'));
+      case 'preview':
+        return Boolean(target.closest('.tab[data-tab="preview"]'));
+      case 'preview-explore':
+        return Boolean(target.closest('[data-receipt-slot]'));
+      case 'preview-top':
+        return Boolean(target.closest('#back-to-top'));
+      case 'preview-generate':
+        return Boolean(target.closest('#generate-pdf'));
+      case 'preview-encrypt':
+        return Boolean(target.closest('#pdf-encryption-yes, #pdf-encryption-no'));
+      case 'complete':
+        return Boolean(root?.contains(target));
+      default:
+        return false;
+    }
+  };
+
+  const blockOutsidePointer = (event: Event): void => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    if (isAllowedInteractionTarget(target)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+  };
+
   const onDocumentClick = (event: MouseEvent): void => {
     const target = event.target as Element | null;
     if (!target) return;
 
-    if (target.closest('#tutorial-exit-btn') || target.closest('#tutorial-exit-fab')) return;
     if (target.closest('.image-overlay')) return;
     if (root?.contains(target) || inlineCard?.contains(target)) return;
     if (phase === 'preview-ready' && target.closest('#report-ready-dialog')) return;
@@ -481,38 +536,20 @@ export function startTutorialFlow(): void {
         return;
       }
     } else if (phase === 'section-explain') {
-      if (document.querySelector('#entry-dialog[open]')) return;
-      const closing =
-        target === activeModal ||
-        target.closest('#section-modal-done') ||
-        target.closest('#section-modal-close');
-      if (closing) {
-        phase = 'section-closing';
-        clearModalCard();
-        window.setTimeout(() => waitForSectionClosed(), 0);
-        return;
-      }
-      if (activeModal?.contains(target)) return;
-    } else if (
-      phase === 'g4s-date' ||
-      phase === 'g4s-amount' ||
-      phase === 'g4s-receipt'
-    ) {
-      if (phase === 'g4s-receipt') {
-        const receiptPick = target.closest<HTMLElement>('.receipt-pick');
-        if (receiptPick) {
-          event.preventDefault();
-          event.stopPropagation();
-          event.stopImmediatePropagation();
-          attachTutorialG4sReceipt();
+      if (document.querySelector('#entry-dialog[open]')) {
+        if (target.closest('#entry-dialog')) return;
+      } else {
+        const closing =
+          target === activeModal ||
+          target.closest('#section-modal-done') ||
+          target.closest('#section-modal-close');
+        if (closing) {
+          phase = 'section-closing';
+          clearModalCard();
+          window.setTimeout(() => waitForSectionClosed(), 0);
           return;
         }
-      }
-      if (
-        activeModal?.contains(target) &&
-        !target.closest('#g4s-close, #g4s-cancel, #g4s-save, #g4s-remove')
-      ) {
-        return;
+        if (activeModal?.contains(target)) return;
       }
     } else if (phase === 'g4s') {
       const g4sButton = target.closest<HTMLButtonElement>('#open-g4s-btn');
@@ -522,11 +559,19 @@ export function startTutorialFlow(): void {
         window.setTimeout(() => waitForG4sDialog(), 0);
         return;
       }
+    } else if (phase === 'g4s-receipt') {
+      const receiptPick = target.closest<HTMLElement>('.receipt-pick');
+      if (receiptPick) {
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+        attachTutorialG4sReceipt();
+        return;
+      }
     } else if (phase === 'g4s-save') {
       const saveButton = target.closest<HTMLButtonElement>('#g4s-save');
       if (saveButton && !saveButton.disabled) {
         phase = 'g4s-saving';
-        clearModalCard();
         window.setTimeout(() => waitForG4sSaved(), 0);
         return;
       }
@@ -579,6 +624,46 @@ export function startTutorialFlow(): void {
       event.preventDefault();
       event.stopPropagation();
       event.stopImmediatePropagation();
+      return;
+    }
+    if (event.key === 'Tab') {
+      const active = document.activeElement;
+      const inFlowCard = active instanceof Element && (root?.contains(active) || inlineCard?.contains(active));
+      if (inFlowCard) {
+        const container = inlineCard?.contains(active) ? inlineCard : root;
+        const focusables = container
+          ? [
+              ...container.querySelectorAll<HTMLElement>(
+                'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
+              ),
+            ]
+          : [];
+        if (focusables.length === 0) {
+          event.preventDefault();
+          return;
+        }
+        const index = focusables.indexOf(active as HTMLElement);
+        const next = event.shiftKey
+          ? focusables[(index - 1 + focusables.length) % focusables.length]
+          : focusables[(index + 1) % focusables.length];
+        if (next) next.focus({ preventScroll: true });
+        event.preventDefault();
+        return;
+      }
+      const inAllowedDialog =
+        active instanceof Element &&
+        (activeModal?.contains(active) ||
+          (phase === 'preview-ready' && Boolean(active.closest('#report-ready-dialog'))));
+      if (!inAllowedDialog) {
+        const focusTarget =
+          inlineCard?.querySelector<HTMLElement>('button:not(:disabled)') ??
+          activeModal?.querySelector<HTMLElement>(
+            'textarea:not(:disabled), input:not(:disabled), select:not(:disabled), button:not(:disabled)',
+          ) ??
+          root?.querySelector<HTMLElement>('button:not(:disabled), .tutorial-flow-card');
+        focusTarget?.focus({ preventScroll: true });
+        event.preventDefault();
+      }
       return;
     }
     if (event.key !== 'Enter') return;
@@ -773,7 +858,7 @@ export function startTutorialFlow(): void {
     }
     activeModal = modal;
     phase = 'section-explain';
-    unlockTutorialEditing();
+    modal.setAttribute('data-tutorial-editable', 'true');
     const cardEl = showInlineCard(
       {
         eyebrow: 'Tutorial · Report sections',
@@ -849,83 +934,31 @@ export function startTutorialFlow(): void {
     }
   };
 
-  const clearG4sFieldTarget = (dialog: HTMLDialogElement): void => {
-    dialog
-      .querySelectorAll('.tutorial-target-field')
-      .forEach((element) => element.classList.remove('tutorial-target-field'));
-  };
-
-  const enableInlineNext = (cardEl: HTMLElement): void => {
-    const nextButton = cardEl.querySelector<HTMLButtonElement>('[data-tutorial-action="next"]');
-    if (nextButton) nextButton.disabled = false;
-  };
-
-  const showG4sDateStep = (dialog: HTMLDialogElement): void => {
-    const dateField = dialog.querySelector<HTMLSelectElement>('#g4s-date')?.closest<HTMLElement>('.field');
-    if (!dateField) {
-      cleanup();
-      return;
-    }
-    activeModal = dialog;
-    phase = 'g4s-date';
-    clearG4sFieldTarget(dialog);
-    dateField.classList.add('tutorial-target-field');
-    const cardEl = showInlineCard(
-      {
-        eyebrow: 'Tutorial · G4S · Step 1 of 3',
-        title: 'Choose the collection day',
-        body: 'Choose the day of the week G4S collected the cash. For this example, <strong>Thursday 31 Dec</strong> is already selected.',
-      },
-      true,
-      () => showG4sAmountStep(dialog),
-    );
-    if (!cardEl) {
-      cleanup();
-      return;
-    }
-    enableInlineNext(cardEl);
-  };
-
-  const showG4sAmountStep = (dialog: HTMLDialogElement): void => {
-    const amountField = dialog.querySelector<HTMLInputElement>('#g4s-amount')?.closest<HTMLElement>('.field');
-    if (!amountField) {
-      cleanup();
-      return;
-    }
-    activeModal = dialog;
-    phase = 'g4s-amount';
-    clearG4sFieldTarget(dialog);
-    amountField.classList.add('tutorial-target-field');
-    const cardEl = showInlineCard(
-      {
-        eyebrow: 'Tutorial · G4S · Step 2 of 3',
-        title: 'Enter the amount collected',
-        body: 'Fill in the amount collected by the courier. For this example, <strong>£1,450</strong> is already entered.',
-      },
-      true,
-      () => showG4sReceiptStep(dialog),
-    );
-    if (!cardEl) {
-      cleanup();
-      return;
-    }
-    enableInlineNext(cardEl);
-  };
-
-  const showG4sReceiptStep = (dialog: HTMLDialogElement): void => {
+  const showG4sExplanationStep = (dialog: HTMLDialogElement): void => {
     const receiptPick = dialog.querySelector<HTMLElement>('.receipt-pick');
-    if (!receiptPick) {
+    const dateField = dialog
+      .querySelector<HTMLSelectElement>('#g4s-date')
+      ?.closest<HTMLElement>('.field');
+    const amountField = dialog
+      .querySelector<HTMLInputElement>('#g4s-amount')
+      ?.closest<HTMLElement>('.field');
+    if (!receiptPick || !dateField || !amountField) {
       cleanup();
       return;
     }
     activeModal = dialog;
     phase = 'g4s-receipt';
-    clearG4sFieldTarget(dialog);
+    dateField.classList.add('tutorial-target-field');
+    amountField.classList.add('tutorial-target-field');
+    const dateInput = dialog.querySelector<HTMLSelectElement>('#g4s-date');
+    const amountInput = dialog.querySelector<HTMLInputElement>('#g4s-amount');
+    if (dateInput) dateInput.disabled = true;
+    if (amountInput) amountInput.disabled = true;
     const cardEl = showInlineCard(
       {
-        eyebrow: 'Tutorial · G4S · Step 3 of 3',
-        title: 'Attach the courier receipt',
-        body: 'Press the highlighted <strong>Add receipt photo</strong> button to attach the courier collection receipt.',
+        eyebrow: 'Tutorial · G4S',
+        title: 'What the G4S section is for',
+        body: 'The highlighted <strong>collection date</strong> is the day the courier collected the cash, and <strong>total amount collected</strong> is the amount they took. For this example both are already filled in. Now press <strong>Add receipt photo</strong> to attach the courier receipt.',
       },
       false,
     );
@@ -940,7 +973,7 @@ export function startTutorialFlow(): void {
     if (phase !== 'g4s-opening') return;
     const dialog = document.querySelector<HTMLDialogElement>('#g4s-dialog[open]');
     if (dialog) {
-      showG4sDateStep(dialog);
+      showG4sExplanationStep(dialog);
       return;
     }
     if (attempt < 40) {
@@ -948,6 +981,24 @@ export function startTutorialFlow(): void {
     } else {
       cleanup();
     }
+  };
+
+  const showG4sSaveFallback = (dialog: HTMLDialogElement): void => {
+    if (!inlineCard) {
+      cleanup();
+      return;
+    }
+    phase = 'g4s-save';
+    const title = inlineCard.querySelector<HTMLElement>('.tutorial-flow-title');
+    const body = inlineCard.querySelector<HTMLElement>('.tutorial-flow-body');
+    if (title) title.textContent = 'Save the collection';
+    if (body) {
+      body.innerHTML =
+        'The courier receipt is attached. Press the highlighted <strong>Save collection</strong> button to finish.';
+    }
+    const saveButton = dialog.querySelector<HTMLButtonElement>('#g4s-save');
+    saveButton?.classList.add('is-tutorial-target');
+    saveButton?.focus({ preventScroll: true });
   };
 
   const attachTutorialG4sReceipt = (): void => {
@@ -964,24 +1015,10 @@ export function startTutorialFlow(): void {
     if (phase !== 'g4s-receipt') return;
 
     dialog.querySelector('.receipt-pick')?.classList.remove('is-tutorial-target');
-    const amount = dialog.querySelector<HTMLInputElement>('#g4s-amount');
-    const amountValue = amount ? Number(amount.value) : NaN;
     const title = inlineCard.querySelector<HTMLElement>('.tutorial-flow-title');
     const body = inlineCard.querySelector<HTMLElement>('.tutorial-flow-body');
-
-    if (!form || !Number.isFinite(amountValue) || amountValue <= 0) {
-      phase = 'g4s-save';
-      const saveButton = dialog.querySelector<HTMLButtonElement>('#g4s-save');
-      if (!saveButton) {
-        cleanup();
-        return;
-      }
-      if (title) title.textContent = 'Save the collection';
-      if (body) {
-        body.innerHTML =
-          'The courier receipt is attached. Check the amount is greater than zero, then press the highlighted <strong>Save collection</strong> button.';
-      }
-      saveButton.classList.add('is-tutorial-target');
+    if (!form) {
+      showG4sSaveFallback(dialog);
       return;
     }
 
@@ -991,11 +1028,10 @@ export function startTutorialFlow(): void {
       body.innerHTML = 'The courier receipt is attached. Saving the G4S collection…';
     }
     window.setTimeout(() => {
-      if (phase !== 'g4s-saving') return;
-      clearModalCard();
+      if (phase !== 'g4s-saving' || !dialog.open) return;
       form.requestSubmit();
       window.setTimeout(() => waitForG4sSaved(), 0);
-    }, 700);
+    }, 500);
   };
 
   const showPreviewStep = (): void => {
@@ -1024,12 +1060,16 @@ export function startTutorialFlow(): void {
 
   const waitForG4sSaved = (attempt = 0): void => {
     if (phase !== 'g4s-saving') return;
-    if (!document.querySelector('#g4s-dialog[open]')) {
+    const dialog = document.querySelector<HTMLDialogElement>('#g4s-dialog[open]');
+    if (!dialog) {
+      clearModalCard();
       showPreviewStep();
       return;
     }
-    if (attempt < 60) {
+    if (attempt < 120) {
       window.requestAnimationFrame(() => waitForG4sSaved(attempt + 1));
+    } else if (activeModal) {
+      showG4sSaveFallback(activeModal);
     } else {
       cleanup();
     }
@@ -1062,14 +1102,6 @@ export function startTutorialFlow(): void {
       `,
       '.tutorial-flow-card',
     );
-
-    const onScrollUp = (): void => {
-      if (phase !== 'preview-top') return;
-      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-      if (window.scrollY < maxScroll - 8) showPreviewGenerateStep();
-    };
-    previewScrollHandler = onScrollUp;
-    window.addEventListener('scroll', onScrollUp, { passive: true });
   };
 
   const showPreviewGenerateStep = (): void => {
@@ -1212,7 +1244,6 @@ export function startTutorialFlow(): void {
   const showTutorialComplete = (): void => {
     clearOverlay();
     phase = 'complete';
-    unlockTutorialEditing();
     document.body.classList.add('modal-open', 'tutorial-complete');
     root = document.createElement('div');
     root.className = 'tutorial-flow-root is-complete';
@@ -1222,7 +1253,7 @@ export function startTutorialFlow(): void {
         <span class="tutorial-complete-check" aria-hidden="true">✓</span>
         <p class="tutorial-flow-eyebrow">Tutorial complete</p>
         <h2 class="tutorial-flow-title" id="tutorial-flow-title">Congratulations — you’ve completed the tutorial!</h2>
-        <p class="tutorial-flow-body">You can now explore anything in this sample environment and change any data you like. Google Drive and backup options are disabled in tutorial mode, so nothing is saved or uploaded. Use <strong>Exit trial mode</strong> in the top bar whenever you’re ready to leave.</p>
+        <p class="tutorial-flow-body">Press <strong>Start exploring</strong> to try the sample data and change anything you like. Google Drive and backup options are disabled in tutorial mode, so nothing is saved or uploaded. Use <strong>Exit trial mode</strong> in the top bar whenever you’re ready to leave.</p>
         <div class="tutorial-flow-actions">
           <button type="button" class="btn primary" data-tutorial-action="explore">Start exploring</button>
         </div>
@@ -1235,6 +1266,7 @@ export function startTutorialFlow(): void {
     );
     exploreButton?.addEventListener('click', (event) => {
       event.stopPropagation();
+      unlockTutorialEditing();
       cleanup();
     });
     exploreButton?.focus({ preventScroll: true });
@@ -1245,7 +1277,6 @@ export function startTutorialFlow(): void {
     const dialog = document.querySelector<HTMLDialogElement>('#report-ready-dialog[open]');
     if (dialog) {
       phase = 'preview-ready';
-      unlockTutorialEditing();
       dialog.addEventListener(
         'close',
         () => {
@@ -1262,8 +1293,12 @@ export function startTutorialFlow(): void {
     }
   };
 
+  document.body.classList.add('tutorial-flow-active');
   document.addEventListener('click', onDocumentClick, true);
   document.addEventListener('keydown', onDocumentKeydown, true);
+  document.addEventListener('pointerdown', blockOutsidePointer, true);
+  document.addEventListener('mousedown', blockOutsidePointer, true);
+  document.addEventListener('touchstart', blockOutsidePointer, true);
   window.addEventListener('vsr-daily-saved', onDailySaved);
   showDailyIntroStep();
 }

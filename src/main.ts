@@ -104,6 +104,7 @@ document.addEventListener(
   (event) => {
     if (!tutorialMode || isTutorialEditingUnlocked()) return;
     const target = event.target as HTMLElement | null;
+    if (target?.closest('[data-tutorial-editable]')) return;
     if (
       target &&
       (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)

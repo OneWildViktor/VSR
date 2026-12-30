@@ -75,16 +75,6 @@ const NOTE_SECTIONS = [
 ] as const;
 
 type NoteSectionId = (typeof NOTE_SECTIONS)[number]['id'];
-type NoteCategory = (typeof NOTE_SECTIONS)[number]['category'];
-type NoteFilterId = 'all' | NoteCategory;
-
-const NOTE_FILTERS: Array<{ id: NoteFilterId; label: string }> = [
-  { id: 'all', label: 'All' },
-  { id: 'performance', label: 'Performance' },
-  { id: 'people', label: 'People' },
-  { id: 'operations', label: 'Operations' },
-  { id: 'notes', label: 'Notes' },
-];
 
 function noteSectionStatus(
   id: NoteSectionId,
@@ -521,16 +511,6 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
         <div>
           <h2>Report sections</h2>
         </div>
-        <span class="save-state" id="note-save-state" aria-live="polite">Saved automatically</span>
-      </div>
-
-      <div class="note-toolbar">
-        <div class="note-filters" role="group" aria-label="Filter report sections">
-          ${NOTE_FILTERS.map(
-            (filter) =>
-              `<button type="button" class="filter-chip${filter.id === 'all' ? ' is-active' : ''}" data-note-filter="${filter.id}" aria-pressed="${filter.id === 'all'}">${esc(filter.label)}</button>`,
-          ).join('')}
-        </div>
       </div>
 
       <div class="note-sections">${sectionsHtml}</div>
@@ -666,7 +646,6 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
     void ctx.save();
   });
 
-  const saveState = content.querySelector<HTMLSpanElement>('#note-save-state')!;
   const maintenanceList = content.querySelector<HTMLDivElement>('#maintenance-list')!;
   const addMaintenanceBtn = content.querySelector<HTMLButtonElement>('#add-maintenance-btn')!;
   const incidenceList = content.querySelector<HTMLDivElement>('#incidence-list')!;
@@ -694,22 +673,8 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
   let activeSection: HTMLElement | null = null;
   let activeBody: HTMLElement | null = null;
 
-  let savedTimer: number | undefined;
-  const flashSaved = (): void => {
-    saveState.textContent = 'Saved';
-    saveState.classList.add('is-saved');
-    window.clearTimeout(savedTimer);
-    savedTimer = window.setTimeout(() => {
-      if (!saveState.isConnected) return;
-      saveState.textContent = 'Saved automatically';
-      saveState.classList.remove('is-saved');
-    }, 1600);
-  };
-
   const persist = (): void => {
-    void ctx.save().then((ok) => {
-      if (ok) flashSaved();
-    });
+    void ctx.save();
   };
 
   const refreshSectionStatus = (sectionId: NoteSectionId): void => {
@@ -835,29 +800,12 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
     if (index < visible.length) openSectionModal(visible[index]);
   });
 
-  let activeFilter: NoteFilterId = 'all';
-
   content.addEventListener('click', (event) => {
     const target = event.target as HTMLElement;
     const toggle = target.closest<HTMLButtonElement>('[data-section-toggle]');
     if (toggle) {
       const section = toggle.closest<HTMLElement>('.note-section');
       if (section) openSectionModal(section);
-      return;
-    }
-    const filterButton = target.closest<HTMLButtonElement>('[data-note-filter]');
-    if (filterButton) {
-      const next = filterButton.dataset.noteFilter as NoteFilterId;
-      if (!NOTE_FILTERS.some((filter) => filter.id === next)) return;
-      activeFilter = next;
-      content.querySelectorAll<HTMLButtonElement>('[data-note-filter]').forEach((button) => {
-        const active = button.dataset.noteFilter === activeFilter;
-        button.classList.toggle('is-active', active);
-        button.setAttribute('aria-pressed', String(active));
-      });
-      noteSections.forEach((section) => {
-        section.hidden = activeFilter !== 'all' && section.dataset.noteCategory !== activeFilter;
-      });
     }
   });
 

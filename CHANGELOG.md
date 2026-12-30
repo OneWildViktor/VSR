@@ -2,6 +2,13 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.9.0-beta] - 2026-12-30
+
+### Changed
+
+- Refined the tutorial: removed the extra Next step, made G4S read-only with automatic fake-receipt save, blocked outside interaction until completion, and fixed Preview bottom navigation.
+- Removed the Weekly section filters and “Saved automatically” label.
+
 ## [4.8.1-beta] - 2026-12-30
 
 ### Changed
