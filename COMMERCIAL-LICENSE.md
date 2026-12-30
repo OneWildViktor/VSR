@@ -1,6 +1,6 @@
 # Vik’s Store Report — Commercial Licence
 
-Vik’s Store Report (VSR) is source-available under the Noncommercial Source License 1.0 (`LICENSE`). Commercial and operational use outside that licence requires a paid commercial licence from OneWildViktor.
+Vik’s Store Report (VSR) is owned and licensed by Viktor Dimov, a sole trader trading as OneWildViktor (“OneWildViktor”, “Licensor”). It is source-available under the Noncommercial Source License 1.0 (`LICENSE`). Commercial and operational use outside that licence requires a paid commercial licence from OneWildViktor.
 
 Contact: [viktor@onewildviktor.uk](mailto:viktor@onewildviktor.uk)
 
