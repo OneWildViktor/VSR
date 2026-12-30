@@ -4616,64 +4616,79 @@ body.modal-open {
   gap: 8px;
 }
 
-.offline-dialog {
-  width: min(440px, calc(100vw - 32px));
+.backups-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background: rgba(18, 14, 13, 0.54);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
 }
 
-.offline-dialog-card {
+.backups-overlay[hidden] {
+  display: none;
+}
+
+.backups-overlay-panel {
   position: relative;
-  align-items: center;
-  gap: 10px;
-  padding: 26px 24px 24px;
-  text-align: center;
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%);
+  max-height: min(88vh, 920px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 30px 80px -24px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
 }
 
-.offline-dialog-close {
+.backups-overlay-close {
   position: absolute;
   top: 10px;
   right: 10px;
+  z-index: 2;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 
-.offline-dialog-icon {
-  display: inline-grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  margin-bottom: 2px;
-  border-radius: 16px;
-  background: var(--brand-soft);
-  color: var(--brand-strong);
+.backups-overlay-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
-.offline-dialog-icon svg {
-  width: 26px;
-  height: 26px;
-}
-
-.offline-dialog-card .eyebrow {
+.backups-overlay .backups-card {
   margin: 0;
+  padding: 22px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  scroll-margin-top: 0;
 }
 
-.offline-dialog-card h2 {
-  margin: 0;
-  font-size: 23px;
-  font-weight: 740;
-  line-height: 1.2;
-  letter-spacing: -0.025em;
+.backups-overlay .backups-card .card-head {
+  padding-right: 34px;
 }
 
-.offline-dialog-card .muted {
-  max-width: 36ch;
-}
+@media (max-width: 520px) {
+  .backups-overlay {
+    padding: 12px;
+  }
 
-.offline-dialog-actions {
-  width: 100%;
-  margin-top: 8px;
-}
+  .backups-overlay-panel {
+    max-height: calc(100vh - 24px);
+    border-radius: 18px;
+  }
 
-.offline-dialog-actions .btn {
-  width: 100%;
-  min-height: 46px;
+  .backups-overlay .backups-card {
+    padding: 18px 16px;
+  }
 }
 
 /* Weekly workspace v2.2.0-beta */
@@ -5797,12 +5812,6 @@ body.tutorial-complete .tutorial-banner {
     height: 32px;
   }
 }
-
-.backups-card.is-tutorial-disabled .hint {
-  margin: 0;
-}
-
-
 
 .drive-conflict-dialog {
   width: min(520px, calc(100vw - 32px));

@@ -1,6 +1,11 @@
 import './styles.css';
 import type { AppContext, Tab, ToastKind, UiState } from './app';
 import { aboutDialogHtml, initAboutDialog } from './about';
+import {
+  backupOverlayHtml,
+  buildRestoreConfirmation,
+  initBackupOverlay,
+} from './backup-overlay';
 import { getBackupStatusDisplay } from './backup-status';
 import {
   backupNeedsPassword,
@@ -10,7 +15,7 @@ import {
 } from './backup';
 import { startOfWeek, todayISO } from './dates';
 import { initAppUpdateHandler } from './app-update';
-import { esc, isDialogBackdropClick, scrollToElement } from './dom';
+import { esc, isDialogBackdropClick } from './dom';
 import { icons } from './icons';
 import {
   deleteReceipts,
@@ -32,12 +37,7 @@ import {
   type DriveConflictChoice,
   type DriveConflictInfo,
 } from './drive-backup';
-import {
-  hasKnownDriveConnection,
-  markDriveConnected,
-  startGoogleDriveAuthRedirect,
-  verifyDriveAccess,
-} from './google-drive';
+import { hasKnownDriveConnection, markDriveConnected, verifyDriveAccess } from './google-drive';
 import {
   acquireCrossDeviceAccess,
   ensureActiveCrossDeviceLease,
@@ -45,7 +45,7 @@ import {
 } from './cross-device-lock';
 import { acquireInstanceLock } from './instance-lock';
 import { markOnboardingSeen, startOnboardingTour, shouldShowOnboarding } from './onboarding';
-import { clearOfflineMode, isOfflineMode } from './offline-mode';
+import { isOfflineMode } from './offline-mode';
 import { shouldShowSetupWizard, startSetupWizard } from './setup-wizard';
 import { collectReceiptIds, countWeeklyReports, emptyData, normalizeData } from './store';
 import { applyTheme, watchSystemTheme } from './theme';
@@ -60,7 +60,7 @@ import { APP_NAME, type AppData, type ReceiptRecord } from './types';
 import { APP_RELEASE } from './version';
 import { renderDaily } from './views/daily';
 import { renderPreview } from './views/preview';
-import { buildRestoreConfirmation, renderSettings } from './views/settings';
+import { renderSettings } from './views/settings';
 import { renderWeekly } from './views/weekly';
 
 const TABS: Tab[] = ['daily', 'weekly', 'preview', 'settings'];
@@ -234,73 +234,11 @@ let shellBuilt = false;
 let booted = false;
 let viewEl: HTMLElement;
 let lastRenderedTab: Tab | null = null;
-let scrollToBackupsOnRender = false;
-
-function openBackupSection(): void {
-  if ((tabFromHash() ?? defaultTab()) === 'settings') {
-    render();
-    requestAnimationFrame(() => scrollToElement(viewEl.querySelector('.backups-card')));
-    return;
-  }
-  scrollToBackupsOnRender = true;
-  navigate('settings');
-}
+let openBackupsOverlay: (() => void) | null = null;
 
 function initTutorialExitFab(): void {
   appEl.querySelector<HTMLButtonElement>('#tutorial-exit-fab')?.addEventListener('click', () => {
     exitTutorial();
-  });
-}
-
-function offlineDialogHtml(): string {
-  return `<dialog class="backup-dialog offline-dialog" id="offline-dialog" aria-labelledby="offline-dialog-title">
-    <div class="backup-dialog-card offline-dialog-card">
-      <button type="button" class="icon-btn offline-dialog-close" id="offline-dialog-close" aria-label="Close offline options" title="Close">${icons.x}</button>
-      <span class="offline-dialog-icon" aria-hidden="true">${icons.cloud}</span>
-      <p class="eyebrow">Local only</p>
-      <h2 id="offline-dialog-title">Back up with Google Drive</h2>
-      <p class="muted">Your data stays on this device and automatic backups are off. Connect your own Google Drive to turn on automatic encrypted backups and use your data across devices.</p>
-      <div class="backup-dialog-actions offline-dialog-actions">
-        <button type="button" class="btn primary block" id="offline-dialog-connect">${icons.cloud}<span>Connect Google Drive</span></button>
-      </div>
-    </div>
-  </dialog>`;
-}
-
-function initOfflineDialog(root: HTMLElement): void {
-  const dialog = root.querySelector<HTMLDialogElement>('#offline-dialog');
-  const trigger = root.querySelector<HTMLButtonElement>('#offline-mode-btn');
-  const closeBtn = root.querySelector<HTMLButtonElement>('#offline-dialog-close');
-  const connectBtn = root.querySelector<HTMLButtonElement>('#offline-dialog-connect');
-  if (!dialog || !trigger || !closeBtn || !connectBtn) return;
-
-  const close = (): void => {
-    if (dialog.open) dialog.close();
-  };
-
-  trigger.addEventListener('click', () => {
-    if (!dialog.open) dialog.showModal();
-    document.body.classList.add('modal-open');
-    requestAnimationFrame(() => closeBtn.focus());
-  });
-  closeBtn.addEventListener('click', close);
-  dialog.addEventListener('click', (event) => {
-    if (isDialogBackdropClick(dialog, event)) close();
-  });
-  dialog.addEventListener('cancel', (event) => {
-    if (event.target !== dialog) return;
-    event.preventDefault();
-    close();
-  });
-  dialog.addEventListener('close', () => {
-    document.body.classList.toggle('modal-open', Boolean(document.querySelector('dialog[open]')));
-    trigger.focus();
-  });
-  connectBtn.addEventListener('click', () => {
-    connectBtn.disabled = true;
-    connectBtn.innerHTML = `${icons.cloud}<span>Redirecting to Google…</span>`;
-    clearOfflineMode();
-    startGoogleDriveAuthRedirect();
   });
 }
 
@@ -352,7 +290,7 @@ function initBackupStatusButton(root: HTMLElement): void {
 
   window.addEventListener('vsr-drive-state', renderStatus);
   renderStatus();
-  button.addEventListener('click', () => openBackupSection());
+  button.addEventListener('click', () => openBackupsOverlay?.());
 }
 
 function driveConflictDialogHtml(): string {
@@ -441,7 +379,11 @@ function initDriveConflictDialog(): void {
     currentConflict = null;
     resetFields();
     if (dialog.open) dialog.close();
-    document.body.classList.toggle('modal-open', Boolean(document.querySelector('dialog[open]')));
+    document.body.classList.toggle(
+      'modal-open',
+      Boolean(document.querySelector('dialog[open]')) ||
+        Boolean(document.querySelector('#backups-overlay:not([hidden])')),
+    );
     resolve?.(choice);
   };
 
@@ -577,7 +519,11 @@ function initDriveConflictDialog(): void {
     finish('cancel');
   });
   dialog.addEventListener('close', () => {
-    document.body.classList.toggle('modal-open', Boolean(document.querySelector('dialog[open]')));
+    document.body.classList.toggle(
+      'modal-open',
+      Boolean(document.querySelector('dialog[open]')) ||
+        Boolean(document.querySelector('#backups-overlay:not([hidden])')),
+    );
     if (resolver) finish('cancel');
   });
 
@@ -606,7 +552,7 @@ function buildShell(): void {
             tutorialMode
               ? `<button type="button" class="tutorial-exit-fab" id="tutorial-exit-fab">Exit trial mode</button>`
               : offlineMode
-                ? `<button type="button" class="offline-mode-btn" id="offline-mode-btn" aria-haspopup="dialog" aria-controls="offline-dialog" title="Local only — automatic backups are off">Local only</button>`
+                ? `<button type="button" class="offline-mode-btn" id="offline-mode-btn" aria-haspopup="dialog" aria-controls="backups-overlay" title="Local only — automatic backups are off">Local only</button>`
                 : `<button type="button" class="backup-status-btn" id="backup-status-btn" data-tone="idle" title="Backup status" aria-label="Backup status. Open backup settings."><span class="backup-status-icon" aria-hidden="true"></span></button>`
           }
           <button type="button" class="site-link" id="site-about-btn" aria-haspopup="dialog" aria-controls="about-dialog" aria-label="About" title="About">
@@ -643,7 +589,7 @@ function buildShell(): void {
       </span>
     </div>
     ${aboutDialogHtml()}
-    ${offlineMode ? offlineDialogHtml() : ''}
+    ${tutorialMode ? '' : backupOverlayHtml()}
     ${tutorialMode || offlineMode ? '' : driveConflictDialogHtml()}
   `;
   viewEl = appEl.querySelector<HTMLElement>('#view')!;
@@ -660,7 +606,13 @@ function buildShell(): void {
   });
 
   initAboutDialog(appEl);
-  if (offlineMode) initOfflineDialog(appEl);
+  if (!tutorialMode) {
+    const backupsOverlay = initBackupOverlay(appEl, ctx);
+    openBackupsOverlay = backupsOverlay.open;
+    appEl
+      .querySelector<HTMLButtonElement>('#offline-mode-btn')
+      ?.addEventListener('click', () => backupsOverlay.open());
+  }
   if (!tutorialMode && !offlineMode) {
     initBackupStatusButton(appEl);
     initDriveConflictDialog();
@@ -761,10 +713,6 @@ function render(): void {
   if (lastRenderedTab !== tab) {
     window.scrollTo(0, 0);
     lastRenderedTab = tab;
-  }
-  if (scrollToBackupsOnRender && tab === 'settings') {
-    scrollToBackupsOnRender = false;
-    requestAnimationFrame(() => scrollToElement(viewEl.querySelector('.backups-card')));
   }
 }
 

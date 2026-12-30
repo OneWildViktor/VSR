@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.4.0-beta] - 2026-12-30
+
+### Changed
+
+- Backups & data now opens as an overlay from the top-right button, with local-only mode showing the same section. Trial mode no longer shows the section.
+
 ## [4.3.4-beta] - 2026-12-30
 
 ### Changed

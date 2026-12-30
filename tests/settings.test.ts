@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyData } from '../src/store';
-import { buildRestoreConfirmation, drivePresenceMessage } from '../src/views/settings';
+import { buildRestoreConfirmation, drivePresenceMessage } from '../src/backup-overlay';
 import { sampleData, sampleReceipts } from './helpers';
 
 describe('restore confirmations', () => {
