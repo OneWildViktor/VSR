@@ -6,3 +6,4 @@ export const DRIVE_AUTH_BASE = (
 
 export const DRIVE_BACKUP_FOLDER = 'Vik’s Store Report Backups';
 export const DRIVE_AUTO_BACKUP_FILENAME = 'automatic-backup.zip';
+export const DRIVE_SAVED_REPORTS_FOLDER = 'Saved reports';

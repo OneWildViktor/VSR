@@ -1,9 +1,15 @@
 import type { AppContext } from '../app';
+import { deleteReceipts } from '../database';
 import { startOfWeek, todayISO } from '../dates';
 import { esc } from '../dom';
+import { getDriveState } from '../drive-backup';
 import { isValidCurrency } from '../format';
+import { hasKnownDriveConnection } from '../google-drive';
 import { icons } from '../icons';
-import type { WeekStartDay } from '../types';
+import { isOfflineMode } from '../offline-mode';
+import { collectOldImageReceiptIds, removeOldImageReferences } from '../retention';
+import { isTutorialMode } from '../tutorial-mode';
+import type { AppData, WeekStartDay } from '../types';
 
 const CURRENCY_CODES = [
   'GBP', 'USD', 'EUR', 'CAD', 'AUD', 'NZD', 'JPY', 'CNY', 'INR', 'CHF',
@@ -15,6 +21,10 @@ const CURRENCY_CODES = [
 export function renderSettings(root: HTMLElement, ctx: AppContext): void {
   const { data } = ctx;
   const settings = data.settings;
+  const driveConnected =
+    !isOfflineMode() &&
+    !isTutorialMode() &&
+    (getDriveState().connected === true || hasKnownDriveConnection());
 
   root.innerHTML = `
     <section class="page-head">
@@ -81,6 +91,12 @@ export function renderSettings(root: HTMLElement, ctx: AppContext): void {
                   <small>Keep the Add previous week totals button visible even after 13 weeks of data are recorded.</small>
                 </span>
               </label>
+              <div class="retention-action">
+                <button type="button" class="btn ghost" id="delete-old-images-btn">${icons.trash}<span>Delete image files older than 13 weeks</span></button>
+                <p class="field-hint">Removes receipt and attachment photos from older entries while keeping all data, totals and report text.</p>
+                <p class="hint" id="delete-old-images-status" role="status" hidden></p>
+                <p class="form-error" id="delete-old-images-error" role="alert" hidden></p>
+              </div>
             </div>
           </div>
         </section>
@@ -104,6 +120,26 @@ export function renderSettings(root: HTMLElement, ctx: AppContext): void {
             <p class="field-hint">System follows your device’s light or dark appearance.</p>
           </div>
         </section>
+        ${
+          driveConnected
+            ? `<section class="card">
+                 <div class="card-head with-icon">
+                   <span class="icon-tile" aria-hidden="true">${icons.cloud}</span>
+                   <div>
+                     <h2>Reports</h2>
+                     <p class="muted">Save generated reports to your connected Google Drive.</p>
+                   </div>
+                 </div>
+                 <label class="check-card" for="s-save-reports-drive">
+                   <input type="checkbox" id="s-save-reports-drive" ${settings.saveReportsToDrive ? 'checked' : ''}>
+                   <span>
+                     <strong>Save report to Drive after generating</strong>
+                     <small>Adds each PDF to the “Saved reports” folder in your Google Drive.</small>
+                   </span>
+                 </label>
+               </section>`
+            : ''
+        }
       </div>
 
       <p class="form-error" id="settings-error" role="alert" hidden></p>
@@ -128,7 +164,11 @@ export function renderSettings(root: HTMLElement, ctx: AppContext): void {
   const weekStartSelect = root.querySelector<HTMLSelectElement>('#s-weekstart')!;
   const g4sInput = root.querySelector<HTMLInputElement>('#s-g4s')!;
   const showPreviousWeeksInput = root.querySelector<HTMLInputElement>('#s-show-previous-weeks')!;
+  const saveReportsToDriveInput = root.querySelector<HTMLInputElement>('#s-save-reports-drive');
   const themeSelect = root.querySelector<HTMLSelectElement>('#s-theme')!;
+  const deleteOldImagesBtn = root.querySelector<HTMLButtonElement>('#delete-old-images-btn')!;
+  const deleteOldImagesStatus = root.querySelector<HTMLParagraphElement>('#delete-old-images-status')!;
+  const deleteOldImagesError = root.querySelector<HTMLParagraphElement>('#delete-old-images-error')!;
   const errorEl = root.querySelector<HTMLParagraphElement>('#settings-error')!;
   const saveState = root.querySelector<HTMLSpanElement>('#settings-save-state')!;
 
@@ -207,6 +247,7 @@ export function renderSettings(root: HTMLElement, ctx: AppContext): void {
       postOfficeEnabled: true,
       g4sEnabled: g4sInput.checked,
       showPreviousWeeksAlways: showPreviousWeeksInput.checked,
+      saveReportsToDrive: driveConnected && (saveReportsToDriveInput?.checked ?? false),
     };
 
     if (nextWeekStartsOn !== previousWeekStartsOn) {
@@ -217,6 +258,64 @@ export function renderSettings(root: HTMLElement, ctx: AppContext): void {
       if (ok) flashSaved();
     });
   };
+
+  const clearRetentionMessage = (): void => {
+    deleteOldImagesStatus.hidden = true;
+    deleteOldImagesStatus.textContent = '';
+    deleteOldImagesError.hidden = true;
+    deleteOldImagesError.textContent = '';
+  };
+
+  deleteOldImagesBtn.addEventListener('click', () => {
+    clearRetentionMessage();
+    const today = todayISO();
+    const oldIds = collectOldImageReceiptIds(ctx.data, today);
+    if (oldIds.length === 0) {
+      deleteOldImagesStatus.textContent = 'There are no image files older than 13 weeks to delete.';
+      deleteOldImagesStatus.hidden = false;
+      return;
+    }
+    const confirmed = window.confirm(
+      `Delete image files older than 13 weeks?\n\n${oldIds.length} image file${oldIds.length === 1 ? '' : 's'} will be removed from older entries. All data, totals and report text are kept.\n\nThis cannot be undone.`,
+    );
+    if (!confirmed) return;
+
+    const previousEntries = JSON.parse(JSON.stringify(ctx.data.entries)) as AppData['entries'];
+    const previousWeeklyReports = JSON.parse(
+      JSON.stringify(ctx.data.weeklyReports),
+    ) as AppData['weeklyReports'];
+    const removedIds = removeOldImageReferences(ctx.data, today);
+    deleteOldImagesBtn.disabled = true;
+
+    void ctx.save().then(async (ok) => {
+      if (!ok) {
+        ctx.data.entries = previousEntries;
+        ctx.data.weeklyReports = previousWeeklyReports;
+        deleteOldImagesError.textContent =
+          'Could not save the image cleanup. Check device storage and try again.';
+        deleteOldImagesError.hidden = false;
+        deleteOldImagesBtn.disabled = false;
+        return;
+      }
+      let deleteFailed = false;
+      try {
+        await deleteReceipts(removedIds);
+      } catch (error) {
+        console.warn('Could not delete old receipt images', error);
+        deleteFailed = true;
+      }
+      if (removedIds.length === 0) {
+        deleteOldImagesStatus.textContent =
+          'Old image links were removed; the remaining images are still used by newer entries.';
+      } else {
+        deleteOldImagesStatus.textContent = deleteFailed
+          ? `Removed old image links, but could not delete ${removedIds.length} image file${removedIds.length === 1 ? '' : 's'} from this device.`
+          : `Deleted ${removedIds.length} image file${removedIds.length === 1 ? '' : 's'} older than 13 weeks.`;
+      }
+      deleteOldImagesStatus.hidden = false;
+      deleteOldImagesBtn.disabled = false;
+    });
+  });
 
   form.addEventListener('input', () => {
     clearFormError();

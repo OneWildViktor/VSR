@@ -123,6 +123,12 @@ window.addEventListener('vsr-drive-error', (event) => {
   showAppError(message);
 });
 
+window.addEventListener('vsr-app-notice', (event) => {
+  const message = (event as CustomEvent<{ message?: string }>).detail?.message;
+  if (!message) return;
+  showAppError(message);
+});
+
 let redirectingToConnect = false;
 
 window.addEventListener('vsr-drive-auth-required', () => {
@@ -139,6 +145,7 @@ function showAppError(message: string): void {
   if (!banner || !text) return;
   text.textContent = message;
   banner.hidden = false;
+  banner.scrollIntoView({ block: 'nearest' });
 }
 
 /** The app always opens on the Daily view. */

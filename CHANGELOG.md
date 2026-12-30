@@ -2,6 +2,19 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.11.0-beta] - 2026-12-30
+
+### Added
+
+- Added a 10-day edit lock: daily entries and weekly report data older than 10 days are read-only, while the previous-week totals dialog stays editable. Trying to edit shows the lock message.
+- Added **Delete image files older than 13 weeks** under Previous week totals in Settings. It removes old receipt and attachment images while keeping all data, totals and report text.
+- Added **Save report to Drive after generating** in Settings when connected to Google Drive. PDFs are saved in the “Saved reports” folder.
+
+### Changed
+
+- Report filenames now follow the date-first `YYYY-MM-DD-weekly-report-<store>.pdf` convention.
+- Removed the redundant **Open PDF** action; reports can be downloaded from the report-ready dialog.
+
 ## [4.10.2-beta] - 2026-12-30
 
 ### Changed

@@ -236,6 +236,7 @@ export function sampleData(): AppData {
       postOfficeEnabled: true,
       g4sEnabled: true,
       showPreviousWeeksAlways: false,
+      saveReportsToDrive: false,
     },
     entries,
     weeklyReports: {

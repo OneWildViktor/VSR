@@ -44,6 +44,7 @@ describe('data normalisation', () => {
         postOfficeEnabled: true,
         g4sEnabled: false,
         showPreviousWeeksAlways: false,
+        saveReportsToDrive: false,
       },
       entries: {},
       weeklyReports: {},
@@ -113,6 +114,7 @@ describe('data normalisation', () => {
       postOfficeEnabled: true,
       g4sEnabled: false,
       showPreviousWeeksAlways: false,
+      saveReportsToDrive: false,
     });
     expect(Object.keys(data.entries).sort()).toEqual(['2026-12-21', '2026-12-22', '2026-12-25']);
     expect(data.entries['2026-12-21']).toMatchObject({
@@ -494,7 +496,12 @@ describe('queries', () => {
 
   it('normalises cash reconciliation, deposits and weekly takings fields', () => {
     const data = normalizeData({
-      settings: { postOfficeEnabled: true, g4sEnabled: true, showPreviousWeeksAlways: true },
+      settings: {
+        postOfficeEnabled: true,
+        g4sEnabled: true,
+        showPreviousWeeksAlways: true,
+        saveReportsToDrive: true,
+      },
       entries: {
         '2026-12-21': {
           grossSales: 1000,
@@ -528,6 +535,7 @@ describe('queries', () => {
     expect(data.settings.postOfficeEnabled).toBe(true);
     expect(data.settings.g4sEnabled).toBe(true);
     expect(data.settings.showPreviousWeeksAlways).toBe(true);
+    expect(data.settings.saveReportsToDrive).toBe(true);
     expect(data.entries['2026-12-21']).toMatchObject({
       expectedCash: 200.5,
       actualCash: 198.25,

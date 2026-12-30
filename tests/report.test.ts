@@ -352,11 +352,15 @@ describe('weekly report PDF', () => {
   it('builds a safe filename', () => {
     const data = sampleData();
     expect(weeklyReportFilename(data, '2026-12-21')).toBe(
-      'weekly-report-riverside-books-coffee-2026-12-21.pdf',
+      '2026-12-21-weekly-report-riverside-books-coffee.pdf',
     );
     data.settings.storeName = '';
-    expect(weeklyReportFilename(data, '2026-12-21')).toBe('weekly-report-store-2026-12-21.pdf');
+    expect(weeklyReportFilename(data, '2026-12-21')).toBe(
+      '2026-12-21-weekly-report-store.pdf',
+    );
     data.settings.storeName = 'Café & Co. / ★';
-    expect(weeklyReportFilename(data, '2026-12-21')).toBe('weekly-report-cafe-co-2026-12-21.pdf');
+    expect(weeklyReportFilename(data, '2026-12-21')).toBe(
+      '2026-12-21-weekly-report-cafe-co.pdf',
+    );
   });
 });

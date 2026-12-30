@@ -9,6 +9,7 @@ import {
 import { isCrossDeviceLocked } from '../cross-device-lock';
 import { shouldBackUpBeforeReport } from '../backup-status';
 import { backupToDriveNow, getDriveState } from '../drive-backup';
+import { hasKnownDriveConnection, uploadReportToDrive } from '../google-drive';
 import { isOfflineMode } from '../offline-mode';
 import {
   hideDriveProgress,
@@ -441,7 +442,12 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
   const { data, ui } = ctx;
   const tutorialMode = isTutorialMode();
   const offlineMode = isOfflineMode();
+  const driveConnected =
+    !offlineMode &&
+    !tutorialMode &&
+    (getDriveState().connected === true || hasKnownDriveConnection());
   const settings = data.settings;
+  const saveReportToDrive = driveConnected && settings.saveReportsToDrive;
   const currency = settings.currency;
   const today = todayISO();
   const weekStart = startOfWeek(
@@ -598,8 +604,8 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
           <button type="button" class="icon-btn" id="report-ready-close" aria-label="Close report options" title="Close">${icons.x}</button>
         </div>
         <p class="muted" id="report-ready-details"></p>
+        <p class="hint report-ready-drive-status" id="report-ready-drive-status" role="status" aria-live="polite" hidden></p>
         <div class="backup-dialog-actions setup-dialog-actions">
-          <a class="btn ghost" id="report-ready-open" target="_blank" rel="noopener">${icons.eye}<span>Open PDF</span></a>
           <a class="btn primary" id="report-ready-download">${icons.download}<span>Download PDF</span></a>
         </div>
       </div>
@@ -983,7 +989,7 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
   };
   const reportDialog = root.querySelector<HTMLDialogElement>('#report-ready-dialog')!;
   const reportDetails = root.querySelector<HTMLParagraphElement>('#report-ready-details')!;
-  const reportOpenLink = root.querySelector<HTMLAnchorElement>('#report-ready-open')!;
+  const reportDriveStatus = root.querySelector<HTMLParagraphElement>('#report-ready-drive-status')!;
   const reportDownloadLink = root.querySelector<HTMLAnchorElement>('#report-ready-download')!;
   const setupDialog = root.querySelector<HTMLDialogElement>('#setup-dialog')!;
   const encryptionDialog = root.querySelector<HTMLDialogElement>('#pdf-encryption-dialog')!;
@@ -992,6 +998,7 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
   guardDialogBackdrop(encryptionDialog);
 
   let reportPdfUrl: string | null = null;
+  let driveReportUploadId = 0;
 
   const closeReportDialog = (): void => {
     if (reportDialog.open) reportDialog.close();
@@ -1117,10 +1124,33 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
       const filename = weeklyReportFilename(ctx.data, weekStart);
       if (reportPdfUrl) URL.revokeObjectURL(reportPdfUrl);
       reportPdfUrl = createBinaryFileUrl(bytes, 'application/pdf');
-      reportDetails.textContent = `${filename} was generated, please choose an action below.`;
-      reportOpenLink.href = reportPdfUrl;
+      reportDetails.textContent = `${filename} was generated. Download it below.`;
       reportDownloadLink.href = reportPdfUrl;
       reportDownloadLink.download = filename;
+      const uploadId = ++driveReportUploadId;
+      reportDriveStatus.hidden = true;
+      reportDriveStatus.textContent = '';
+      reportDriveStatus.removeAttribute('data-tone');
+      if (saveReportToDrive) {
+        reportDriveStatus.hidden = false;
+        reportDriveStatus.dataset.tone = 'busy';
+        reportDriveStatus.textContent = 'Saving a copy to Google Drive…';
+        void uploadReportToDrive(filename, bytes).then(
+          () => {
+            if (uploadId !== driveReportUploadId || !reportDriveStatus.isConnected) return;
+            reportDriveStatus.dataset.tone = 'success';
+            reportDriveStatus.textContent = 'Saved to Google Drive in “Saved reports”.';
+          },
+          (error) => {
+            console.error(error);
+            if (uploadId !== driveReportUploadId || !reportDriveStatus.isConnected) return;
+            reportDriveStatus.dataset.tone = 'error';
+            reportDriveStatus.textContent = `Could not save to Google Drive: ${
+              error instanceof Error ? error.message : 'please try again.'
+            } Download the PDF below instead.`;
+          },
+        );
+      }
       if (root.isConnected && !reportDialog.open) {
         reportDialog.showModal();
         document.body.classList.add('modal-open');

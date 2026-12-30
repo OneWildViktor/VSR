@@ -12,6 +12,7 @@ import {
   restoreDriveBackup,
   updateDriveLease,
   uploadAutomaticBackup,
+  uploadReportToDrive,
   verifyDriveAccess,
 } from '../src/google-drive';
 
@@ -119,6 +120,47 @@ describe('Google Drive backup storage', () => {
     expect(text).toContain('"name":"automatic-backup.zip"');
     expect(text).toContain('"parents":["folder-root"]');
     expect(text).toContain('encrypted-backup');
+  });
+
+  it('saves report PDFs in the Saved reports folder', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init = {}) => {
+      const url = typeof input === 'string' ? new URL(input) : new URL(input instanceof Request ? input.url : String(input));
+      const method = init.method ?? 'GET';
+      calls.push({ url: url.toString(), method, headers: new Headers(init.headers), body: init.body });
+
+      if (url.hostname === 'vsr-auth.example.com' && url.pathname === '/token') {
+        return jsonResponse({ access_token: 'access-report', expires_in: 3600 });
+      }
+      if (url.hostname === 'www.googleapis.com' && url.pathname === '/drive/v3/files' && method === 'GET') {
+        const q = fileQuery(url);
+        if (q.includes("mimeType = 'application/vnd.google-apps.folder'") && q.includes('Saved reports')) {
+          return jsonResponse({ files: [{ id: 'saved-reports-folder', name: 'Saved reports' }] });
+        }
+        return jsonResponse({ files: [] });
+      }
+      if (url.hostname === 'www.googleapis.com' && url.pathname === '/drive/v3/files' && method === 'POST') {
+        return jsonResponse({ id: 'folder-root', name: 'Saved reports' });
+      }
+      if (url.hostname === 'www.googleapis.com' && url.pathname === '/upload/drive/v3/files' && method === 'POST') {
+        expect(url.searchParams.get('uploadType')).toBe('multipart');
+        return jsonResponse({
+          id: 'report-file',
+          name: '2026-12-21-weekly-report-riverside-books-coffee.pdf',
+          modifiedTime: '2026-12-30T10:00:00.000Z',
+        });
+      }
+      throw new Error(`Unexpected request: ${method} ${url.toString()}`);
+    });
+
+    const filename = '2026-12-21-weekly-report-riverside-books-coffee.pdf';
+    const file = await uploadReportToDrive(filename, new TextEncoder().encode('%PDF-1.7 report'));
+    expect(file.id).toBe('report-file');
+    const upload = calls.find((call) => call.url.includes('/upload/drive/v3/files'));
+    expect(upload?.headers.get('Content-Type')).toMatch(/^multipart\/related; boundary=vsr_/);
+    const body = await (upload?.body as Blob).text();
+    expect(body).toContain(`"name":"${filename}"`);
+    expect(body).toContain('"parents":["saved-reports-folder"]');
+    expect(body).toContain('"mimeType":"application/pdf"');
   });
 
   it('overwrites the automatic backup and removes the legacy report-snapshots folder', async () => {

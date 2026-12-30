@@ -26,6 +26,8 @@ export interface Settings {
   g4sEnabled: boolean;
   /** Keep the previous-week totals action visible even with 13 weeks of data. */
   showPreviousWeeksAlways: boolean;
+  /** Save generated PDF reports to the connected Google Drive account. */
+  saveReportsToDrive: boolean;
 }
 
 export const PLATFORM_REFUND_TYPES = ['deliveroo', 'ubereats', 'justeat'] as const;

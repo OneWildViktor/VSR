@@ -57,6 +57,7 @@ const sampleData = {
     postOfficeEnabled: true,
     g4sEnabled: false,
     showPreviousWeeksAlways: false,
+    saveReportsToDrive: false,
   },
   entries: {},
   weeklyReports: {},

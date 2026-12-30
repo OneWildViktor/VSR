@@ -3849,6 +3849,39 @@ textarea.report-textarea {
   margin: 0;
 }
 
+.retention-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.retention-action .btn {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}
+
+.retention-action .field-hint,
+.retention-action .hint,
+.retention-action .form-error {
+  margin: 0;
+}
+
+.report-ready-drive-status {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.report-ready-drive-status[data-tone='success'] {
+  color: var(--positive);
+}
+
+.report-ready-drive-status[data-tone='error'] {
+  color: var(--danger);
+}
+
 .comparison-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

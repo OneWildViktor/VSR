@@ -28,6 +28,7 @@ import {
   tillEventCountsAsRefund,
 } from '../metrics';
 import { deleteReceipts, getReceipt, getReceipts, putReceipt } from '../database';
+import { isDateEditable, showEditLockMessage } from '../edit-lock';
 import { refundReceiptIds, roundMoney } from '../store';
 import {
   PLATFORM_REFUND_STATUSES,
@@ -1532,6 +1533,10 @@ export function renderDaily(root: HTMLElement, ctx: AppContext): void {
 
   const openDailyOverlay = (chosen: string, opener: HTMLElement | null): void => {
     if (!isValidISODate(chosen)) return;
+    if (!isDateEditable(chosen)) {
+      showEditLockMessage();
+      return;
+    }
     const existingEntry = data.entries[chosen] ?? null;
     overlayDate = chosen;
     ui.dailyDate = chosen;
@@ -1840,6 +1845,10 @@ export function renderDaily(root: HTMLElement, ctx: AppContext): void {
     const del = target.closest<HTMLButtonElement>('[data-delete]');
     if (del) {
       const chosen = del.dataset.delete ?? '';
+      if (!isDateEditable(chosen)) {
+        showEditLockMessage();
+        return;
+      }
       const entry = data.entries[chosen];
       if (!entry) return;
       const label = formatDateFull(chosen);

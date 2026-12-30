@@ -19,6 +19,7 @@ import {
 } from '../store';
 import { compressReceiptImage } from '../images';
 import { deleteReceipts, getReceipt, putReceipt } from '../database';
+import { isWeekEditable, showEditLockMessage } from '../edit-lock';
 import type {
   G4sCollection,
   IncidenceItem,
@@ -306,6 +307,7 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
   const hasTakingsData = summary.totalTakings !== null;
   const weekLabel = formatWeekRange(weekStart);
   const isCurrentWeek = startOfWeek(today, settings.weekStartsOn) === weekStart;
+  const weekEditable = isWeekEditable(weekStart, today);
   const comparisonSentence = comparisonHint(comparison, currency);
   const previousWeeksCount = comparison.last13Weeks.weeksCount;
   const showPreviousWeeksAction =
@@ -678,19 +680,44 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
   content.querySelector<HTMLButtonElement>('#open-preview-btn')?.addEventListener('click', () => {
     ctx.navigate('preview');
   });
-  content.querySelector<HTMLButtonElement>('#add-day-btn')?.addEventListener('click', goToDaily);
+  content.querySelector<HTMLButtonElement>('#add-day-btn')?.addEventListener('click', () => {
+    if (!weekEditable) {
+      showEditLockMessage();
+      return;
+    }
+    goToDaily();
+  });
   content.querySelector<HTMLButtonElement>('#prev-data-btn')?.addEventListener('click', () => {
     goToWeek(addDays(weekStart, -7));
   });
 
   const takingsInput = content.querySelector<HTMLInputElement>('#weekly-takings');
   const payrollInput = content.querySelector<HTMLInputElement>('#weekly-payroll');
+  if (!weekEditable) {
+    content.querySelectorAll<HTMLTextAreaElement>('.report-textarea').forEach((textarea) => {
+      textarea.readOnly = true;
+    });
+    for (const input of [takingsInput, payrollInput]) {
+      if (!input) continue;
+      input.readOnly = true;
+      input.addEventListener('click', showEditLockMessage);
+      input.addEventListener('keydown', (event) => {
+        if (event.key === 'Tab') return;
+        event.preventDefault();
+        showEditLockMessage();
+      });
+    }
+  }
   const refreshComparisonHint = (): void => {
     const hint = content.querySelector<HTMLElement>('[data-comparison-hint]');
     if (hint) hint.textContent = comparisonHint(compareTakings(ctx.data, weekStart), currency);
   };
 
   takingsInput?.addEventListener('input', () => {
+    if (!weekEditable) {
+      showEditLockMessage();
+      return;
+    }
     const report = ensureReport();
     const value = parseNumberInput(takingsInput.value);
     report.weeklyTakings = value === null || value < 0 ? null : value;
@@ -699,6 +726,10 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
     });
   });
   payrollInput?.addEventListener('input', () => {
+    if (!weekEditable) {
+      showEditLockMessage();
+      return;
+    }
     const report = ensureReport();
     const value = parseNumberInput(payrollInput.value);
     report.totalPayrollCost = value === null || value < 0 ? null : roundMoney(value);
@@ -872,6 +903,10 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
     const target = event.target as HTMLInputElement | HTMLTextAreaElement;
     const reportField = target.dataset.reportField;
     if (!isReportTextField(reportField)) return;
+    if (!weekEditable) {
+      showEditLockMessage();
+      return;
+    }
     const textarea = target as HTMLTextAreaElement;
     const value = clampReportText(textarea.value);
     if (textarea.value !== value) textarea.value = value;
@@ -1050,6 +1085,10 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
   };
 
   const openEntryDialog = (kind: EntryKind, id: string | null, opener: HTMLElement | null): void => {
+    if (!weekEditable) {
+      showEditLockMessage();
+      return;
+    }
     entryDialogState = { kind, id, opener };
     const meta = ENTRY_META[kind];
     entryDialogEyebrow.textContent = meta.eyebrow;
@@ -1071,6 +1110,10 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
   };
 
   const saveEntryDialog = (): void => {
+    if (!weekEditable) {
+      showEditLockMessage();
+      return;
+    }
     const state = entryDialogState;
     if (!state) return;
     clearEntryError();
@@ -1197,8 +1240,30 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
     if (isDialogBackdropClick(entryDialog, event)) cancelEntryDialog();
   });
 
+  sectionModalBody.addEventListener(
+    'keydown',
+    (event) => {
+      if (weekEditable || event.key === 'Tab') return;
+      const target = event.target as HTMLElement;
+      if (!target.closest('textarea, input, select')) return;
+      event.preventDefault();
+      showEditLockMessage();
+    },
+    true,
+  );
+
   sectionModalBody.addEventListener('click', (event) => {
     const target = event.target as HTMLElement;
+    if (!weekEditable) {
+      if (
+        target.closest(
+          '[data-edit-entry], [data-remove-entry], textarea, input, select',
+        )
+      ) {
+        showEditLockMessage();
+      }
+      return;
+    }
     const editBtn = target.closest<HTMLButtonElement>('[data-edit-entry]');
     if (editBtn) {
       const kind = editBtn.dataset.editEntry as EntryKind;
@@ -1378,7 +1443,13 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
 
   content.addEventListener('click', (event) => {
     const target = event.target as HTMLElement;
-    if (target.closest('#open-g4s-btn')) openG4sDialog();
+    if (target.closest('#open-g4s-btn')) {
+      if (!weekEditable) {
+        showEditLockMessage();
+        return;
+      }
+      openG4sDialog();
+    }
   });
 
   content.querySelector<HTMLButtonElement>('#g4s-close')?.addEventListener('click', () => {

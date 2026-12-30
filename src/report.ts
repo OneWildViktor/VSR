@@ -2838,7 +2838,7 @@ export async function buildWeeklyReportPdf(
   return doc.save();
 }
 
-/** A filesystem-safe filename for the weekly report PDF. */
+/** A filesystem-safe, date-first filename for the weekly report PDF. */
 export function weeklyReportFilename(data: AppData, weekStart: string): string {
   const slug =
     (data.settings.storeName || 'store')
@@ -2848,5 +2848,5 @@ export function weeklyReportFilename(data: AppData, weekStart: string): string {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '')
       .slice(0, 40) || 'store';
-  return `weekly-report-${slug}-${weekStart}.pdf`;
+  return `${weekStart}-weekly-report-${slug}.pdf`;
 }

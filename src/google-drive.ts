@@ -2,6 +2,7 @@ import {
   DRIVE_AUTH_BASE,
   DRIVE_AUTO_BACKUP_FILENAME,
   DRIVE_BACKUP_FOLDER,
+  DRIVE_SAVED_REPORTS_FOLDER,
 } from './drive-config';
 import { getDeviceId } from './device-id';
 
@@ -9,6 +10,7 @@ const DRIVE_API = 'https://www.googleapis.com/drive/v3';
 const DRIVE_UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
 const FOLDER_MIME = 'application/vnd.google-apps.folder';
 const ZIP_MIME = 'application/zip';
+const PDF_MIME = 'application/pdf';
 const LOCAL_SESSION_KEY = 'vsr:drive:local-session';
 const KNOWN_CONNECTION_KEY = 'vsr:drive:known-connected';
 const LEGACY_REPORT_SNAPSHOT_FOLDER = 'report-snapshots';
@@ -622,6 +624,15 @@ export async function uploadAutomaticBackup(bytes: Uint8Array): Promise<DriveFil
   const file = await upsertFile(root, DRIVE_AUTO_BACKUP_FILENAME, bytes, ZIP_MIME);
   await removeLegacyReportSnapshots(root);
   return file;
+}
+
+/** Save or replace a weekly report PDF in the “Saved reports” Drive folder. */
+export async function uploadReportToDrive(
+  filename: string,
+  bytes: Uint8Array,
+): Promise<DriveFile> {
+  const folder = await findOrCreateFolder(DRIVE_SAVED_REPORTS_FOLDER);
+  return upsertFile(folder, filename, bytes, PDF_MIME);
 }
 
 export async function restoreDriveBackup(): Promise<DriveBackupFile> {
