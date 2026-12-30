@@ -26,7 +26,12 @@ const STEPS: TourStep[] = [
   {
     target: '.tab[data-tab="settings"]',
     title: 'Settings',
-    body: 'Change the store name, manager, password and cash deposit options you just set here.',
+    body: 'Change the store name, manager and cash deposit options you just set here.',
+  },
+  {
+    target: '#backup-status-btn, #offline-mode-btn',
+    title: 'Backups & data',
+    body: 'Manage your backups, export or import data, change your encryption password and delete data here — in both Google Drive and local-only modes.',
     final: true,
   },
 ];

@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.4.2-beta] - 2026-12-30
+
+### Changed
+
+- Updated the post-onboarding tour to point to the Backups & data button and removed the password mention from Settings.
+
 ## [4.4.1-beta] - 2026-12-30
 
 ### Changed
