@@ -279,15 +279,6 @@ a {
   color: var(--brand-strong);
 }
 
-.brand-subtitle {
-  margin-top: 1px;
-  color: var(--brand-strong);
-  font-size: 10.5px;
-  font-weight: 650;
-  line-height: 1.15;
-  letter-spacing: 0.01em;
-}
-
 .topbar-right {
   display: flex;
   align-items: center;

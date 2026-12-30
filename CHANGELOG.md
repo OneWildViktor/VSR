@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.8.1-beta] - 2026-12-30
+
+### Changed
+
+- Removed the redundant Trial mode subtitle from the top bar.
+
 ## [4.8.0-beta] - 2026-12-30
 
 ### Changed

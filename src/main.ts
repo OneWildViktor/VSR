@@ -533,7 +533,6 @@ function buildShell(): void {
           <span class="brand-mark" aria-hidden="true">${icons.report}</span>
           <span class="brand-copy">
             <span class="brand-name">${esc(APP_NAME)}${APP_RELEASE.endsWith('-beta') ? '<sup class="brand-beta">beta</sup>' : ''}</span>
-            ${tutorialMode ? '<span class="brand-subtitle">Trial mode</span>' : ''}
           </span>
         </div>
         <div class="topbar-right">
