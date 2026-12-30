@@ -186,22 +186,6 @@ export function weekEffectiveTakings(data: AppData, weekStart: string): number |
   return daysWithEntries > 0 ? sum : null;
 }
 
-/** Count distinct weeks with a recorded total from daily entries or total-only weeks. */
-export function countRecordedWeeks(data: AppData): number {
-  const weekStarts = new Set<string>();
-  for (const date of Object.keys(data.entries)) {
-    weekStarts.add(startOfWeek(date, data.settings.weekStartsOn));
-  }
-  for (const weekStart of Object.keys(data.weeklyReports)) {
-    weekStarts.add(startOfWeek(weekStart, data.settings.weekStartsOn));
-  }
-  let count = 0;
-  for (const weekStart of weekStarts) {
-    if (weekEffectiveTakings(data, weekStart) !== null) count += 1;
-  }
-  return count;
-}
-
 /** Aggregate all recorded daily entries for the week starting on `weekStart`. */
 export function summarizeWeek(data: AppData, weekStart: string): WeekSummary {
   const normalizedStart = startOfWeek(weekStart, data.settings.weekStartsOn);

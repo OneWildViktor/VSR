@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.1-beta] - 2026-12-30
+
+### Fixed
+
+- **Add previous week totals** now appears whenever any of the previous 12 weeks for the selected week is missing data, even when older weeks exist. It stays hidden when all previous 12 are present and only the current week is missing.
+
 ## [4.13.0-beta] - 2026-12-30
 
 ### Changed

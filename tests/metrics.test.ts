@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   compareTakings,
-  countRecordedWeeks,
   entryMetrics,
   missingCashReconciliationDates,
   summarizeRefunds,
@@ -338,19 +337,6 @@ describe('weekly takings, incomplete weeks and comparisons', () => {
     expect(c.last13Weeks.weeksCount).toBe(11);
   });
 
-  it('counts total recorded weeks across daily entries and total-only weeks', () => {
-    const data = sampleData();
-    expect(countRecordedWeeks(data)).toBe(13);
-
-    delete data.weeklyReports['2026-12-07'];
-    delete data.weeklyReports['2026-11-30'];
-    data.weeklyReports['2026-09-14'] = {
-      ...data.weeklyReports['2026-09-28'],
-      weeklyTakings: 1234,
-    };
-    // 12-07 and 11-30 removed, but older 09-14 added: 13 - 2 + 1 = 12.
-    expect(countRecordedWeeks(data)).toBe(12);
-  });
 });
 
 describe('provisional report rule', () => {
