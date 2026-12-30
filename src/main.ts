@@ -127,9 +127,10 @@ window.addEventListener('vsr-drive-error', (event) => {
 window.addEventListener('vsr-app-notice', (event) => {
   const message = (event as CustomEvent<{ message?: string }>).detail?.message;
   if (!message) return;
-  showAppError(message);
+  showTransientAppNotice(message);
 });
 
+let appNoticeTimer: number | undefined;
 let redirectingToConnect = false;
 
 window.addEventListener('vsr-drive-auth-required', () => {
@@ -143,10 +144,42 @@ window.addEventListener('vsr-drive-auth-required', () => {
 function showAppError(message: string): void {
   const banner = document.querySelector<HTMLDivElement>('#app-error-banner');
   const text = document.querySelector<HTMLSpanElement>('#app-error-banner-text');
-  if (!banner || !text) return;
+  const dismiss = document.querySelector<HTMLButtonElement>('#app-error-dismiss-btn');
+  const timer = document.querySelector<HTMLSpanElement>('#app-notice-timer');
+  if (!banner || !text || !dismiss || !timer) return;
+  if (appNoticeTimer !== undefined) window.clearTimeout(appNoticeTimer);
+  appNoticeTimer = undefined;
+  timer.hidden = true;
+  timer.classList.remove('is-running');
+  dismiss.hidden = false;
   text.textContent = message;
   banner.hidden = false;
   banner.scrollIntoView({ block: 'nearest' });
+}
+
+function showTransientAppNotice(message: string): void {
+  const banner = document.querySelector<HTMLDivElement>('#app-error-banner');
+  const text = document.querySelector<HTMLSpanElement>('#app-error-banner-text');
+  const dismiss = document.querySelector<HTMLButtonElement>('#app-error-dismiss-btn');
+  const timer = document.querySelector<HTMLSpanElement>('#app-notice-timer');
+  if (!banner || !text || !dismiss || !timer) return;
+  if (appNoticeTimer !== undefined) window.clearTimeout(appNoticeTimer);
+  text.textContent = message;
+  dismiss.hidden = true;
+  banner.hidden = false;
+  timer.hidden = false;
+  timer.classList.remove('is-running');
+  void timer.offsetWidth;
+  timer.classList.add('is-running');
+  banner.scrollIntoView({ block: 'nearest' });
+  banner.focus({ preventScroll: true });
+  appNoticeTimer = window.setTimeout(() => {
+    appNoticeTimer = undefined;
+    banner.hidden = true;
+    timer.hidden = true;
+    timer.classList.remove('is-running');
+    dismiss.hidden = false;
+  }, 2000);
 }
 
 /** The app always opens on the Daily view. */
@@ -573,9 +606,10 @@ function buildShell(): void {
       <span id="offline-banner-text"></span>
       <button type="button" class="btn ghost small" id="offline-reconnect-btn">Reconnect</button>
     </div>
-    <div class="offline-banner app-error-banner" id="app-error-banner" role="alert" hidden>
+    <div class="offline-banner app-error-banner" id="app-error-banner" role="alert" tabindex="-1" hidden>
       <span id="app-error-banner-text"></span>
       <button type="button" class="btn ghost small" id="app-error-dismiss-btn">Dismiss</button>
+      <span class="app-notice-timer" id="app-notice-timer" aria-hidden="true" hidden></span>
     </div>
     ${
       tutorialMode
@@ -595,6 +629,13 @@ function buildShell(): void {
   });
   appEl.querySelector<HTMLButtonElement>('#app-error-dismiss-btn')?.addEventListener('click', () => {
     const banner = appEl.querySelector<HTMLDivElement>('#app-error-banner');
+    const timer = appEl.querySelector<HTMLSpanElement>('#app-notice-timer');
+    if (appNoticeTimer !== undefined) window.clearTimeout(appNoticeTimer);
+    appNoticeTimer = undefined;
+    if (timer) {
+      timer.hidden = true;
+      timer.classList.remove('is-running');
+    }
     if (banner) banner.hidden = true;
   });
   initTutorialExitFab();

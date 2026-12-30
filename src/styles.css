@@ -413,9 +413,50 @@ a {
 }
 
 .app-error-banner {
+  position: relative;
+  overflow: hidden;
   border-bottom-color: var(--danger-line);
   background: var(--danger-soft);
   color: var(--danger);
+}
+
+.app-error-banner:focus {
+  outline: none;
+}
+
+.app-notice-timer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--danger);
+  opacity: 0.72;
+  transform-origin: left center;
+  transform: scaleX(1);
+}
+
+.app-notice-timer[hidden] {
+  display: none;
+}
+
+.app-notice-timer.is-running {
+  animation: app-notice-countdown 2s linear forwards;
+}
+
+@keyframes app-notice-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-notice-timer.is-running {
+    animation-duration: 2s !important;
+  }
 }
 
 .update-animation {

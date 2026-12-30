@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.12.1-beta] - 2026-12-30
+
+### Changed
+
+- Edit-lock warnings now auto-focus, dismiss after 2 seconds without a Dismiss button, and show a reverse countdown bar.
+
 ## [4.12.0-beta] - 2026-12-30
 
 ### Changed
