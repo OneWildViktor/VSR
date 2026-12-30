@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.5-beta] - 2026-12-30
+
+### Changed
+
+- Removed the duplicate Daily page heading, leaving the **Week at a glance** card title.
+
 ## [4.13.4-beta] - 2026-12-30
 
 ### Changed
