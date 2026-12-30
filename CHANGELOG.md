@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.2.2-beta] - 2026-12-30
+
+### Fixed
+
+- `.well-known` files are no longer intercepted by the app’s service worker.
+
 ## [4.2.1-beta] - 2026-12-30
 
 ### Changed

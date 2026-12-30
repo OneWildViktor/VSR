@@ -61,7 +61,11 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
         // Tutorial chunks are lazy-loaded only when trial mode is entered.
         globIgnores: ['connect.html', 'oauth-callback.html', 'assets/tutorial-*.js'],
-        navigateFallbackDenylist: [/\/connect\.html(?:\?|$)/, /\/oauth-callback\.html(?:\?|$)/],
+        navigateFallbackDenylist: [
+          /\/connect\.html(?:\?|$)/,
+          /\/oauth-callback\.html(?:\?|$)/,
+          /\/\.well-known\//,
+        ],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         skipWaiting: false,
         clientsClaim: true,
