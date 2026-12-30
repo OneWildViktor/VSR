@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.6.0-beta] - 2026-12-30
+
+### Added
+
+- Animated update confirmation showing the previous and new version, then success, auto-dismissing after a second.
+
 ## [4.5.2-beta] - 2026-12-30
 
 ### Changed

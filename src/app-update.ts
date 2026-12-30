@@ -1,17 +1,94 @@
+import { esc } from './dom';
 import { icons } from './icons';
 import { isTutorialMode } from './tutorial-mode';
 import { APP_RELEASE } from './version';
 
 const UPDATE_CHECK_INTERVAL_MS = 15 * 60 * 1000;
 const BACKUP_UPDATE_DELAY_MS = 900;
+const PENDING_UPDATE_KEY = 'vsr:update:pending';
+const UPDATE_PROGRESS_MS = 1100;
+const UPDATE_SUCCESS_HOLD_MS = 1000;
+const UPDATE_FADE_MS = 260;
 
 let updateSW: ((reloadPage?: boolean) => Promise<void>) | null = null;
 let updateAvailable = false;
+let latestRelease: string | null = null;
 let swUpdateReady = false;
 let applyingUpdate = false;
 let registration: ServiceWorkerRegistration | undefined;
 let checkTimer: number | undefined;
 let watchersStarted = false;
+
+interface PendingUpdate {
+  from: string;
+  to: string;
+}
+
+function readPendingUpdate(): PendingUpdate | null {
+  try {
+    const raw = sessionStorage.getItem(PENDING_UPDATE_KEY);
+    if (!raw) return null;
+    sessionStorage.removeItem(PENDING_UPDATE_KEY);
+    const value = JSON.parse(raw) as Partial<PendingUpdate> | null;
+    if (!value || typeof value.from !== 'string' || typeof value.to !== 'string') return null;
+    return { from: value.from, to: value.to };
+  } catch {
+    return null;
+  }
+}
+
+function storePendingUpdate(update: PendingUpdate): void {
+  try {
+    sessionStorage.setItem(PENDING_UPDATE_KEY, JSON.stringify(update));
+  } catch {
+    /* ignore blocked storage */
+  }
+}
+
+function clearPendingUpdate(): void {
+  try {
+    sessionStorage.removeItem(PENDING_UPDATE_KEY);
+  } catch {
+    /* ignore blocked storage */
+  }
+}
+
+function showUpdateAnimation(pending: PendingUpdate): void {
+  if (document.querySelector('#update-animation')) return;
+  const root = document.createElement('div');
+  root.id = 'update-animation';
+  root.className = 'update-animation';
+  root.setAttribute('role', 'status');
+  root.setAttribute('aria-live', 'polite');
+  root.innerHTML = `
+    <div class="update-animation-card">
+      <div class="update-animation-icon" aria-hidden="true">
+        <span class="update-animation-spinner">${icons.refresh}</span>
+        <span class="update-animation-check">${icons.check}</span>
+      </div>
+      <div class="update-animation-copy">
+        <p class="update-animation-title">Updating app</p>
+        <p class="update-animation-versions">
+          <span class="update-version update-version-from">${esc(pending.from)}</span>
+          <span class="update-version-arrow" aria-hidden="true">→</span>
+          <span class="update-version update-version-to">${esc(pending.to)}</span>
+        </p>
+      </div>
+      <div class="update-animation-bar" aria-hidden="true"><span></span></div>
+    </div>
+  `;
+  document.body.appendChild(root);
+  const title = root.querySelector<HTMLParagraphElement>('.update-animation-title');
+  window.setTimeout(() => {
+    root.classList.add('is-done');
+    if (title) title.textContent = 'Updated successfully';
+  }, UPDATE_PROGRESS_MS);
+  window.setTimeout(() => root.classList.add('is-leaving'), UPDATE_PROGRESS_MS + UPDATE_SUCCESS_HOLD_MS);
+  window.setTimeout(
+    () => root.remove(),
+    UPDATE_PROGRESS_MS + UPDATE_SUCCESS_HOLD_MS + UPDATE_FADE_MS,
+  );
+}
 
 function renderUpdateButton(): void {
   if (!updateAvailable || isTutorialMode()) return;
@@ -47,6 +124,7 @@ async function fetchLatestRelease(): Promise<string | null> {
 async function detectVersionMismatch(): Promise<'different' | 'same' | 'unknown'> {
   const latest = await fetchLatestRelease();
   if (!latest) return 'unknown';
+  latestRelease = latest;
   if (latest !== APP_RELEASE) {
     updateAvailable = true;
     renderUpdateButton();
@@ -81,6 +159,8 @@ export async function applyAppUpdate(): Promise<void> {
   if (isTutorialMode() || applyingUpdate || !updateAvailable) return;
   applyingUpdate = true;
   renderUpdateButton();
+  const targetRelease = latestRelease ?? (await fetchLatestRelease()) ?? 'Latest version';
+  storePendingUpdate({ from: APP_RELEASE, to: targetRelease });
   try {
     if (swUpdateReady && updateSW) {
       try {
@@ -97,6 +177,7 @@ export async function applyAppUpdate(): Promise<void> {
     await forceFreshReload();
   } catch (error) {
     console.error('Could not apply app update', error);
+    clearPendingUpdate();
     applyingUpdate = false;
     renderUpdateButton();
   }
@@ -181,6 +262,9 @@ function startUpdateWatchers(): void {
 
 export async function initAppUpdateHandler(): Promise<void> {
   if (isTutorialMode()) return;
+
+  const pendingUpdate = readPendingUpdate();
+  if (pendingUpdate) showUpdateAnimation(pendingUpdate);
 
   document.querySelector<HTMLButtonElement>('#app-update-btn')?.addEventListener('click', () => {
     void applyAppUpdate();
