@@ -572,6 +572,10 @@ export function startTutorialFlow(): void {
       const saveButton = target.closest<HTMLButtonElement>('#g4s-save');
       if (saveButton && !saveButton.disabled) {
         phase = 'g4s-saving';
+        const title = inlineCard?.querySelector<HTMLElement>('.tutorial-flow-title');
+        const body = inlineCard?.querySelector<HTMLElement>('.tutorial-flow-body');
+        if (title) title.textContent = 'Saving collection';
+        if (body) body.innerHTML = 'The courier receipt is attached. Saving the G4S collection…';
         window.setTimeout(() => waitForG4sSaved(), 0);
         return;
       }
@@ -1008,7 +1012,6 @@ export function startTutorialFlow(): void {
       return;
     }
     const dialog = activeModal;
-    const form = dialog.querySelector<HTMLFormElement>('#g4s-form');
     dialog.dispatchEvent(
       new CustomEvent('vsr-tutorial-g4s-receipt', { detail: { record } }),
     );
@@ -1017,21 +1020,15 @@ export function startTutorialFlow(): void {
     dialog.querySelector('.receipt-pick')?.classList.remove('is-tutorial-target');
     const title = inlineCard.querySelector<HTMLElement>('.tutorial-flow-title');
     const body = inlineCard.querySelector<HTMLElement>('.tutorial-flow-body');
-    if (!form) {
-      showG4sSaveFallback(dialog);
-      return;
-    }
-
-    phase = 'g4s-saving';
-    if (title) title.textContent = 'Receipt attached';
+    phase = 'g4s-save';
+    if (title) title.textContent = 'Save the collection';
     if (body) {
-      body.innerHTML = 'The courier receipt is attached. Saving the G4S collection…';
+      body.innerHTML =
+        'The courier receipt is attached. Press the highlighted <strong>Save collection</strong> button to finish.';
     }
-    window.setTimeout(() => {
-      if (phase !== 'g4s-saving' || !dialog.open) return;
-      form.requestSubmit();
-      window.setTimeout(() => waitForG4sSaved(), 0);
-    }, 500);
+    const saveButton = dialog.querySelector<HTMLButtonElement>('#g4s-save');
+    saveButton?.classList.add('is-tutorial-target');
+    saveButton?.focus({ preventScroll: true });
   };
 
   const showPreviewStep = (): void => {

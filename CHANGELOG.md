@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.10.1-beta] - 2026-12-30
+
+### Fixed
+
+- G4S tutorial now waits for the highlighted **Save collection** button after the receipt is attached before moving on to Preview.
+
 ## [4.10.0-beta] - 2026-12-30
 
 ### Changed
