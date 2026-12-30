@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   readDatabaseSnapshot: vi.fn(),
@@ -42,6 +42,7 @@ vi.mock('../src/google-drive', () => ({
 }));
 
 import * as driveBackup from '../src/drive-backup';
+import { getBackupStatusDisplay } from '../src/backup-status';
 import { enableOfflineMode } from '../src/offline-mode';
 
 const sampleData = {
@@ -113,6 +114,10 @@ beforeEach(() => {
     name: 'automatic-backup.zip',
     modifiedTime: '2026-12-30T10:00:00.000Z',
   });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 describe('Google Drive backup conflicts', () => {
@@ -230,14 +235,79 @@ describe('Google Drive backup conflicts', () => {
     expect(driveBackup.getDriveState().lastBackupAt).toBeTruthy();
   });
 
-  it('keeps Google Drive backups off in offline mode', async () => {
+  it('marks a backup due after a change and signals done after upload finishes', async () => {
+    driveBackup.scheduleAutoBackup();
+    expect(driveBackup.getDriveState()).toMatchObject({ pending: true, backingUp: false });
+    expect(storage.get('vsr:drive:pending')).toBe('1');
+    expect(getBackupStatusDisplay(driveBackup.getDriveState())).toMatchObject({
+      text: 'Backup due',
+      tone: 'due',
+    });
+
+    await expect(driveBackup.backupToDriveNow()).resolves.toBe('uploaded');
+    expect(driveBackup.getDriveState()).toMatchObject({ pending: false, backingUp: false });
+    expect(storage.get('vsr:drive:pending')).toBeUndefined();
+    expect(driveBackup.getDriveState().lastBackupAt).toBeTruthy();
+    expect(getBackupStatusDisplay(driveBackup.getDriveState(), true)).toMatchObject({
+      text: 'Backed up',
+      tone: 'done',
+    });
+    expect(getBackupStatusDisplay(driveBackup.getDriveState())).toMatchObject({
+      tone: 'idle',
+    });
+  });
+
+  it('reports disconnected Drive and refuses backup when there is no connection', async () => {
+    mocks.checkDriveConnection.mockResolvedValue('disconnected');
+
+    await driveBackup.initDriveBackup();
+
+    expect(driveBackup.getDriveState().connected).toBe(false);
+    expect(getBackupStatusDisplay(driveBackup.getDriveState())).toMatchObject({
+      text: 'Backup paused',
+      tone: 'paused',
+    });
+    await expect(driveBackup.backupToDriveNow()).rejects.toThrow(
+      'Connect Google Drive before backing up.',
+    );
+    expect(mocks.uploadAutomaticBackup).not.toHaveBeenCalled();
+  });
+
+  it('keeps working offline when the Drive connection is unavailable but previously known', async () => {
+    mocks.checkDriveConnection.mockResolvedValue('unavailable');
+    mocks.getDriveBackupInfo.mockResolvedValue({ connected: true });
+
+    await driveBackup.initDriveBackup();
+
+    expect(driveBackup.getDriveState().connected).toBe(true);
+  });
+
+  it('keeps Google Drive backups off in local-only mode', async () => {
     enableOfflineMode();
     driveBackup.scheduleAutoBackup();
     await driveBackup.initDriveBackup();
 
+    expect(driveBackup.getDriveState()).toMatchObject({ pending: false, backingUp: false });
     expect(storage.get('vsr:drive:pending')).toBeUndefined();
     expect(mocks.checkDriveConnection).not.toHaveBeenCalled();
     await expect(driveBackup.backupToDriveNow()).rejects.toThrow('local-only mode');
+    expect(mocks.uploadAutomaticBackup).not.toHaveBeenCalled();
+  });
+
+  it('keeps Google Drive backups off in trial mode', async () => {
+    vi.stubGlobal('sessionStorage', {
+      getItem: (key: string) => (key === 'vsr:tutorial:active' ? '1' : null),
+      setItem: vi.fn(),
+      removeItem: vi.fn(),
+    });
+
+    driveBackup.scheduleAutoBackup();
+    await driveBackup.initDriveBackup();
+
+    expect(driveBackup.getDriveState()).toMatchObject({ pending: false, backingUp: false });
+    expect(storage.get('vsr:drive:pending')).toBeUndefined();
+    expect(mocks.checkDriveConnection).not.toHaveBeenCalled();
+    await expect(driveBackup.backupToDriveNow()).rejects.toThrow('trial mode');
     expect(mocks.uploadAutomaticBackup).not.toHaveBeenCalled();
   });
 });

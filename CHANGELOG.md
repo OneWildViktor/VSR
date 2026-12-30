@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.6.2-beta] - 2026-12-30
+
+### Changed
+
+- Added coverage for update, backup and mode states, and kept backups off in trial mode.
+
 ## [4.6.1-beta] - 2026-12-30
 
 ### Changed

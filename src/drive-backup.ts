@@ -23,6 +23,7 @@ import {
 } from './google-drive';
 import { isOfflineMode } from './offline-mode';
 import { normalizeData } from './store';
+import { isTutorialMode } from './tutorial-mode';
 
 export const AUTO_BACKUP_DELAY_MS = 60_000;
 const LAST_BACKUP_KEY = 'vsr:drive:last-backup';
@@ -332,6 +333,9 @@ export async function backupToDriveNow(
   if (isOfflineMode()) {
     throw new Error('Google Drive backups are off in local-only mode.');
   }
+  if (isTutorialMode()) {
+    throw new Error('Google Drive backups are off in trial mode.');
+  }
   if (!(await checkConnected(true))) {
     throw new Error('Connect Google Drive before backing up.');
   }
@@ -439,7 +443,7 @@ function attachListeners(): void {
 }
 
 export async function initDriveBackup(): Promise<void> {
-  if (isOfflineMode()) return;
+  if (isOfflineMode() || isTutorialMode()) return;
   attachListeners();
   await checkConnected();
   if (connected) {
@@ -456,7 +460,7 @@ export async function initDriveBackup(): Promise<void> {
 }
 
 export function scheduleAutoBackup(): void {
-  if (typeof window === 'undefined' || isOfflineMode()) return;
+  if (typeof window === 'undefined' || isOfflineMode() || isTutorialMode()) return;
   markPending(true);
   if (connected === false || conflict || isCrossDeviceLocked()) return;
   if (timer !== undefined) window.clearTimeout(timer);

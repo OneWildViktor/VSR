@@ -61,6 +61,7 @@ import { APP_RELEASE } from './version';
 import { renderDaily } from './views/daily';
 import { renderPreview } from './views/preview';
 import { renderSettings } from './views/settings';
+import { getTopbarControls } from './topbar-controls';
 import { renderWeekly } from './views/weekly';
 
 const TABS: Tab[] = ['daily', 'weekly', 'preview', 'settings'];
@@ -520,6 +521,11 @@ function initDriveConflictDialog(): void {
 }
 
 function buildShell(): void {
+  const topbarControls = getTopbarControls({
+    tutorial: tutorialMode,
+    offline: offlineMode,
+    updateAvailable: false,
+  });
   appEl.innerHTML = `
     <header class="topbar">
       <div class="topbar-inner">
@@ -538,16 +544,16 @@ function buildShell(): void {
             ).join('')}
           </nav>
           ${
-            tutorialMode
+            topbarControls.modeControl === 'tutorial-exit'
               ? `<button type="button" class="tutorial-exit-fab" id="tutorial-exit-fab">Exit trial mode</button>`
-              : offlineMode
+              : topbarControls.modeControl === 'local-only'
                 ? `<button type="button" class="offline-mode-btn" id="offline-mode-btn" aria-haspopup="dialog" aria-controls="backups-overlay" title="Local only — automatic backups are off">Local only</button>`
                 : `<button type="button" class="backup-status-btn" id="backup-status-btn" data-tone="idle" title="Backup status" aria-label="Backup status. Open backup settings."><span class="backup-status-icon" aria-hidden="true"></span></button>`
           }
           ${
-            tutorialMode
-              ? ''
-              : `<button type="button" class="backup-status-btn app-update-btn" id="app-update-btn" hidden title="App Update — click to install" aria-label="App update available. Update now."><span class="backup-status-icon" aria-hidden="true">${icons.download}</span><span class="app-update-label">Update available</span></button>`
+            topbarControls.updatesEnabled
+              ? `<button type="button" class="backup-status-btn app-update-btn" id="app-update-btn" hidden title="App Update — click to install" aria-label="App update available. Update now."><span class="backup-status-icon" aria-hidden="true">${icons.download}</span><span class="app-update-label">Update available</span></button>`
+              : ''
           }
           <button type="button" class="site-link" id="site-about-btn" aria-haspopup="dialog" aria-controls="about-dialog" aria-label="About" title="About">
             ${icons.siteMark}

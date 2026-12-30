@@ -1,5 +1,10 @@
 import { esc } from './dom';
 import { icons } from './icons';
+import { isOfflineMode } from './offline-mode';
+import {
+  classifyUpdateAvailability,
+  getTopbarControls,
+} from './topbar-controls';
 import { isTutorialMode } from './tutorial-mode';
 import { APP_RELEASE } from './version';
 
@@ -19,9 +24,28 @@ let registration: ServiceWorkerRegistration | undefined;
 let checkTimer: number | undefined;
 let watchersStarted = false;
 
-interface PendingUpdate {
+export interface PendingUpdate {
   from: string;
   to: string;
+}
+
+export function parsePendingUpdate(raw: string | null): PendingUpdate | null {
+  if (!raw) return null;
+  try {
+    const value = JSON.parse(raw) as Partial<PendingUpdate> | null;
+    if (
+      !value ||
+      typeof value.from !== 'string' ||
+      !value.from ||
+      typeof value.to !== 'string' ||
+      !value.to
+    ) {
+      return null;
+    }
+    return { from: value.from, to: value.to };
+  } catch {
+    return null;
+  }
 }
 
 function readPendingUpdate(): PendingUpdate | null {
@@ -29,9 +53,7 @@ function readPendingUpdate(): PendingUpdate | null {
     const raw = sessionStorage.getItem(PENDING_UPDATE_KEY);
     if (!raw) return null;
     sessionStorage.removeItem(PENDING_UPDATE_KEY);
-    const value = JSON.parse(raw) as Partial<PendingUpdate> | null;
-    if (!value || typeof value.from !== 'string' || typeof value.to !== 'string') return null;
-    return { from: value.from, to: value.to };
+    return parsePendingUpdate(raw);
   } catch {
     return null;
   }
@@ -91,23 +113,26 @@ function showUpdateAnimation(pending: PendingUpdate): void {
 }
 
 function renderUpdateButton(): void {
-  if (!updateAvailable || isTutorialMode()) return;
+  const controls = getTopbarControls({
+    tutorial: isTutorialMode(),
+    offline: isOfflineMode(),
+    updateAvailable,
+    applyingUpdate,
+  });
+  if (!controls.showUpdateButton) return;
   const button = document.querySelector<HTMLButtonElement>('#app-update-btn');
   if (!button) return;
   const modeButton = document.querySelector<HTMLElement>('#backup-status-btn, #offline-mode-btn');
-  if (modeButton) modeButton.hidden = true;
+  if (modeButton) modeButton.hidden = !controls.showModeControl;
   button.hidden = false;
-  button.disabled = applyingUpdate;
-  button.classList.toggle('is-busy', applyingUpdate);
+  button.disabled = controls.updateDisabled;
+  button.classList.toggle('is-busy', controls.updateDisabled);
   const icon = button.querySelector<HTMLSpanElement>('.backup-status-icon');
-  if (icon) icon.innerHTML = applyingUpdate ? icons.spinner : icons.download;
+  if (icon) icon.innerHTML = controls.updateIcon === 'spinner' ? icons.spinner : icons.download;
   const label = button.querySelector<HTMLSpanElement>('.app-update-label');
-  if (label) label.textContent = applyingUpdate ? 'Updating…' : 'Update available';
-  button.title = applyingUpdate ? 'Updating…' : 'App Update — click to install';
-  button.setAttribute(
-    'aria-label',
-    applyingUpdate ? 'Updating app' : 'App update available. Update now.',
-  );
+  if (label) label.textContent = controls.updateLabel;
+  button.title = controls.updateTitle;
+  button.setAttribute('aria-label', controls.updateAriaLabel);
 }
 
 async function fetchLatestRelease(): Promise<string | null> {
@@ -123,9 +148,10 @@ async function fetchLatestRelease(): Promise<string | null> {
 
 async function detectVersionMismatch(): Promise<'different' | 'same' | 'unknown'> {
   const latest = await fetchLatestRelease();
-  if (!latest) return 'unknown';
+  const result = classifyUpdateAvailability(latest, APP_RELEASE, isTutorialMode());
+  if (result === 'unavailable') return 'unknown';
   latestRelease = latest;
-  if (latest !== APP_RELEASE) {
+  if (result === 'available') {
     updateAvailable = true;
     renderUpdateButton();
     return 'different';
