@@ -2,6 +2,15 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.0-beta] - 2026-12-30
+
+### Changed
+
+- Reports now save to Google Drive automatically after generating whenever Drive is connected; the Settings option was removed.
+- Renamed the Google Drive backup folder to **VSR Backups**, with **Saved reports** stored inside it. Existing legacy backup folders are renamed automatically.
+- Removed the **Show previous weeks always** setting. **Add previous week totals** only shows while fewer than 13 weeks exist in total and a previous week is missing; if only the current week is missing its total, it stays hidden.
+- Edit-lock warnings now jump immediately back to the top of the page so the message is always visible.
+
 ## [4.12.2-beta] - 2026-12-30
 
 ### Changed

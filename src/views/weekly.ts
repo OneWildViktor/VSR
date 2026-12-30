@@ -6,6 +6,7 @@ import { icons } from '../icons';
 import { makeId } from '../ids';
 import {
   compareTakings,
+  countRecordedWeeks,
   summarizeWeek,
   weekEffectiveTakings,
   type TakingsComparison,
@@ -345,11 +346,14 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
   const weekEditable = isWeekEditable(weekStart, today);
   const comparisonSentence = comparisonHint(comparison, currency);
   const previousWeeksCount = comparison.last13Weeks.weeksCount;
-  const showPreviousWeeksAction =
-    settings.showPreviousWeeksAlways || previousWeeksCount < 13;
   const previousWeekStarts = Array.from({ length: 12 }, (_, index) =>
     addDays(weekStart, -7 * (index + 1)),
   );
+  const hasMissingPreviousWeek = previousWeekStarts.some(
+    (start) => weekEffectiveTakings(data, start) === null,
+  );
+  const showPreviousWeeksAction =
+    countRecordedWeeks(data) < 13 && hasMissingPreviousWeek;
 
   root.innerHTML = `
     <section class="page-head weekly-head">

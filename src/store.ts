@@ -49,8 +49,6 @@ function defaultSettings(): Settings {
     pdfPassword: '',
     postOfficeEnabled: true,
     g4sEnabled: false,
-    showPreviousWeeksAlways: false,
-    saveReportsToDrive: false,
   };
 }
 
@@ -116,8 +114,6 @@ function normalizeSettings(raw: unknown): Settings {
     // Post Office deposits are always available; no setting can disable them.
     postOfficeEnabled: true,
     g4sEnabled: raw.g4sEnabled === true,
-    showPreviousWeeksAlways: raw.showPreviousWeeksAlways === true,
-    saveReportsToDrive: raw.saveReportsToDrive === true,
   };
 }
 

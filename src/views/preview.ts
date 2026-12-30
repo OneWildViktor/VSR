@@ -487,7 +487,6 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
     !tutorialMode &&
     (getDriveState().connected === true || hasKnownDriveConnection());
   const settings = data.settings;
-  const saveReportToDrive = driveConnected && settings.saveReportsToDrive;
   const currency = settings.currency;
   const today = todayISO();
   const weekStart = startOfWeek(
@@ -1185,7 +1184,7 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
       reportDriveStatus.hidden = true;
       reportDriveStatus.textContent = '';
       reportDriveStatus.removeAttribute('data-tone');
-      if (saveReportToDrive) {
+      if (driveConnected) {
         reportDriveStatus.hidden = false;
         reportDriveStatus.dataset.tone = 'busy';
         reportDriveStatus.textContent = 'Saving a copy to Google Drive…';
@@ -1193,7 +1192,8 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
           () => {
             if (uploadId !== driveReportUploadId || !reportDriveStatus.isConnected) return;
             reportDriveStatus.dataset.tone = 'success';
-            reportDriveStatus.textContent = 'Saved to Google Drive in “Saved reports”.';
+            reportDriveStatus.textContent =
+              'Saved to Google Drive in “VSR Backups / Saved reports”.';
           },
           (error) => {
             console.error(error);

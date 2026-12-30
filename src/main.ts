@@ -171,7 +171,7 @@ function showTransientAppNotice(message: string): void {
   timer.classList.remove('is-running');
   void timer.offsetWidth;
   timer.classList.add('is-running');
-  banner.scrollIntoView({ block: 'nearest' });
+  window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   banner.focus({ preventScroll: true });
   appNoticeTimer = window.setTimeout(() => {
     appNoticeTimer = undefined;

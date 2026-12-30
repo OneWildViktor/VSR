@@ -14,6 +14,7 @@ const PDF_MIME = 'application/pdf';
 const LOCAL_SESSION_KEY = 'vsr:drive:local-session';
 const KNOWN_CONNECTION_KEY = 'vsr:drive:known-connected';
 const LEGACY_REPORT_SNAPSHOT_FOLDER = 'report-snapshots';
+const LEGACY_BACKUP_FOLDER = 'Vik’s Store Report Backups';
 
 export type DriveConnectionStatus = 'connected' | 'disconnected' | 'unavailable';
 
@@ -582,7 +583,29 @@ async function downloadFile(fileId: string): Promise<Uint8Array> {
   return new Uint8Array(await response.arrayBuffer());
 }
 
+async function findBackupFolder(): Promise<string | null> {
+  const current = await findFolder(DRIVE_BACKUP_FOLDER);
+  if (current) return current;
+  const legacy = await findFolder(LEGACY_BACKUP_FOLDER);
+  if (!legacy) return null;
+  try {
+    await driveFetch(
+      `${DRIVE_API}/files/${encodeURIComponent(legacy)}?fields=id,name,modifiedTime`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: DRIVE_BACKUP_FOLDER }),
+      },
+    );
+  } catch (error) {
+    if (error instanceof DriveAuthError) throw error;
+  }
+  return legacy;
+}
+
 async function backupFolder(): Promise<string> {
+  const existing = await findBackupFolder();
+  if (existing) return existing;
   return findOrCreateFolder(DRIVE_BACKUP_FOLDER);
 }
 
@@ -626,17 +649,18 @@ export async function uploadAutomaticBackup(bytes: Uint8Array): Promise<DriveFil
   return file;
 }
 
-/** Save or replace a weekly report PDF in the “Saved reports” Drive folder. */
+/** Save or replace a weekly report PDF in “Saved reports” inside the VSR Backups folder. */
 export async function uploadReportToDrive(
   filename: string,
   bytes: Uint8Array,
 ): Promise<DriveFile> {
-  const folder = await findOrCreateFolder(DRIVE_SAVED_REPORTS_FOLDER);
+  const root = await backupFolder();
+  const folder = await findOrCreateFolder(DRIVE_SAVED_REPORTS_FOLDER, root);
   return upsertFile(folder, filename, bytes, PDF_MIME);
 }
 
 export async function restoreDriveBackup(): Promise<DriveBackupFile> {
-  const root = await findFolder(DRIVE_BACKUP_FOLDER);
+  const root = await findBackupFolder();
   if (!root) throw new Error('No Google Drive backups were found for this account.');
   const file = await findFile(DRIVE_AUTO_BACKUP_FILENAME, root);
   if (!file) throw new Error('No automatic backup was found in Google Drive yet.');
@@ -651,7 +675,7 @@ export async function restoreDriveBackup(): Promise<DriveBackupFile> {
 
 /** Read the current remote backup identity without downloading its contents. */
 export async function getRemoteBackupRevision(): Promise<RemoteBackupRevision> {
-  const root = await findFolder(DRIVE_BACKUP_FOLDER);
+  const root = await findBackupFolder();
   if (!root) return { fileId: null, modifiedTime: null };
   const file = await findFile(DRIVE_AUTO_BACKUP_FILENAME, root);
   return {
@@ -662,7 +686,7 @@ export async function getRemoteBackupRevision(): Promise<RemoteBackupRevision> {
 
 /** Remove every app-created backup file and folder from Google Drive. */
 export async function deleteGoogleDriveBackups(): Promise<void> {
-  const root = await findFolder(DRIVE_BACKUP_FOLDER);
+  const root = await findBackupFolder();
   if (!root) return;
   await deleteFolderContents(root);
   await deleteDriveFile(root);
@@ -676,7 +700,7 @@ export async function getDriveBackupInfo(): Promise<DriveBackupInfo> {
   if (status.status !== 'connected') return { connected: false };
   const presence = status.presence ?? undefined;
   try {
-    const root = await findFolder(DRIVE_BACKUP_FOLDER);
+    const root = await findBackupFolder();
     if (!root) return { connected: true, automaticFilePresent: false, presence };
     const automatic = await findFile(DRIVE_AUTO_BACKUP_FILENAME, root);
     return {

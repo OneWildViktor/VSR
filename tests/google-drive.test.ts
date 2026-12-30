@@ -91,10 +91,10 @@ describe('Google Drive backup storage', () => {
       }
       if (url.hostname === 'www.googleapis.com' && url.pathname === '/drive/v3/files' && method === 'POST') {
         expect(JSON.parse(String(init.body))).toMatchObject({
-          name: 'Vik’s Store Report Backups',
+          name: 'VSR Backups',
           mimeType: 'application/vnd.google-apps.folder',
         });
-        return jsonResponse({ id: 'folder-root', name: 'Vik’s Store Report Backups' });
+        return jsonResponse({ id: 'folder-root', name: 'VSR Backups' });
       }
       if (url.hostname === 'www.googleapis.com' && url.pathname === '/upload/drive/v3/files' && method === 'POST') {
         expect(url.searchParams.get('uploadType')).toBe('multipart');
@@ -122,7 +122,7 @@ describe('Google Drive backup storage', () => {
     expect(text).toContain('encrypted-backup');
   });
 
-  it('saves report PDFs in the Saved reports folder', async () => {
+  it('saves report PDFs in Saved reports inside VSR Backups', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init = {}) => {
       const url = typeof input === 'string' ? new URL(input) : new URL(input instanceof Request ? input.url : String(input));
       const method = init.method ?? 'GET';
@@ -133,13 +133,17 @@ describe('Google Drive backup storage', () => {
       }
       if (url.hostname === 'www.googleapis.com' && url.pathname === '/drive/v3/files' && method === 'GET') {
         const q = fileQuery(url);
-        if (q.includes("mimeType = 'application/vnd.google-apps.folder'") && q.includes('Saved reports')) {
+        if (q.includes("mimeType = 'application/vnd.google-apps.folder'") && q.includes("name = 'VSR Backups'")) {
+          return jsonResponse({ files: [{ id: 'backup-root', name: 'VSR Backups' }] });
+        }
+        if (q.includes("mimeType = 'application/vnd.google-apps.folder'") && q.includes("name = 'Saved reports'")) {
+          expect(q).toContain("'backup-root' in parents");
           return jsonResponse({ files: [{ id: 'saved-reports-folder', name: 'Saved reports' }] });
         }
         return jsonResponse({ files: [] });
       }
       if (url.hostname === 'www.googleapis.com' && url.pathname === '/drive/v3/files' && method === 'POST') {
-        return jsonResponse({ id: 'folder-root', name: 'Saved reports' });
+        throw new Error('The report folder should already exist inside VSR Backups');
       }
       if (url.hostname === 'www.googleapis.com' && url.pathname === '/upload/drive/v3/files' && method === 'POST') {
         expect(url.searchParams.get('uploadType')).toBe('multipart');
@@ -163,6 +167,40 @@ describe('Google Drive backup storage', () => {
     expect(body).toContain('"mimeType":"application/pdf"');
   });
 
+  it('renames the legacy backup folder to VSR Backups', async () => {
+    let renamedTo: unknown = null;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init = {}) => {
+      const url = typeof input === 'string' ? new URL(input) : new URL(input instanceof Request ? input.url : String(input));
+      const method = init.method ?? 'GET';
+      if (url.hostname === 'vsr-auth.example.com' && url.pathname === '/status') {
+        return jsonResponse({ connected: true, accountId: null, otherDevices: 0, otherActiveDevices: 0 });
+      }
+      if (url.hostname === 'vsr-auth.example.com' && url.pathname === '/token') {
+        return jsonResponse({ access_token: 'access-migrate', expires_in: 3600 });
+      }
+      if (url.hostname === 'www.googleapis.com' && url.pathname === '/drive/v3/files' && method === 'GET') {
+        const q = fileQuery(url);
+        if (q.includes("mimeType = 'application/vnd.google-apps.folder'") && q.includes("name = 'VSR Backups'")) {
+          return jsonResponse({ files: [] });
+        }
+        if (q.includes("mimeType = 'application/vnd.google-apps.folder'") && q.includes('Vik’s Store Report Backups')) {
+          return jsonResponse({ files: [{ id: 'legacy-root', name: 'Vik’s Store Report Backups' }] });
+        }
+        return jsonResponse({ files: [] });
+      }
+      if (url.hostname === 'www.googleapis.com' && url.pathname === '/drive/v3/files/legacy-root' && method === 'PATCH') {
+        renamedTo = (JSON.parse(String(init.body)) as { name?: unknown }).name;
+        return jsonResponse({ id: 'legacy-root', name: 'VSR Backups' });
+      }
+      throw new Error(`Unexpected request: ${method} ${url.toString()}`);
+    });
+
+    const info = await getDriveBackupInfo();
+    expect(renamedTo).toBe('VSR Backups');
+    expect(info.connected).toBe(true);
+    expect(info.automaticFilePresent).toBe(false);
+  });
+
   it('overwrites the automatic backup and removes the legacy report-snapshots folder', async () => {
     const deleted: string[] = [];
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init = {}) => {
@@ -175,8 +213,8 @@ describe('Google Drive backup storage', () => {
       }
       if (url.hostname === 'www.googleapis.com' && url.pathname === '/drive/v3/files' && method === 'GET') {
         const q = fileQuery(url);
-        if (q.includes("mimeType = 'application/vnd.google-apps.folder'") && q.includes('Vik’s Store Report Backups')) {
-          return jsonResponse({ files: [{ id: 'root', name: 'Vik’s Store Report Backups' }] });
+        if (q.includes("mimeType = 'application/vnd.google-apps.folder'") && q.includes('VSR Backups')) {
+          return jsonResponse({ files: [{ id: 'root', name: 'VSR Backups' }] });
         }
         if (q.includes("mimeType = 'application/vnd.google-apps.folder'") && q.includes('report-snapshots')) {
           return jsonResponse({ files: [{ id: 'legacy', name: 'report-snapshots' }] });
@@ -228,7 +266,7 @@ describe('Google Drive backup storage', () => {
       if (url.hostname === 'www.googleapis.com' && url.pathname === '/drive/v3/files' && method === 'GET') {
         const q = fileQuery(url);
         if (q.includes("mimeType = 'application/vnd.google-apps.folder'")) {
-          return jsonResponse({ files: [{ id: 'root', name: 'Vik’s Store Report Backups' }] });
+          return jsonResponse({ files: [{ id: 'root', name: 'VSR Backups' }] });
         }
         if (q.includes("name = 'automatic-backup.zip'")) {
           return jsonResponse({ files: [{ id: 'auto-file', name: 'automatic-backup.zip', modifiedTime: '2026-12-29T12:00:00.000Z' }] });
@@ -259,7 +297,7 @@ describe('Google Drive backup storage', () => {
       if (url.hostname === 'www.googleapis.com' && url.pathname === '/drive/v3/files' && method === 'GET') {
         const q = fileQuery(url);
         if (q.includes("mimeType = 'application/vnd.google-apps.folder'")) {
-          return jsonResponse({ files: [{ id: 'root', name: 'Vik’s Store Report Backups' }] });
+          return jsonResponse({ files: [{ id: 'root', name: 'VSR Backups' }] });
         }
         if (q.includes("'root' in parents")) {
           return jsonResponse({
@@ -308,7 +346,7 @@ describe('Google Drive backup storage', () => {
       if (url.hostname === 'www.googleapis.com' && url.pathname === '/drive/v3/files' && method === 'GET') {
         const q = fileQuery(url);
         if (q.includes("mimeType = 'application/vnd.google-apps.folder'")) {
-          return jsonResponse({ files: [{ id: 'root', name: 'Vik’s Store Report Backups' }] });
+          return jsonResponse({ files: [{ id: 'root', name: 'VSR Backups' }] });
         }
         if (q.includes("name = 'automatic-backup.zip'")) {
           return jsonResponse({
