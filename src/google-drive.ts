@@ -54,7 +54,7 @@ export interface RemoteBackupRevision {
 }
 
 export class DriveAuthError extends Error {
-  constructor(message = 'Google Drive connection expired. Reconnect Google Drive in Settings.') {
+  constructor(message = 'Google Drive connection expired. Reconnect Google Drive from the backup menu.') {
     super(message);
     this.name = 'DriveAuthError';
   }
@@ -78,7 +78,9 @@ let cachedPresence: DrivePresence | null = null;
 let memorySession = '';
 
 function driveErrorMessage(status: number): string {
-  if (status === 401) return 'Google Drive connection expired. Reconnect Google Drive in Settings.';
+  if (status === 401) {
+    return 'Google Drive connection expired. Reconnect Google Drive from the backup menu.';
+  }
   if (status === 403) return 'Google Drive refused the request. Check that Drive access is still allowed.';
   if (status === 404) return 'That Google Drive backup could not be found.';
   if (status === 429) return 'Google Drive is busy right now. Try again shortly.';

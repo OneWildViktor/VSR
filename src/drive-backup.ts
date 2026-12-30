@@ -411,7 +411,7 @@ async function runScheduledAutoBackup(): Promise<void> {
     if (error instanceof DriveAuthError) {
       connected = false;
       emitState();
-      emitError('Google Drive connection expired. Reconnect Google Drive in Settings.');
+      emitError('Google Drive connection expired. Reconnect Google Drive from the backup menu.');
     } else if (error instanceof Error) {
       emitError(error.message);
     } else {

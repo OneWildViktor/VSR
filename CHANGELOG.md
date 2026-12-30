@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.5.0-beta] - 2026-12-30
+
+### Changed
+
+- Removed bottom notification toasts and moved errors inline or into a dismissible banner. App updates now appear on the top-right circle as a download button instead of a top banner.
+
 ## [4.4.2-beta] - 2026-12-30
 
 ### Changed

@@ -1,5 +1,5 @@
 import './styles.css';
-import type { AppContext, Tab, ToastKind, UiState } from './app';
+import type { AppContext, Tab, UiState } from './app';
 import { aboutDialogHtml, initAboutDialog } from './about';
 import {
   backupOverlayHtml,
@@ -95,7 +95,6 @@ const ui: UiState = {
 };
 
 const appEl = document.querySelector<HTMLDivElement>('#app')!;
-const toastsEl = document.querySelector<HTMLDivElement>('#toasts')!;
 const tutorialMode = isTutorialMode();
 const offlineMode = isOfflineMode();
 
@@ -116,7 +115,10 @@ document.addEventListener(
 
 window.addEventListener('vsr-drive-error', (event) => {
   const message = (event as CustomEvent<{ message?: string }>).detail?.message;
-  if (message) toast(message, 'error');
+  if (!message) return;
+  console.warn(message);
+  if (/changed on another device/i.test(message)) return;
+  showAppError(message);
 });
 
 let redirectingToConnect = false;
@@ -129,19 +131,12 @@ window.addEventListener('vsr-drive-auth-required', () => {
   window.location.replace(new URL('./connect.html', window.location.href).toString());
 });
 
-function toast(message: string, kind: ToastKind = 'success'): void {
-  // Trial overlays already explain outcomes, so non-error toasts would only appear behind them.
-  if (tutorialMode && kind !== 'error') return;
-  const el = document.createElement('div');
-  el.className = `toast toast-${kind}`;
-  const icon = kind === 'error' ? icons.alert : kind === 'info' ? icons.info : icons.check;
-  el.innerHTML = `${icon}<span>${esc(message)}</span>`;
-  toastsEl.appendChild(el);
-  while (toastsEl.children.length > 3) toastsEl.firstElementChild?.remove();
-  window.setTimeout(() => {
-    el.classList.add('leaving');
-    window.setTimeout(() => el.remove(), 260);
-  }, 3600);
+function showAppError(message: string): void {
+  const banner = document.querySelector<HTMLDivElement>('#app-error-banner');
+  const text = document.querySelector<HTMLSpanElement>('#app-error-banner-text');
+  if (!banner || !text) return;
+  text.textContent = message;
+  banner.hidden = false;
 }
 
 /** The app always opens on the Daily view. */
@@ -189,7 +184,6 @@ function startupOnboarding(): void {
             g4sEnabled: values.g4sEnabled,
           };
           const saved = await ctx.save();
-          if (saved && !tutorialMode) ctx.toast('Setup complete.');
           return saved;
         },
         async onImportBackup(imported) {
@@ -197,10 +191,6 @@ function startupOnboarding(): void {
           if (!(await ctx.replaceData(imported.data, imported.receipts))) return false;
           scheduleAutoBackup();
           ctx.render();
-          const imageCount = imported.receipts.length;
-          ctx.toast(
-            `Backup imported${imageCount > 0 ? ` with ${imageCount} image${imageCount === 1 ? '' : 's'}` : ''}.`,
-          );
           return true;
         },
         onDone(imported) {
@@ -418,7 +408,6 @@ function initDriveConflictDialog(): void {
     adoptRemoteBackupBaseline(file);
     clearPendingAutoBackup();
     ctx.render();
-    ctx.toast('Backup restored from Google Drive.');
     finish('remote');
   };
 
@@ -495,7 +484,7 @@ function initDriveConflictDialog(): void {
       resetFields();
       const when = formatModified(info.remoteModified);
       message.textContent = info.hasRemoteBackup
-        ? `The Google Drive backup was changed by another device${when ? ` at ${when}` : ''}. Automatic backups are paused so this device does not overwrite it. Choose which copy to keep. You can export a local backup from Settings first if you want a copy before deciding.`
+        ? `The Google Drive backup was changed by another device${when ? ` at ${when}` : ''}. Automatic backups are paused so this device does not overwrite it. Choose which copy to keep. You can export a local backup from Backups & data first if you want a copy before deciding.`
         : 'The Google Drive backup was removed or changed by another device. Automatic backups are paused so this device does not overwrite that change. Overwrite Drive only if your local copy is the one you want to keep.';
       syncButtons();
       if (!dialog.open) {
@@ -555,6 +544,11 @@ function buildShell(): void {
                 ? `<button type="button" class="offline-mode-btn" id="offline-mode-btn" aria-haspopup="dialog" aria-controls="backups-overlay" title="Local only — automatic backups are off">Local only</button>`
                 : `<button type="button" class="backup-status-btn" id="backup-status-btn" data-tone="idle" title="Backup status" aria-label="Backup status. Open backup settings."><span class="backup-status-icon" aria-hidden="true"></span></button>`
           }
+          ${
+            tutorialMode
+              ? ''
+              : `<button type="button" class="backup-status-btn app-update-btn" id="app-update-btn" hidden title="App Update — click to install" aria-label="App update available. Update now."><span class="backup-status-icon" aria-hidden="true">${icons.download}</span></button>`
+          }
           <button type="button" class="site-link" id="site-about-btn" aria-haspopup="dialog" aria-controls="about-dialog" aria-label="About" title="About">
             ${icons.siteMark}
           </button>
@@ -565,6 +559,10 @@ function buildShell(): void {
       <span id="offline-banner-text"></span>
       <button type="button" class="btn ghost small" id="offline-reconnect-btn">Reconnect</button>
     </div>
+    <div class="offline-banner app-error-banner" id="app-error-banner" role="alert" hidden>
+      <span id="app-error-banner-text"></span>
+      <button type="button" class="btn ghost small" id="app-error-dismiss-btn">Dismiss</button>
+    </div>
     ${
       tutorialMode
         ? `<div class="tutorial-banner" id="tutorial-banner" role="status">
@@ -572,22 +570,7 @@ function buildShell(): void {
            </div>`
         : ''
     }
-    <div class="update-banner" id="update-banner" role="status" aria-live="polite" hidden>
-      <span class="update-banner-icon" aria-hidden="true">${icons.refresh}</span>
-      <div class="update-banner-copy">
-        <strong>Update available</strong>
-        <span>${offlineMode ? 'Press “Update now” to install it.' : 'You can get it by pressing “Update now” or it will be automatically applied after your next backup.'}</span>
-      </div>
-      <button type="button" class="btn primary small" id="update-now-btn">Update now</button>
-    </div>
     <main class="main" id="view" role="tabpanel" tabindex="-1"></main>
-    <div class="update-confirm" id="update-confirm" role="status" aria-live="polite" hidden>
-      <span class="update-confirm-icon" aria-hidden="true">${icons.check}</span>
-      <span class="update-confirm-copy">
-        <strong>App updated</strong>
-        <small>You’re on the latest version.</small>
-      </span>
-    </div>
     ${aboutDialogHtml()}
     ${tutorialMode ? '' : backupOverlayHtml()}
     ${tutorialMode || offlineMode ? '' : driveConflictDialogHtml()}
@@ -595,6 +578,10 @@ function buildShell(): void {
   viewEl = appEl.querySelector<HTMLElement>('#view')!;
   appEl.querySelector<HTMLButtonElement>('#offline-reconnect-btn')?.addEventListener('click', () => {
     window.location.reload();
+  });
+  appEl.querySelector<HTMLButtonElement>('#app-error-dismiss-btn')?.addEventListener('click', () => {
+    const banner = appEl.querySelector<HTMLDivElement>('#app-error-banner');
+    if (banner) banner.hidden = true;
   });
   initTutorialExitFab();
 
@@ -655,7 +642,7 @@ const ctx: AppContext = {
       return true;
     } catch (error) {
       console.error(error);
-      toast('Could not save to the local database. Its storage may be full or blocked.', 'error');
+      showAppError('Could not save to the local database. Its storage may be full or blocked.');
       return false;
     }
   },
@@ -674,7 +661,7 @@ const ctx: AppContext = {
       await replaceDatabaseData(normalized, receipts);
     } catch (error) {
       console.error(error);
-      toast('Could not write to the local database. Its storage may be full or blocked.', 'error');
+      showAppError('Could not write to the local database. Its storage may be full or blocked.');
       return false;
     }
     data = normalized;
@@ -686,7 +673,6 @@ const ctx: AppContext = {
   },
   navigate,
   render,
-  toast,
 };
 
 function render(): void {
@@ -795,6 +781,7 @@ async function bootstrap(): Promise<void> {
     }
     showConnectionOfflineBanner = driveConnection === 'unavailable';
   }
+  let loadErrorMessage = '';
   try {
     const loaded = await loadDatabaseData();
     data = loaded.data;
@@ -803,12 +790,13 @@ async function bootstrap(): Promise<void> {
     ui.weeklyWeekStart = startOfWeek(today, data.settings.weekStartsOn);
   } catch (error) {
     console.error(error);
-    toast('Could not open the local database. Your data cannot be loaded or saved.', 'error');
+    loadErrorMessage = 'Could not open the local database. Your data cannot be loaded or saved.';
   }
   applyTheme(data.settings.theme);
   watchSystemTheme(() => data.settings.theme);
   booted = true;
   render();
+  if (loadErrorMessage) showAppError(loadErrorMessage);
   if (showConnectionOfflineBanner) {
     showOfflineBanner(
       'Offline — changes are saved on this device and will be backed up to Google Drive when you reconnect.',

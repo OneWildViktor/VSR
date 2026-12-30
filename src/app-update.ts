@@ -1,7 +1,7 @@
+import { icons } from './icons';
 import { isTutorialMode } from './tutorial-mode';
 import { APP_RELEASE } from './version';
 
-const UPDATE_APPLIED_KEY = 'vsr:update:applied';
 const UPDATE_CHECK_INTERVAL_MS = 15 * 60 * 1000;
 const BACKUP_UPDATE_DELAY_MS = 900;
 
@@ -11,44 +11,24 @@ let swUpdateReady = false;
 let applyingUpdate = false;
 let registration: ServiceWorkerRegistration | undefined;
 let checkTimer: number | undefined;
-let confirmTimer: number | undefined;
-let confirmHideTimer: number | undefined;
 let watchersStarted = false;
 
-function showUpdateBanner(): void {
-  const banner = document.querySelector<HTMLDivElement>('#update-banner');
-  if (banner) banner.hidden = false;
-}
-
-function showUpdatedConfirmation(): void {
-  const confirmation = document.querySelector<HTMLDivElement>('#update-confirm');
-  if (!confirmation) return;
-  confirmation.hidden = true;
-  requestAnimationFrame(() => {
-    if (!confirmation.isConnected) return;
-    confirmation.hidden = false;
-    confirmation.classList.remove('is-leaving');
-    window.clearTimeout(confirmTimer);
-    window.clearTimeout(confirmHideTimer);
-    confirmTimer = window.setTimeout(() => {
-      confirmation.classList.add('is-leaving');
-      confirmHideTimer = window.setTimeout(() => {
-        confirmation.hidden = true;
-        confirmation.classList.remove('is-leaving');
-      }, 260);
-    }, 3200);
-  });
-}
-
-function consumeUpdateAppliedFlag(): void {
-  try {
-    if (sessionStorage.getItem(UPDATE_APPLIED_KEY) === '1') {
-      sessionStorage.removeItem(UPDATE_APPLIED_KEY);
-      showUpdatedConfirmation();
-    }
-  } catch {
-    /* ignore blocked storage */
-  }
+function renderUpdateButton(): void {
+  if (!updateAvailable || isTutorialMode()) return;
+  const button = document.querySelector<HTMLButtonElement>('#app-update-btn');
+  if (!button) return;
+  const modeButton = document.querySelector<HTMLElement>('#backup-status-btn, #offline-mode-btn');
+  if (modeButton) modeButton.hidden = true;
+  button.hidden = false;
+  button.disabled = applyingUpdate;
+  button.classList.toggle('is-busy', applyingUpdate);
+  const icon = button.querySelector<HTMLSpanElement>('.backup-status-icon');
+  if (icon) icon.innerHTML = applyingUpdate ? icons.spinner : icons.download;
+  button.title = applyingUpdate ? 'Updating…' : 'App Update — click to install';
+  button.setAttribute(
+    'aria-label',
+    applyingUpdate ? 'Updating app' : 'App update available. Update now.',
+  );
 }
 
 async function fetchLatestRelease(): Promise<string | null> {
@@ -67,7 +47,7 @@ async function detectVersionMismatch(): Promise<'different' | 'same' | 'unknown'
   if (!latest) return 'unknown';
   if (latest !== APP_RELEASE) {
     updateAvailable = true;
-    showUpdateBanner();
+    renderUpdateButton();
     return 'different';
   }
   return 'same';
@@ -98,16 +78,7 @@ async function forceFreshReload(): Promise<void> {
 export async function applyAppUpdate(): Promise<void> {
   if (isTutorialMode() || applyingUpdate || !updateAvailable) return;
   applyingUpdate = true;
-  try {
-    sessionStorage.setItem(UPDATE_APPLIED_KEY, '1');
-  } catch {
-    /* ignore blocked storage */
-  }
-  const button = document.querySelector<HTMLButtonElement>('#update-now-btn');
-  if (button) {
-    button.disabled = true;
-    button.textContent = 'Updating…';
-  }
+  renderUpdateButton();
   try {
     if (swUpdateReady && updateSW) {
       try {
@@ -125,15 +96,7 @@ export async function applyAppUpdate(): Promise<void> {
   } catch (error) {
     console.error('Could not apply app update', error);
     applyingUpdate = false;
-    if (button) {
-      button.disabled = false;
-      button.textContent = 'Update now';
-    }
-    try {
-      sessionStorage.removeItem(UPDATE_APPLIED_KEY);
-    } catch {
-      /* ignore blocked storage */
-    }
+    renderUpdateButton();
   }
 }
 
@@ -149,7 +112,7 @@ export async function checkForAppUpdate(): Promise<AppUpdateCheckResult> {
   if (isTutorialMode()) return 'unavailable';
   if (updateAvailable || registration?.waiting) {
     updateAvailable = true;
-    showUpdateBanner();
+    renderUpdateButton();
     return 'available';
   }
   if (applyingUpdate) return 'unavailable';
@@ -163,7 +126,7 @@ export async function checkForAppUpdate(): Promise<AppUpdateCheckResult> {
     }
     if (updateAvailable || registration.waiting) {
       updateAvailable = true;
-      showUpdateBanner();
+      renderUpdateButton();
       return 'available';
     }
   }
@@ -184,7 +147,7 @@ export async function checkForAppUpdate(): Promise<AppUpdateCheckResult> {
         if (installing.state === 'installed' || installing.state === 'activated') {
           swUpdateReady = true;
           updateAvailable = true;
-          showUpdateBanner();
+          renderUpdateButton();
           finish('available');
         } else if (installing.state === 'redundant') {
           finish('up-to-date');
@@ -216,9 +179,8 @@ function startUpdateWatchers(): void {
 
 export async function initAppUpdateHandler(): Promise<void> {
   if (isTutorialMode()) return;
-  consumeUpdateAppliedFlag();
 
-  document.querySelector<HTMLButtonElement>('#update-now-btn')?.addEventListener('click', () => {
+  document.querySelector<HTMLButtonElement>('#app-update-btn')?.addEventListener('click', () => {
     void applyAppUpdate();
   });
 
@@ -241,14 +203,14 @@ export async function initAppUpdateHandler(): Promise<void> {
       onNeedRefresh() {
         swUpdateReady = true;
         updateAvailable = true;
-        showUpdateBanner();
+        renderUpdateButton();
       },
       onRegisteredSW(_swUrl, swRegistration) {
         registration = swRegistration;
         if (registration?.waiting) {
           swUpdateReady = true;
           updateAvailable = true;
-          showUpdateBanner();
+          renderUpdateButton();
         }
         void detectVersionMismatch();
       },

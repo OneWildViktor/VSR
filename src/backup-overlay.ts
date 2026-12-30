@@ -123,6 +123,8 @@ function backupOverlayContentHtml(ctx: AppContext): string {
 
       <p class="hint">You have <strong>${entryCount}</strong> daily ${entryCount === 1 ? 'summary' : 'summaries'}, <strong>${weeklyReportCount}</strong> weekly ${weeklyReportCount === 1 ? 'report' : 'reports'} with notes and <strong>${refundCount}</strong> ${refundCount === 1 ? 'refund' : 'refunds'} logged. Backups are encrypted with your encryption password.</p>
 
+      <p class="form-error backup-action-error" id="backup-action-error" role="alert" hidden></p>
+
       <div id="drive-card" class="backup-block" aria-label="Google Drive backups"></div>
 
       <details class="advanced-settings backup-advanced">
@@ -301,6 +303,7 @@ function initBackupOverlayContent(
   const clearPasswordUpdateError = (): void => {
     passwordUpdateError.hidden = true;
     passwordUpdateError.textContent = '';
+    passwordUpdateError.removeAttribute('data-kind');
     passwordInput.closest('.field')?.classList.remove('has-error');
     passwordInput.removeAttribute('aria-invalid');
   };
@@ -319,6 +322,9 @@ function initBackupOverlayContent(
       const saved = await ctx.save();
       if (!saved) {
         ctx.data.settings.pdfPassword = previousPassword;
+        passwordUpdateError.textContent =
+          'Could not save the encryption password. Check device storage and try again.';
+        passwordUpdateError.hidden = false;
         return;
       }
       passwordInput.value = nextPassword;
@@ -329,7 +335,6 @@ function initBackupOverlayContent(
       passwordToggleBtn.setAttribute('aria-pressed', 'false');
       backupExportHint.textContent = 'Backups are locked with your saved encryption password.';
       exportBtn.title = 'Encrypted with your saved encryption password';
-      ctx.toast('Encryption password updated.');
     } finally {
       if (updatePasswordBtn.isConnected) updatePasswordBtn.disabled = false;
     }
@@ -347,7 +352,9 @@ function initBackupOverlayContent(
       return;
     }
     if (nextPassword === ctx.data.settings.pdfPassword) {
-      ctx.toast('Encryption password is unchanged.', 'info');
+      passwordUpdateError.dataset.kind = 'info';
+      passwordUpdateError.textContent = 'The encryption password is unchanged.';
+      passwordUpdateError.hidden = false;
       return;
     }
     pendingPasswordUpdate = nextPassword;
@@ -439,6 +446,15 @@ function initBackupOverlayContent(
   const backupExportHint = root.querySelector<HTMLParagraphElement>('#backup-export-hint')!;
   const backupsCard = root.querySelector<HTMLElement>('.backups-card')!;
   const driveCard = root.querySelector<HTMLElement>('#drive-card')!;
+  const backupActionError = root.querySelector<HTMLParagraphElement>('#backup-action-error')!;
+  const clearBackupActionError = (): void => {
+    backupActionError.hidden = true;
+    backupActionError.textContent = '';
+  };
+  const showBackupActionError = (message: string): void => {
+    backupActionError.textContent = message;
+    backupActionError.hidden = false;
+  };
   guardDialogBackdrop(passwordConfirmDialog);
   guardDialogBackdrop(importDialog);
   guardDialogBackdrop(clearDialog);
@@ -456,7 +472,6 @@ function initBackupOverlayContent(
     imported: ImportedBackup,
     source: RestoreConfirmationSource,
   ): Promise<void> => {
-    const imageCount = imported.receipts.length;
     let currentImageCount = 0;
     try {
       currentImageCount = (await readDatabaseSnapshot()).receipts.length;
@@ -478,11 +493,8 @@ function initBackupOverlayContent(
       );
       ctx.render();
       refresh();
-      ctx.toast(
-        source.fromDrive
-          ? 'Backup restored from Google Drive.'
-          : `Backup imported${imageCount > 0 ? ` with ${imageCount} image${imageCount === 1 ? '' : 's'}` : ''}.`,
-      );
+    } else {
+      showBackupActionError('Could not replace this device’s data with that backup.');
     }
   };
 
@@ -624,6 +636,7 @@ function initBackupOverlayContent(
     const action = button.id;
     if (action === 'drive-connect-btn') {
       button.disabled = true;
+      clearBackupActionError();
       if (offlineMode) {
         clearOfflineMode();
         startGoogleDriveAuthRedirect();
@@ -632,15 +645,13 @@ function initBackupOverlayContent(
       void (async () => {
         try {
           await connectDriveBackup();
-          ctx.toast('Google Drive connected.');
-          if (ctx.data.settings.pdfPassword.trim() === '') {
-            ctx.toast('Set an encryption password to enable automatic backups.', 'info');
-          } else if (hasLocalContent()) {
-            const result = await backupToDriveNow();
-            if (result === 'uploaded') ctx.toast('Backup uploaded to Google Drive.');
+          if (ctx.data.settings.pdfPassword.trim() !== '' && hasLocalContent()) {
+            await backupToDriveNow();
           }
         } catch (error) {
-          ctx.toast(error instanceof Error ? error.message : 'Could not connect Google Drive.', 'error');
+          showBackupActionError(
+            error instanceof Error ? error.message : 'Could not connect Google Drive.',
+          );
         } finally {
           if (button.isConnected) button.disabled = false;
         }
@@ -653,11 +664,14 @@ function initBackupOverlayContent(
       ) {
         return;
       }
+      clearBackupActionError();
       void (async () => {
         try {
           await disconnectDriveBackup();
           if (!(await ctx.replaceData(emptyData(), []))) {
-            ctx.toast('Logged out of Google Drive, but could not clear local data on this device.', 'error');
+            showBackupActionError(
+              'Logged out of Google Drive, but could not clear local data on this device.',
+            );
             return;
           }
           clearDriveBackupStateAfterDelete();
@@ -668,11 +682,14 @@ function initBackupOverlayContent(
           }
           window.location.replace('./connect.html');
         } catch (error) {
-          ctx.toast(error instanceof Error ? error.message : 'Could not log out of Google Drive.', 'error');
+          showBackupActionError(
+            error instanceof Error ? error.message : 'Could not log out of Google Drive.',
+          );
         }
       })();
     } else if (action === 'drive-backup-btn') {
       button.disabled = true;
+      clearBackupActionError();
       showDriveProgress(
         'backup',
         'Backing up to Google Drive',
@@ -687,10 +704,11 @@ function initBackupOverlayContent(
               'Backup complete',
               'Your encrypted backup is safely stored in Google Drive.',
             );
-            ctx.toast('Backed up to Google Drive.');
           }
         } catch (error) {
-          ctx.toast(error instanceof Error ? error.message : 'Could not back up to Google Drive.', 'error');
+          showBackupActionError(
+            error instanceof Error ? error.message : 'Could not back up to Google Drive.',
+          );
         } finally {
           hideDriveProgress();
           if (button.isConnected) button.disabled = false;
@@ -698,6 +716,7 @@ function initBackupOverlayContent(
       })();
     } else if (action === 'drive-restore-auto-btn') {
       button.disabled = true;
+      clearBackupActionError();
       showDriveProgress(
         'restore',
         'Restoring from Google Drive',
@@ -717,7 +736,9 @@ function initBackupOverlayContent(
             modifiedTime: file.modifiedTime,
           });
         } catch (error) {
-          ctx.toast(error instanceof Error ? error.message : 'Could not restore from Google Drive.', 'error');
+          showBackupActionError(
+            error instanceof Error ? error.message : 'Could not restore from Google Drive.',
+          );
         } finally {
           hideDriveProgress();
           if (button.isConnected) button.disabled = false;
@@ -727,6 +748,7 @@ function initBackupOverlayContent(
   });
 
   const exportBackup = async (): Promise<void> => {
+    clearBackupActionError();
     try {
       // Read the complete database (after pending writes finish) so the backup
       // contains every record and every receipt/attachment image.
@@ -745,15 +767,13 @@ function initBackupOverlayContent(
         filename: `viks-weekly-report-backup-${todayISO()}.zip`,
         mimeType: 'application/zip',
       });
-      ctx.toast(`Backup exported (${snapshot.receipts.length} image${snapshot.receipts.length === 1 ? '' : 's'}).`);
     } catch (error) {
       console.error(error);
       const message = error instanceof Error ? error.message : '';
-      ctx.toast(
+      showBackupActionError(
         message.startsWith('The local database') || message.startsWith('Set an encryption password')
           ? message
           : 'Could not export a backup on this device.',
-        'error',
       );
     }
   };
@@ -819,6 +839,9 @@ function initBackupOverlayContent(
       if (!saved) {
         ctx.data.settings.pdfPassword = previous;
         exportPasswordSubmit.disabled = false;
+        exportPasswordError.textContent =
+          'Could not save the encryption password. Check device storage and try again.';
+        exportPasswordError.hidden = false;
         return;
       }
       passwordInput.value = password;
@@ -842,12 +865,12 @@ function initBackupOverlayContent(
       'Reading the backup file and checking whether it needs your encryption password…',
       backupsCard,
     );
+    clearBackupActionError();
     try {
       await beginBackupImport(new Uint8Array(await file.arrayBuffer()), file.name);
     } catch (error) {
-      ctx.toast(
+      showBackupActionError(
         error instanceof Error ? error.message : 'Could not import that backup.',
-        'error',
       );
     } finally {
       hideDriveProgress();
@@ -996,19 +1019,16 @@ function initBackupOverlayContent(
     clearCheckingPassword = false;
     clearConfirm.disabled = passwordRequired && clearPasswordInput.value === '';
     clearLocalOnly.disabled = false;
-    if (!ok) return;
+    if (!ok) {
+      clearError.textContent =
+        'Could not delete the local data. Check device storage and try again.';
+      clearError.hidden = false;
+      return;
+    }
     if (!driveDeleted) clearDriveBackupStateAfterDelete();
     closeClearDialog();
     ctx.render();
     refresh();
-    ctx.toast(
-      driveDeleted
-        ? 'All data and Google Drive backups deleted.'
-        : offlineMode
-          ? 'Local data deleted. Automatic backups are off.'
-          : 'Local data deleted. Your Google Drive backup remains.',
-      'info',
-    );
   };
 
   clearForm.addEventListener('submit', (event) => {

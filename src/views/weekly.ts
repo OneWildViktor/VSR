@@ -1420,9 +1420,8 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
       g4sReceiptPreview = { dataUrl: record.dataUrl, name: record.name };
       g4sReceiptMissing = false;
     } catch (error) {
-      ctx.toast(
+      showG4sError(
         error instanceof Error ? error.message : 'Could not attach that receipt. Try again.',
-        'error',
       );
     } finally {
       g4sProcessing = false;
@@ -1505,7 +1504,6 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
       );
     }
     updateG4sSummary();
-    ctx.toast('G4S collection saved.');
   });
 
   g4sRemoveBtn.addEventListener('click', async () => {
@@ -1535,7 +1533,6 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
       );
     }
     updateG4sSummary();
-    ctx.toast('G4S collection removed.');
   });
 
   async function hydrateG4sThumb(): Promise<void> {

@@ -58,7 +58,7 @@ export function getBackupStatusDisplay(
     return {
       text: 'Backup paused',
       shortText: 'Backup paused',
-      title: 'Backup paused — review the conflict in Settings',
+      title: 'Backup paused — open the backup menu to review the conflict',
       tone: 'paused',
     };
   }
@@ -66,7 +66,7 @@ export function getBackupStatusDisplay(
     return {
       text: 'Backup paused',
       shortText: 'Backup paused',
-      title: 'Google Drive is not connected — open Settings to reconnect',
+      title: 'Google Drive is not connected — open the backup menu to reconnect',
       tone: 'paused',
     };
   }

@@ -14,7 +14,6 @@ import {
   formatDateFull,
   formatDayMedium,
   formatDayOfMonth,
-  formatDayShort,
   formatInteger,
   formatMoney,
   formatWeekRange,
@@ -1324,6 +1323,7 @@ export function renderDaily(root: HTMLElement, ctx: AppContext): void {
   const handleRefundFiles = async (session: Extract<RefundModalState, { mode: 'edit' }>, files: File[]): Promise<void> => {
     const working = session.working;
     working.processing = true;
+    let attachError: string | null = null;
     renderRefundAttachmentBox();
     try {
       for (const file of files) {
@@ -1353,16 +1353,15 @@ export function renderDaily(root: HTMLElement, ctx: AppContext): void {
           pendingUploaded.add(record.id);
           session.sessionPending.add(record.id);
         } catch (error) {
-          ctx.toast(
-            error instanceof Error ? error.message : 'Could not attach that image. Try again.',
-            'error',
-          );
+          attachError ??=
+            error instanceof Error ? error.message : 'Could not attach that image. Try again.';
         }
       }
     } finally {
       working.processing = false;
       if (refundState === session && refundState.mode === 'edit') {
-        clearRefundError();
+        if (attachError) showRefundError(attachError);
+        else clearRefundError();
         renderRefundAttachmentBox();
       }
     }
@@ -1476,16 +1475,6 @@ export function renderDaily(root: HTMLElement, ctx: AppContext): void {
       (returnFocus && returnFocus.isConnected ? returnFocus : null) ??
       dailyModal.querySelector<HTMLButtonElement>('#add-refund-btn');
     focusTarget?.focus();
-
-    ctx.toast(
-      `${working.type === 'store' ? 'Till event' : 'Refund'} saved for ${formatDayShort(entryDate)}.`,
-    );
-    if (autoFilled) {
-      ctx.toast(
-        `This day is missing information — some required figures were saved as 0.`,
-        'info',
-      );
-    }
   };
 
   // ---------------------------------------------------------------------------
@@ -1610,6 +1599,7 @@ export function renderDaily(root: HTMLElement, ctx: AppContext): void {
     if (!saved) {
       if (previousEntry) data.entries[entryDate] = previousEntry;
       else delete data.entries[entryDate];
+      showDailyError('Could not save the daily summary. Check device storage and try again.');
       return;
     }
 
@@ -1625,7 +1615,6 @@ export function renderDaily(root: HTMLElement, ctx: AppContext): void {
     closeDailyOverlay();
     ui.dailyDate = entryDate;
     ctx.render();
-    ctx.toast(`Daily summary saved for ${formatDayShort(entryDate)}.`);
     window.dispatchEvent(new CustomEvent('vsr-daily-saved', { detail: { date: entryDate } }));
   };
 
@@ -1858,13 +1847,15 @@ export function renderDaily(root: HTMLElement, ctx: AppContext): void {
       if (!ok) return;
       const receiptIds = entry.refunds.flatMap(refundReceiptIds);
       delete data.entries[chosen];
-      if (!(await ctx.save())) return;
+      if (!(await ctx.save())) {
+        data.entries[chosen] = entry;
+        return;
+      }
       if (receiptIds.length > 0) {
         void deleteReceipts(receiptIds).catch((error) => console.warn('Could not remove receipt', error));
       }
       if (chosen === ui.dailyDate) discardPendingUploads();
       ctx.render();
-      ctx.toast(`Summary for ${formatDayShort(chosen)} deleted.`, 'info');
     }
   });
 }

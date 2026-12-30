@@ -549,6 +549,7 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
         <div class="preview-generate">
           <button type="button" class="btn primary" id="generate-pdf">${hasPassword ? icons.lock : icons.download}<span>Generate report</span></button>
           <span class="hint preview-generate-hint">A4 PDF · choose encryption when generating</span>
+          <p class="form-error preview-generate-error" id="preview-generate-error" role="alert" hidden></p>
         </div>
       </div>
     </section>
@@ -978,6 +979,15 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
     });
   });
   const generateBtn = root.querySelector<HTMLButtonElement>('#generate-pdf')!;
+  const generateError = root.querySelector<HTMLParagraphElement>('#preview-generate-error')!;
+  const clearGenerateError = (): void => {
+    generateError.hidden = true;
+    generateError.textContent = '';
+  };
+  const showGenerateError = (message: string): void => {
+    generateError.textContent = message;
+    generateError.hidden = false;
+  };
   const reportDialog = root.querySelector<HTMLDialogElement>('#report-ready-dialog')!;
   const reportDetails = root.querySelector<HTMLParagraphElement>('#report-ready-details')!;
   const reportOpenLink = root.querySelector<HTMLAnchorElement>('#report-ready-open')!;
@@ -1038,6 +1048,7 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
 
   const generateReport = async (encryptPdf: boolean): Promise<void> => {
     if (generateBtn.disabled) return;
+    clearGenerateError();
     const originalMarkup = generateBtn.innerHTML;
     generateBtn.disabled = true;
     const tutorialGenerating = root.querySelector<HTMLDivElement>(
@@ -1066,12 +1077,6 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
           }
         } catch (error) {
           console.error(error);
-          ctx.toast(
-            error instanceof Error
-              ? error.message
-              : 'Could not back up to Google Drive before generating the report.',
-            'error',
-          );
         } finally {
           hideDriveProgress();
         }
@@ -1124,9 +1129,8 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
       }
     } catch (error) {
       console.error(error);
-      ctx.toast(
+      showGenerateError(
         error instanceof Error ? error.message : 'Could not generate the PDF. Please try again.',
-        'error',
       );
     } finally {
       if (tutorialGenerating) tutorialGenerating.hidden = true;
@@ -1147,7 +1151,7 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
       return;
     }
     if (!encryptionPasswordInput) {
-      showEncryptionError('Set an encryption password in Settings to encrypt PDFs.');
+      showEncryptionError('Set an encryption password in Backups & data to encrypt PDFs.');
       return;
     }
     const password = encryptionPasswordInput.value.slice(0, 256);
@@ -1163,10 +1167,13 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
       encryptionSubmit.disabled = false;
       if (!saved) {
         ctx.data.settings.pdfPassword = previous;
+        showEncryptionError(
+          'Could not save the encryption password. Check device storage and try again.',
+          encryptionPasswordInput,
+        );
         return;
       }
       passwordSetDuringEncryption = true;
-      ctx.toast('Encryption password set.');
       closeEncryptionDialog();
       await generateReport(true);
       if (passwordSetDuringEncryption && root.isConnected) {
@@ -1180,7 +1187,6 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
     if (generateBtn.disabled) return;
 
     if (issues.length > 0) {
-      ctx.toast(issues[0].message, 'error');
       goToWeekly(issues[0].section);
       return;
     }
