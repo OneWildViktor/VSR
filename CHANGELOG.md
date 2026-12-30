@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.8-beta] - 2026-12-30
+
+### Changed
+
+- Renamed the Preview page eyebrow to **Review & export**.
+
 ## [4.13.7-beta] - 2026-12-30
 
 ### Changed

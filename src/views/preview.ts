@@ -588,7 +588,7 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
   root.innerHTML = `
     <section class="page-head preview-head">
       <div class="preview-heading">
-        <p class="eyebrow">Preview</p>
+        <p class="eyebrow">Review &amp; export</p>
       </div>
       <div class="preview-actions">
         <div class="preview-generate">
