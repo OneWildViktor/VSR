@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.5.1-beta] - 2026-12-30
+
+### Changed
+
+- Removed the mode note from the final onboarding tour step.
+
 ## [4.5.0-beta] - 2026-12-30
 
 ### Changed

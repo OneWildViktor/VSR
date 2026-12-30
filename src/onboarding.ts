@@ -31,7 +31,7 @@ const STEPS: TourStep[] = [
   {
     target: '#backup-status-btn, #offline-mode-btn',
     title: 'Backups & data',
-    body: 'Manage your backups, export or import data, change your encryption password and delete data here — in both Google Drive and local-only modes.',
+    body: 'Manage your backups, export or import data, change your encryption password and delete data here.',
     final: true,
   },
 ];
