@@ -46,6 +46,7 @@ import {
 import { acquireInstanceLock } from './instance-lock';
 import { markOnboardingSeen, startOnboardingTour, shouldShowOnboarding } from './onboarding';
 import { isOfflineMode } from './offline-mode';
+import { collectExpiredAttachmentIds } from './retention';
 import { shouldShowSetupWizard, startSetupWizard } from './setup-wizard';
 import { collectReceiptIds, countWeeklyReports, emptyData, normalizeData } from './store';
 import { applyTheme, watchSystemTheme } from './theme';
@@ -672,6 +673,8 @@ const ctx: AppContext = {
     if (isCrossDeviceLocked()) return false;
     try {
       await replaceDatabaseData(normalized, receipts);
+      const expired = collectExpiredAttachmentIds(normalized);
+      if (expired.length > 0) await deleteReceipts(expired);
     } catch (error) {
       console.error(error);
       showAppError('Could not write to the local database. Its storage may be full or blocked.');
@@ -724,6 +727,16 @@ async function cleanupOrphanReceipts(): Promise<void> {
     if (orphans.length > 0) await deleteReceipts(orphans);
   } catch (error) {
     console.warn('Receipt cleanup skipped:', error);
+  }
+}
+
+/** Delete stored images attached to entries 14 weeks or older; references stay as placeholders. */
+async function cleanupExpiredAttachments(): Promise<void> {
+  try {
+    const expired = collectExpiredAttachmentIds(data);
+    if (expired.length > 0) await deleteReceipts(expired);
+  } catch (error) {
+    console.warn('Expired attachment cleanup skipped:', error);
   }
 }
 
@@ -807,6 +820,7 @@ async function bootstrap(): Promise<void> {
   }
   applyTheme(data.settings.theme);
   watchSystemTheme(() => data.settings.theme);
+  if (!loadErrorMessage) await cleanupExpiredAttachments();
   booted = true;
   render();
   if (loadErrorMessage) showAppError(loadErrorMessage);

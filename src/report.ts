@@ -9,6 +9,7 @@ import {
   type PDFPage,
   type RGB,
 } from '@cantoo/pdf-lib';
+import { toISODate } from './dates';
 import {
   formatPdfCompactMoney,
   formatPdfDay,
@@ -27,6 +28,7 @@ import {
   summarizeWeek,
   totalRefundAmount,
 } from './metrics';
+import { EXPIRED_ATTACHMENT_MESSAGE, isAttachmentExpired } from './retention';
 import { isWeeklyReportEmpty, refundReceiptIds } from './store';
 import {
   APP_NAME,
@@ -433,6 +435,7 @@ export async function buildWeeklyReportPdf(
   const password = options.encrypt === false ? '' : data.settings.pdfPassword.trim();
 
   const now = options.now ?? new Date();
+  const today = toISODate(now);
   const currency = data.settings.currency;
   const storeName = data.settings.storeName.trim() || 'My Store';
   const managerName = data.settings.managerName.trim();
@@ -1350,6 +1353,9 @@ export async function buildWeeklyReportPdf(
         const thumbSize = 38;
         const thumbX = PAGE_W - MARGIN - 10 - thumbSize;
         const thumbTop = top + (stripH - thumbSize) / 2;
+        const collectionExpired =
+          collection.receiptId !== null &&
+          isAttachmentExpired(collection.date || summary.weekStart, today);
         const image =
           collection.receiptId !== null ? embeddedReceipts.get(collection.receiptId) ?? null : null;
         let thumbLinkRect = { x: thumbX, top: thumbTop, width: thumbSize, height: thumbSize };
@@ -1376,18 +1382,11 @@ export async function buildWeeklyReportPdf(
           thumbLinkRect = { x: ix, top: iy, width: drawW, height: drawH };
         } else {
           topRoundRect(page, thumbX, thumbTop, thumbSize, thumbSize, 5, C.white, C.line, 0.75);
-          const msgSize = fitTextSize('Receipt missing', fonts.italic, 5.4, thumbSize - 6, 4.4);
-          drawText(page, 'Receipt', {
+          const label = collectionExpired ? '14 weeks+ deleted' : 'Receipt missing';
+          const msgSize = fitTextSize(label, fonts.italic, 5.4, thumbSize - 6, 4.4);
+          drawText(page, label, {
             x: thumbX + thumbSize / 2,
-            baseline: thumbTop + 17,
-            size: msgSize,
-            font: fonts.italic,
-            color: C.muted,
-            align: 'center',
-          });
-          drawText(page, 'missing', {
-            x: thumbX + thumbSize / 2,
-            baseline: thumbTop + 17 + msgSize + 1.4,
+            baseline: thumbTop + thumbSize / 2 + msgSize / 3,
             size: msgSize,
             font: fonts.italic,
             color: C.muted,
@@ -2525,7 +2524,12 @@ export async function buildWeeklyReportPdf(
           top += 12.4;
         }
         top += 10;
-        drawReceiptGrid(receiptImages, 'Receipt image unavailable');
+        drawReceiptGrid(
+          receiptImages,
+          isAttachmentExpired(date, today)
+            ? EXPIRED_ATTACHMENT_MESSAGE
+            : 'Receipt image unavailable',
+        );
       });
 
       /* Platform refund appendices: same one-page-per-refund layout as till refunds */
@@ -2572,7 +2576,12 @@ export async function buildWeeklyReportPdf(
           return;
         }
         const images = refund.attachmentIds.map((id) => embeddedReceipts.get(id) ?? null);
-        drawReceiptGrid(images, 'Attached image unavailable for this platform refund.');
+        drawReceiptGrid(
+          images,
+          isAttachmentExpired(date, today)
+            ? EXPIRED_ATTACHMENT_MESSAGE
+            : 'Attached image unavailable for this platform refund.',
+        );
       });
     }
 
@@ -2586,7 +2595,13 @@ export async function buildWeeklyReportPdf(
         g4sCollection.receiptId !== null
           ? embeddedReceipts.get(g4sCollection.receiptId) ?? null
           : null;
-      drawReceiptGrid([g4sImage], 'G4S receipt image unavailable');
+      const g4sDate = g4sCollection.date || summary.weekStart;
+      drawReceiptGrid(
+        [g4sImage],
+        isAttachmentExpired(g4sDate, today)
+          ? EXPIRED_ATTACHMENT_MESSAGE
+          : 'G4S receipt image unavailable',
+      );
     }
   }
 

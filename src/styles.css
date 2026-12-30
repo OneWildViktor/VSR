@@ -3849,26 +3849,6 @@ textarea.report-textarea {
   margin: 0;
 }
 
-.retention-action {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  padding-top: 10px;
-}
-
-.retention-action .btn {
-  max-width: 100%;
-  white-space: normal;
-  text-align: left;
-}
-
-.retention-action .field-hint,
-.retention-action .hint,
-.retention-action .form-error {
-  margin: 0;
-}
-
 .report-ready-drive-status {
   margin: 0;
   overflow-wrap: anywhere;
@@ -4741,7 +4721,8 @@ body.modal-open {
 }
 
 .g4s-thumb-placeholder,
-.g4s-thumb-missing {
+.g4s-thumb-missing,
+.g4s-thumb-expired {
   padding: 2px;
   font-size: 9px;
   line-height: 1.15;
@@ -4751,6 +4732,76 @@ body.modal-open {
 
 .g4s-thumb-missing {
   color: var(--danger);
+}
+
+.receipt-expired-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 118px;
+  height: 58px;
+  padding: 4px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.receipt-expired-placeholder svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.refund-log-receipt.is-expired {
+  cursor: pointer;
+}
+
+.image-overlay-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(360px, calc(100vw - 48px));
+  padding: 28px 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: center;
+  box-shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.7);
+}
+
+.image-overlay-placeholder-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--surface-3);
+  color: var(--muted);
+}
+
+.image-overlay-placeholder-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.image-overlay-placeholder strong {
+  font-size: 16px;
+  font-weight: 720;
+}
+
+.image-overlay-placeholder p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.5;
 }
 
 /* Structured sickness editor */

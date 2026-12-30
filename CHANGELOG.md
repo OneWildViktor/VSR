@@ -2,6 +2,13 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.12.0-beta] - 2026-12-30
+
+### Changed
+
+- Removed the manual old-image deletion option from Settings.
+- Attachments 14 weeks or older are now deleted automatically; entries keep their data and show an explanatory placeholder that still opens when clicked in Preview and PDFs.
+
 ## [4.11.0-beta] - 2026-12-30
 
 ### Added

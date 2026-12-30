@@ -20,6 +20,10 @@ import {
 import { compressReceiptImage } from '../images';
 import { deleteReceipts, getReceipt, putReceipt } from '../database';
 import { isWeekEditable, showEditLockMessage } from '../edit-lock';
+import {
+  EXPIRED_ATTACHMENT_MESSAGE,
+  isAttachmentExpired,
+} from '../retention';
 import type {
   G4sCollection,
   IncidenceItem,
@@ -215,7 +219,12 @@ function sicknessHtml(items: SicknessItem[]): string {
     .join('');
 }
 
-function g4sTriggerHtml(collection: G4sCollection | null, currency: string): string {
+function g4sTriggerHtml(
+  collection: G4sCollection | null,
+  currency: string,
+  weekStart: string,
+  today: string,
+): string {
   const symbolless = (value: number): string => formatMoney(value, currency);
   let status = 'Not recorded';
   let meta = 'Add the collection date, amount and courier receipt.';
@@ -224,6 +233,9 @@ function g4sTriggerHtml(collection: G4sCollection | null, currency: string): str
   if (collection) {
     const hasAmount = collection.amount !== null;
     status = hasAmount ? symbolless(collection.amount as number) : 'Amount missing';
+    const receiptExpired =
+      collection.receiptId !== null &&
+      isAttachmentExpired(collection.date || weekStart, today);
     const missing: string[] = [];
     if (!collection.date) missing.push('date missing');
     if (!hasAmount) missing.push('amount missing');
@@ -231,6 +243,10 @@ function g4sTriggerHtml(collection: G4sCollection | null, currency: string): str
     if (missing.length > 0) {
       state = 'is-partial';
       meta = `Date: ${collection.date ? formatDayMedium(collection.date) : 'missing'} · Receipt: ${collection.receiptId ? 'attached' : 'missing'}. Fix incomplete details.`;
+    } else if (receiptExpired) {
+      state = 'is-recorded';
+      meta = `${formatDayMedium(collection.date)} · Receipt deleted after 14 weeks.`;
+      thumb = `<span class="g4s-trigger-thumb is-expired" title="${esc(EXPIRED_ATTACHMENT_MESSAGE)}"><span class="g4s-thumb-expired">14w+ deleted</span></span>`;
     } else {
       state = 'is-recorded';
       meta = `${formatDayMedium(collection.date)} · Courier receipt attached.`;
@@ -403,7 +419,7 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
           showG4sField
             ? `<div class="field g4s-field">
                  <span class="field-label">G4S weekly collection</span>
-                 <div id="g4s-trigger-wrap">${g4sTriggerHtml(savedReport.g4sCollection, currency)}</div>
+                 <div id="g4s-trigger-wrap">${g4sTriggerHtml(savedReport.g4sCollection, currency, weekStart, today)}</div>
                </div>`
             : ''
         }
@@ -1437,7 +1453,7 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
 
   const updateG4sSummary = (): void => {
     if (!g4sTriggerWrap) return;
-    g4sTriggerWrap.innerHTML = g4sTriggerHtml(currentReport().g4sCollection, currency);
+    g4sTriggerWrap.innerHTML = g4sTriggerHtml(currentReport().g4sCollection, currency, weekStart, today);
     void hydrateG4sThumb();
   };
 

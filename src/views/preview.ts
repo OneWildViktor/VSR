@@ -39,6 +39,10 @@ import {
 } from '../metrics';
 import { createBinaryFileUrl } from '../platform';
 import { getReceipts } from '../database';
+import {
+  EXPIRED_ATTACHMENT_MESSAGE,
+  isAttachmentExpired,
+} from '../retention';
 import { emptyWeeklyReport, refundReceiptIds } from '../store';
 import { isTutorialMode } from '../tutorial-mode';
 import {
@@ -163,7 +167,11 @@ function buildTable(summary: WeekSummary, currency: string): string {
   </div>`;
 }
 
-function buildRefundLog(summary: WeekSummary, currency: string): string {
+function expiredReceiptSlotHtml(id: string, extraClass = ''): string {
+  return `<div class="refund-log-receipt is-expired${extraClass ? ` ${extraClass}` : ''}" data-receipt-slot="${esc(id)}" data-receipt-expired="true" title="${esc(EXPIRED_ATTACHMENT_MESSAGE)}"><span class="receipt-expired-placeholder">${icons.info}<span>14 weeks+ deleted</span></span></div>`;
+}
+
+function buildRefundLog(summary: WeekSummary, currency: string, today: string): string {
   const chips = REFUND_TYPES.map((type) => {
     const totals = summary.refunds.byType[type];
     const countWord = type === 'store' ? 'event' : 'refund';
@@ -195,12 +203,14 @@ function buildRefundLog(summary: WeekSummary, currency: string): string {
         : isStore
           ? `<p class="refund-log-explanation">No explanation recorded.</p>`
           : '';
+      const expired = isAttachmentExpired(date, today);
       const attachmentsHtml =
         attachmentIds.length > 0
           ? `<div class="refund-log-receipts">${attachmentIds
-              .map(
-                (id) =>
-                  `<div class="refund-log-receipt" data-receipt-slot="${esc(id)}"><span class="receipt-mini-placeholder">Loading image…</span></div>`,
+              .map((id) =>
+                expired
+                  ? expiredReceiptSlotHtml(id)
+                  : `<div class="refund-log-receipt" data-receipt-slot="${esc(id)}"><span class="receipt-mini-placeholder">Loading image…</span></div>`,
               )
               .join('')}</div>`
           : '';
@@ -283,6 +293,7 @@ function buildCashCard(
   summary: WeekSummary,
   currency: string,
   g4sEnabled: boolean,
+  today: string,
 ): string {
   const signed = (value: number | null): string =>
     value === null ? DASH : `${value > 0 ? '+' : ''}${formatMoney(value, currency)}`;
@@ -333,7 +344,7 @@ function buildCashCard(
         </tfoot>
       </table>
     </div>
-    ${g4sEnabled ? buildG4sSummary(summary.g4sCollection, currency) : ''}
+    ${g4sEnabled ? buildG4sSummary(summary.g4sCollection, currency, summary.weekStart, today) : ''}
   </section>`;
 }
 
@@ -372,7 +383,12 @@ function buildPostOfficeCard(
   </section>`;
 }
 
-function buildG4sSummary(collection: G4sCollection | null, currency: string): string {
+function buildG4sSummary(
+  collection: G4sCollection | null,
+  currency: string,
+  weekStart: string,
+  today: string,
+): string {
   if (!collection) {
     return `<div class="g4s-line g4s-structured">
       <div class="g4s-info">
@@ -382,6 +398,9 @@ function buildG4sSummary(collection: G4sCollection | null, currency: string): st
       </div>
     </div>`;
   }
+  const receiptDate = collection.date || weekStart;
+  const receiptExpired =
+    collection.receiptId !== null && isAttachmentExpired(receiptDate, today);
   const missing: string[] = [];
   if (!collection.date) missing.push('date missing');
   if (collection.amount === null) missing.push('amount missing');
@@ -390,10 +409,13 @@ function buildG4sSummary(collection: G4sCollection | null, currency: string): st
     collection.date ? formatDayMedium(collection.date) : 'Date missing',
     ...(collection.amount === null ? ['Amount missing'] : []),
     ...(!collection.receiptId ? ['Receipt missing'] : []),
+    ...(receiptExpired ? ['Receipt deleted after 14 weeks'] : []),
   ];
   const meta = metaParts.join(' · ');
   const receiptSlot = collection.receiptId
-    ? `<div class="refund-log-receipt g4s-receipt-slot" data-receipt-slot="${esc(collection.receiptId)}"><span class="receipt-mini-placeholder">Loading image…</span></div>`
+    ? receiptExpired
+      ? expiredReceiptSlotHtml(collection.receiptId, 'g4s-receipt-slot')
+      : `<div class="refund-log-receipt g4s-receipt-slot" data-receipt-slot="${esc(collection.receiptId)}"><span class="receipt-mini-placeholder">Loading image…</span></div>`
     : `<span class="g4s-receipt-missing">No receipt photo</span>`;
   return `<div class="g4s-line g4s-structured${missing.length > 0 ? ' is-incomplete' : ''}">
     <div class="g4s-info">
@@ -407,14 +429,14 @@ function buildG4sSummary(collection: G4sCollection | null, currency: string): st
 
 let closeImageOverlay: (() => void) | null = null;
 
-function openImageOverlay(src: string, alt: string): void {
+function openAttachmentOverlay(contentHtml: string, label: string): void {
   closeImageOverlay?.();
   const overlay = document.createElement('div');
   overlay.className = 'image-overlay';
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-modal', 'true');
-  overlay.setAttribute('aria-label', 'Attachment preview');
-  overlay.innerHTML = `<button type="button" class="image-overlay-close" aria-label="Close attachment preview" title="Close">${icons.x}</button><img class="image-overlay-img" src="${esc(src)}" alt="${esc(alt)}">`;
+  overlay.setAttribute('aria-label', label);
+  overlay.innerHTML = `<button type="button" class="image-overlay-close" aria-label="Close attachment preview" title="Close">${icons.x}</button>${contentHtml}`;
   const onKey = (event: KeyboardEvent): void => {
     if (event.key === 'Escape') close();
   };
@@ -431,6 +453,24 @@ function openImageOverlay(src: string, alt: string): void {
   document.addEventListener('keydown', onKey);
   document.body.appendChild(overlay);
   overlay.querySelector<HTMLButtonElement>('.image-overlay-close')?.focus();
+}
+
+function openImageOverlay(src: string, alt: string): void {
+  openAttachmentOverlay(
+    `<img class="image-overlay-img" src="${esc(src)}" alt="${esc(alt)}">`,
+    'Attachment preview',
+  );
+}
+
+function openExpiredAttachmentOverlay(): void {
+  openAttachmentOverlay(
+    `<div class="image-overlay-placeholder" role="document">
+      <span class="image-overlay-placeholder-icon" aria-hidden="true">${icons.info}</span>
+      <strong>Attachment deleted</strong>
+      <p>${esc(EXPIRED_ATTACHMENT_MESSAGE)}</p>
+    </div>`,
+    'Deleted attachment',
+  );
 }
 
 interface PreviewIssue {
@@ -908,7 +948,7 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
           <p class="table-scroll-hint">Swipe the table sideways to see every column →</p>
         </section>
 
-        ${buildCashCard(summary, currency, settings.g4sEnabled)}
+        ${buildCashCard(summary, currency, settings.g4sEnabled, today)}
 
         ${buildPostOfficeCard(summary, currency, settings.postOfficeEnabled)}
 
@@ -919,7 +959,7 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
               <p class="muted">${summary.refunds.count} refund${summary.refunds.count === 1 ? '' : 's'} logged</p>
             </div>
           </div>
-          ${buildRefundLog(summary, currency)}
+          ${buildRefundLog(summary, currency, today)}
         </section>
 
         ${notesHtml}
@@ -930,17 +970,39 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
   const hydrateRefundReceipts = async (): Promise<void> => {
     const slots = [...content.querySelectorAll<HTMLElement>('[data-receipt-slot]')];
     if (slots.length === 0) return;
+    const loadableSlots = slots.filter(
+      (slot) => slot.dataset.receiptExpired !== 'true',
+    );
     const ids = [
-      ...new Set(slots.map((slot) => slot.dataset.receiptSlot ?? '').filter(Boolean)),
+      ...new Set(loadableSlots.map((slot) => slot.dataset.receiptSlot ?? '').filter(Boolean)),
     ];
     let records = new Map<string, ReceiptRecord>();
-    try {
-      records = await getReceipts(ids);
-    } catch (error) {
-      console.warn('Could not load receipt photos', error);
+    if (ids.length > 0) {
+      try {
+        records = await getReceipts(ids);
+      } catch (error) {
+        console.warn('Could not load receipt photos', error);
+      }
     }
+    const bindOpen = (slot: HTMLElement, open: () => void, ariaLabel: string): void => {
+      slot.classList.add('is-clickable');
+      slot.tabIndex = 0;
+      slot.setAttribute('role', 'button');
+      slot.setAttribute('aria-label', ariaLabel);
+      slot.addEventListener('click', open);
+      slot.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          open();
+        }
+      });
+    };
     for (const slot of slots) {
       if (!slot.isConnected) continue;
+      if (slot.dataset.receiptExpired === 'true') {
+        bindOpen(slot, openExpiredAttachmentOverlay, EXPIRED_ATTACHMENT_MESSAGE);
+        continue;
+      }
       const record = records.get(slot.dataset.receiptSlot ?? '');
       if (record) {
         const img = document.createElement('img');
@@ -949,19 +1011,11 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
         img.alt = 'Refund receipt or attachment';
         img.loading = 'lazy';
         slot.replaceChildren(img);
-        slot.classList.add('is-clickable');
-        slot.tabIndex = 0;
-        slot.setAttribute('role', 'button');
-        slot.setAttribute('aria-label', `View ${record.name || 'attachment'} in larger view`);
-        const open = (): void =>
-          openImageOverlay(record.dataUrl, record.name || 'Refund receipt or attachment');
-        slot.addEventListener('click', open);
-        slot.addEventListener('keydown', (event) => {
-          if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            open();
-          }
-        });
+        bindOpen(
+          slot,
+          () => openImageOverlay(record.dataUrl, record.name || 'Refund receipt or attachment'),
+          `View ${record.name || 'attachment'} in larger view`,
+        );
       } else {
         const span = document.createElement('span');
         span.className = 'receipt-missing';
