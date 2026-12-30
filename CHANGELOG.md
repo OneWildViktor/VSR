@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.12.2-beta] - 2026-12-30
+
+### Changed
+
+- Locked entries older than 10 days are now paler in Daily and Weekly, with add, edit and delete controls removed so read-only status is clear.
+
 ## [4.12.1-beta] - 2026-12-30
 
 ### Changed

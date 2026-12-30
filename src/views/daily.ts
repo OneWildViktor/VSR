@@ -377,10 +377,11 @@ function entryRowHtml(
   currency: string,
 ): string {
   const selected = d === date;
+  const locked = !isDateEditable(d);
   const dayLabel = formatDayMedium(d);
   let mainContent = `<span class="entry-info">
-      <span class="entry-title">No entry yet</span>
-      <span class="entry-sub">Tap to add</span>
+      <span class="entry-title">${locked ? 'No entry' : 'No entry yet'}</span>
+      <span class="entry-sub">${locked ? 'Locked · older than 10 days' : 'Tap to add'}</span>
     </span>`;
 
   if (existing) {
@@ -388,7 +389,7 @@ function entryRowHtml(
     const subParts = [`${formatInteger(existing.transactions)} order${existing.transactions === 1 ? '' : 's'}`];
     if (refundCount > 0) subParts.push(`${refundCount} event${refundCount === 1 ? '' : 's'}`);
     if (existing.notes.trim()) subParts.push('has notes');
-    subParts.push('Tap to edit');
+    subParts.push(locked ? 'Locked · older than 10 days' : 'Tap to edit');
     const missingBadge = existing.needsInfo
       ? `<span class="badge badge-missing daily-entry-missing">${icons.alert}<span>Missing info</span></span>`
       : '';
@@ -398,21 +399,27 @@ function entryRowHtml(
       </span>`;
   }
 
-  return `<li class="entry-row${selected ? ' is-selected' : ''}${existing ? '' : ' is-empty'}">
-    <button type="button" class="entry-main" data-pick="${d}" aria-label="${existing ? 'Edit' : 'Add'} daily summary for ${esc(dayLabel)}${existing?.needsInfo ? ' (missing info)' : ''}${selected ? ' (selected)' : ''}">
+  const trailing = locked
+    ? `<span class="entry-locked-icon" aria-hidden="true">${icons.lock}</span>`
+    : existing
+      ? `<span class="entry-actions">
+           <button type="button" class="icon-btn danger small" data-delete="${d}" aria-label="Delete summary for ${esc(dayLabel)}" title="Delete summary">${icons.trash}</button>
+         </span>`
+      : `<span class="entry-chev" aria-hidden="true">${icons.chevronRight}</span>`;
+
+  const actionLabel = locked
+    ? `Locked daily summary for ${esc(dayLabel)}`
+    : `${existing ? 'Edit' : 'Add'} daily summary for ${esc(dayLabel)}`;
+
+  return `<li class="entry-row${selected ? ' is-selected' : ''}${existing ? '' : ' is-empty'}${locked ? ' is-locked' : ''}">
+    <button type="button" class="entry-main" data-pick="${d}" aria-label="${actionLabel}${existing?.needsInfo ? ' (missing info)' : ''}${selected ? ' (selected)' : ''}">
       <span class="day-badge" aria-hidden="true">
         <span class="dow">${esc(formatWeekdayShort(d))}</span>
         <span class="dnum">${esc(formatDayOfMonth(d))}</span>
       </span>
       ${mainContent}
     </button>
-    ${
-      existing
-        ? `<span class="entry-actions">
-             <button type="button" class="icon-btn danger small" data-delete="${d}" aria-label="Delete summary for ${esc(dayLabel)}" title="Delete summary">${icons.trash}</button>
-           </span>`
-        : `<span class="entry-chev" aria-hidden="true">${icons.chevronRight}</span>`
-    }
+    ${trailing}
   </li>`;
 }
 

@@ -1366,6 +1366,23 @@ input[type='date']::-webkit-calendar-picker-indicator {
   color: var(--faint);
 }
 
+.entry-row.is-locked {
+  opacity: 0.52;
+}
+
+.entry-row.is-locked:hover {
+  background: transparent;
+}
+
+.entry-row.is-locked.is-selected {
+  background: var(--surface-2);
+  box-shadow: none;
+}
+
+.entry-row.is-locked .entry-main {
+  cursor: default;
+}
+
 .entry-info {
   flex: 1;
   min-width: 0;
@@ -1419,6 +1436,19 @@ input[type='date']::-webkit-calendar-picker-indicator {
 .entry-chev svg {
   width: 15px;
   height: 15px;
+}
+
+.entry-locked-icon {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  padding: 0 10px 0 4px;
+  color: var(--faint);
+}
+
+.entry-locked-icon svg {
+  width: 14px;
+  height: 14px;
 }
 
 .week-tip {
@@ -4668,6 +4698,35 @@ body.modal-open {
     border-color 0.15s ease,
     background 0.15s ease,
     box-shadow 0.15s ease;
+}
+
+.g4s-trigger.is-locked {
+  cursor: default;
+}
+
+.g4s-trigger.is-locked:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+  box-shadow: none;
+}
+
+.is-locked-week .takings-grid,
+.is-locked-week .notes-workspace,
+.is-locked-modal .section-modal-body {
+  opacity: 0.55;
+}
+
+.is-locked-week .takings-grid input {
+  cursor: default;
+}
+
+.entry-summary-static {
+  cursor: default;
+}
+
+.entry-summary-row.is-locked:hover {
+  border-color: var(--line);
+  background: var(--surface-2);
 }
 
 .g4s-trigger:hover {

@@ -145,22 +145,29 @@ function entrySummaryHtml(
   detail: string,
   editLabel: string,
   removeLabel: string,
+  editable = true,
 ): string {
+  const copy = `<span class="entry-summary-copy">
+      <span class="entry-summary-title">${esc(title)}</span>
+      <span class="entry-summary-detail">${esc(detail)}</span>
+    </span>`;
+  if (!editable) {
+    return `<div class="entry-summary-row is-locked">
+      <div class="entry-summary-main entry-summary-static">${copy}</div>
+    </div>`;
+  }
   return `<div class="entry-summary-row">
     <button type="button" class="entry-summary-main" data-edit-entry="${kind}" data-entry-id="${esc(id)}" aria-label="${esc(editLabel)}">
-      <span class="entry-summary-copy">
-        <span class="entry-summary-title">${esc(title)}</span>
-        <span class="entry-summary-detail">${esc(detail)}</span>
-      </span>
+      ${copy}
       <span class="entry-summary-chev" aria-hidden="true">${icons.chevronRight}</span>
     </button>
     <button type="button" class="icon-btn danger entry-summary-delete" data-remove-entry="${kind}" data-entry-id="${esc(id)}" aria-label="${esc(removeLabel)}" title="${esc(removeLabel)}">${icons.trash}</button>
   </div>`;
 }
 
-function maintenanceHtml(items: MaintenanceItem[]): string {
+function maintenanceHtml(items: MaintenanceItem[], editable = true): string {
   if (items.length === 0) {
-    return `<p class="maintenance-empty">No outstanding maintenance recorded. Use “Add maintenance” to log a ticket.</p>`;
+    return `<p class="maintenance-empty">${editable ? 'No outstanding maintenance recorded. Use “Add maintenance” to log a ticket.' : 'No outstanding maintenance recorded.'}</p>`;
   }
   return items
     .map((item) => {
@@ -173,14 +180,15 @@ function maintenanceHtml(items: MaintenanceItem[]): string {
         details,
         `Edit maintenance ticket ${ticket}`,
         `Remove maintenance ticket ${ticket}`,
+        editable,
       );
     })
     .join('');
 }
 
-function incidenceHtml(items: IncidenceItem[]): string {
+function incidenceHtml(items: IncidenceItem[], editable = true): string {
   if (items.length === 0) {
-    return `<p class="maintenance-empty">No incidences recorded. Use “Add incidence” to log one against a day.</p>`;
+    return `<p class="maintenance-empty">${editable ? 'No incidences recorded. Use “Add incidence” to log one against a day.' : 'No incidences recorded.'}</p>`;
   }
   return items
     .map((item) => {
@@ -193,14 +201,15 @@ function incidenceHtml(items: IncidenceItem[]): string {
         details,
         `Edit incidence for ${dateLabel}`,
         `Remove incidence for ${dateLabel}`,
+        editable,
       );
     })
     .join('');
 }
 
-function sicknessHtml(items: SicknessItem[]): string {
+function sicknessHtml(items: SicknessItem[], editable = true): string {
   if (items.length === 0) {
-    return `<p class="maintenance-empty">No sickness recorded. Use “Add sickness” to log absences and how the shift was covered.</p>`;
+    return `<p class="maintenance-empty">${editable ? 'No sickness recorded. Use “Add sickness” to log absences and how the shift was covered.' : 'No sickness recorded.'}</p>`;
   }
   return items
     .map((item) => {
@@ -214,6 +223,7 @@ function sicknessHtml(items: SicknessItem[]): string {
         cover ? `${dateLabel} · ${cover}` : dateLabel,
         `Edit sickness entry for ${name}`,
         `Remove sickness entry for ${name}`,
+        editable,
       );
     })
     .join('');
@@ -224,10 +234,13 @@ function g4sTriggerHtml(
   currency: string,
   weekStart: string,
   today: string,
+  editable: boolean,
 ): string {
   const symbolless = (value: number): string => formatMoney(value, currency);
   let status = 'Not recorded';
-  let meta = 'Add the collection date, amount and courier receipt.';
+  let meta = editable
+    ? 'Add the collection date, amount and courier receipt.'
+    : 'No courier collection logged for this week.';
   let state = 'is-empty';
   let thumb = '';
   if (collection) {
@@ -242,7 +255,7 @@ function g4sTriggerHtml(
     if (!collection.receiptId) missing.push('receipt missing');
     if (missing.length > 0) {
       state = 'is-partial';
-      meta = `Date: ${collection.date ? formatDayMedium(collection.date) : 'missing'} · Receipt: ${collection.receiptId ? 'attached' : 'missing'}. Fix incomplete details.`;
+      meta = `Date: ${collection.date ? formatDayMedium(collection.date) : 'missing'} · Receipt: ${collection.receiptId ? 'attached' : 'missing'}.${editable ? ' Fix incomplete details.' : ''}`;
     } else if (receiptExpired) {
       state = 'is-recorded';
       meta = `${formatDayMedium(collection.date)} · Receipt deleted after 14 weeks.`;
@@ -254,19 +267,23 @@ function g4sTriggerHtml(
     }
   }
   const icon = collection ? icons.check : icons.receipt;
-  return `<button type="button" class="g4s-trigger ${state}" id="open-g4s-btn" aria-haspopup="dialog" aria-controls="g4s-dialog">
-    <span class="g4s-trigger-body">
+  const body = `<span class="g4s-trigger-body">
       <span class="g4s-trigger-label">G4S weekly collection</span>
       <span class="g4s-trigger-status"><span class="g4s-trigger-icon" aria-hidden="true">${icon}</span>${esc(status)}</span>
       <span class="g4s-trigger-meta">${esc(meta)}</span>
     </span>
-    ${thumb}
+    ${thumb}`;
+  if (!editable) {
+    return `<div class="g4s-trigger ${state} is-locked">${body}</div>`;
+  }
+  return `<button type="button" class="g4s-trigger ${state}" id="open-g4s-btn" aria-haspopup="dialog" aria-controls="g4s-dialog">
+    ${body}
   </button>`;
 }
 
-function staffHtml(items: StaffItem[]): string {
+function staffHtml(items: StaffItem[], editable = true): string {
   if (items.length === 0) {
-    return `<p class="maintenance-empty">No staff updates recorded. Use “Add staff update” to add one.</p>`;
+    return `<p class="maintenance-empty">${editable ? 'No staff updates recorded. Use “Add staff update” to add one.' : 'No staff updates recorded.'}</p>`;
   }
   return items
     .map((item) => {
@@ -279,14 +296,15 @@ function staffHtml(items: StaffItem[]): string {
         details,
         `Edit staff update ${name}`,
         `Remove staff update ${name}`,
+        editable,
       );
     })
     .join('');
 }
 
-function requestHtml(items: RequestItem[]): string {
+function requestHtml(items: RequestItem[], editable = true): string {
   if (items.length === 0) {
-    return `<p class="maintenance-empty">No requests recorded. Use “Add request” to add one.</p>`;
+    return `<p class="maintenance-empty">${editable ? 'No requests recorded. Use “Add request” to add one.' : 'No requests recorded.'}</p>`;
   }
   return items
     .map((item, index) => {
@@ -298,6 +316,7 @@ function requestHtml(items: RequestItem[]): string {
         details,
         `Edit request ${index + 1}`,
         `Remove request ${index + 1}`,
+        editable,
       );
     })
     .join('');
@@ -358,6 +377,7 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
   `;
 
   const content = root.querySelector<HTMLDivElement>('#weekly-content')!;
+  content.classList.toggle('is-locked-week', !weekEditable);
   const weekDateInput = root.querySelector<HTMLInputElement>('#week-date-input')!;
   const prevBtn = root.querySelector<HTMLButtonElement>('#prev-week')!;
   const nextBtn = root.querySelector<HTMLButtonElement>('#next-week')!;
@@ -419,7 +439,7 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
           showG4sField
             ? `<div class="field g4s-field">
                  <span class="field-label">G4S weekly collection</span>
-                 <div id="g4s-trigger-wrap">${g4sTriggerHtml(savedReport.g4sCollection, currency, weekStart, today)}</div>
+                 <div id="g4s-trigger-wrap">${g4sTriggerHtml(savedReport.g4sCollection, currency, weekStart, today, weekEditable)}</div>
                </div>`
             : ''
         }
@@ -483,9 +503,9 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
       case 'sickness':
         return `<div class="note-section-toolbar">
             <p class="hint">Log each sickness absence against the day it happened, with how the shift was covered.</p>
-            <button type="button" class="btn ghost small" id="add-sickness-btn">${icons.plus}<span>Add sickness</span></button>
+            ${weekEditable ? `<button type="button" class="btn ghost small" id="add-sickness-btn">${icons.plus}<span>Add sickness</span></button>` : ''}
           </div>
-          <div id="sickness-list" class="sickness-list">${sicknessHtml(savedReport.sickness)}</div>
+          <div id="sickness-list" class="sickness-list">${sicknessHtml(savedReport.sickness, weekEditable)}</div>
           ${
             savedReport.sicknessLegacy.trim() !== ''
               ? `<div class="legacy-note">
@@ -497,27 +517,27 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
       case 'incidences':
         return `<div class="note-section-toolbar">
             <p class="hint">Log each incidence against the day it happened — details are required.</p>
-            <button type="button" class="btn ghost small" id="add-incidence-btn">${icons.plus}<span>Add incidence</span></button>
+            ${weekEditable ? `<button type="button" class="btn ghost small" id="add-incidence-btn">${icons.plus}<span>Add incidence</span></button>` : ''}
           </div>
-          <div id="incidence-list" class="incidence-list">${incidenceHtml(savedReport.incidences)}</div>`;
+          <div id="incidence-list" class="incidence-list">${incidenceHtml(savedReport.incidences, weekEditable)}</div>`;
       case 'staff':
         return `<div class="note-section-toolbar">
             <p class="hint">Add a separate entry for each staff member or scheduling update.</p>
-            <button type="button" class="btn ghost small" id="add-staff-btn">${icons.plus}<span>Add staff update</span></button>
+            ${weekEditable ? `<button type="button" class="btn ghost small" id="add-staff-btn">${icons.plus}<span>Add staff update</span></button>` : ''}
           </div>
-          <div id="staff-list" class="staff-list">${staffHtml(savedReport.staff)}</div>`;
+          <div id="staff-list" class="staff-list">${staffHtml(savedReport.staff, weekEditable)}</div>`;
       case 'requests':
         return `<div class="note-section-toolbar">
             <p class="hint">Requests to your line manager — add one entry per request.</p>
-            <button type="button" class="btn ghost small" id="add-request-btn">${icons.plus}<span>Add request</span></button>
+            ${weekEditable ? `<button type="button" class="btn ghost small" id="add-request-btn">${icons.plus}<span>Add request</span></button>` : ''}
           </div>
-          <div id="request-list" class="request-list">${requestHtml(savedReport.requests)}</div>`;
+          <div id="request-list" class="request-list">${requestHtml(savedReport.requests, weekEditable)}</div>`;
       case 'maintenance':
         return `<div class="note-section-toolbar">
             <p class="hint">Each maintenance entry needs both a ticket number and details.</p>
-            <button type="button" class="btn ghost small" id="add-maintenance-btn">${icons.plus}<span>Add maintenance</span></button>
+            ${weekEditable ? `<button type="button" class="btn ghost small" id="add-maintenance-btn">${icons.plus}<span>Add maintenance</span></button>` : ''}
           </div>
-          <div id="maintenance-list" class="maintenance-list">${maintenanceHtml(savedReport.maintenance)}</div>`;
+          <div id="maintenance-list" class="maintenance-list">${maintenanceHtml(savedReport.maintenance, weekEditable)}</div>`;
       case 'notes':
         return `<div class="field">
             <label class="sr-only" for="weekly-notes">Notes <span class="label-note">optional</span></label>
@@ -552,9 +572,9 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
       ? `<section class="card empty-card compact-empty">
            <div class="empty-icon" aria-hidden="true">${icons.calendar}</div>
            <h2>No summaries for this week yet</h2>
-           <p>Log daily takings, orders, cash reconciliation and refunds for ${esc(weekLabel)} to build the weekly dashboard. You can still write the report sections below, or enter a total-only week above.</p>
+           <p>Log daily takings, orders, cash reconciliation and refunds for ${esc(weekLabel)} to build the weekly dashboard.${weekEditable ? ' You can still write the report sections below, or enter a total-only week above.' : ''}</p>
            <div class="empty-actions">
-             <button type="button" class="btn primary" id="add-day-btn">${icons.plus}<span>Add a daily summary</span></button>
+             ${weekEditable ? `<button type="button" class="btn primary" id="add-day-btn">${icons.plus}<span>Add a daily summary</span></button>` : ''}
              ${
                comparison.lastWeek.total !== null
                  ? `<button type="button" class="btn ghost" id="prev-data-btn">${icons.chevronLeft}<span>View previous week</span></button>`
@@ -753,17 +773,18 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
   });
 
   const maintenanceList = content.querySelector<HTMLDivElement>('#maintenance-list')!;
-  const addMaintenanceBtn = content.querySelector<HTMLButtonElement>('#add-maintenance-btn')!;
+  const addMaintenanceBtn = content.querySelector<HTMLButtonElement>('#add-maintenance-btn');
   const incidenceList = content.querySelector<HTMLDivElement>('#incidence-list')!;
-  const addIncidenceBtn = content.querySelector<HTMLButtonElement>('#add-incidence-btn')!;
+  const addIncidenceBtn = content.querySelector<HTMLButtonElement>('#add-incidence-btn');
   const staffList = content.querySelector<HTMLDivElement>('#staff-list')!;
-  const addStaffBtn = content.querySelector<HTMLButtonElement>('#add-staff-btn')!;
+  const addStaffBtn = content.querySelector<HTMLButtonElement>('#add-staff-btn');
   const requestList = content.querySelector<HTMLDivElement>('#request-list')!;
-  const addRequestBtn = content.querySelector<HTMLButtonElement>('#add-request-btn')!;
+  const addRequestBtn = content.querySelector<HTMLButtonElement>('#add-request-btn');
   const sicknessList = content.querySelector<HTMLDivElement>('#sickness-list')!;
-  const addSicknessBtn = content.querySelector<HTMLButtonElement>('#add-sickness-btn')!;
+  const addSicknessBtn = content.querySelector<HTMLButtonElement>('#add-sickness-btn');
 
   const sectionModal = content.querySelector<HTMLDialogElement>('#section-modal')!;
+  sectionModal.classList.toggle('is-locked-modal', !weekEditable);
   const sectionModalTitle = content.querySelector<HTMLElement>('#section-modal-title')!;
   const sectionModalStatus = content.querySelector<HTMLSpanElement>('#section-modal-status')!;
   const sectionModalBody = content.querySelector<HTMLDivElement>('#section-modal-body')!;
@@ -799,23 +820,23 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
   };
 
   const renderMaintenance = (items: MaintenanceItem[]): void => {
-    maintenanceList.innerHTML = maintenanceHtml(items);
+    maintenanceList.innerHTML = maintenanceHtml(items, weekEditable);
     refreshSectionStatus('maintenance');
   };
   const renderIncidences = (items: IncidenceItem[]): void => {
-    incidenceList.innerHTML = incidenceHtml(items);
+    incidenceList.innerHTML = incidenceHtml(items, weekEditable);
     refreshSectionStatus('incidences');
   };
   const renderStaff = (items: StaffItem[]): void => {
-    staffList.innerHTML = staffHtml(items);
+    staffList.innerHTML = staffHtml(items, weekEditable);
     refreshSectionStatus('staff');
   };
   const renderRequests = (items: RequestItem[]): void => {
-    requestList.innerHTML = requestHtml(items);
+    requestList.innerHTML = requestHtml(items, weekEditable);
     refreshSectionStatus('requests');
   };
   const renderSickness = (items: SicknessItem[]): void => {
-    sicknessList.innerHTML = sicknessHtml(items);
+    sicknessList.innerHTML = sicknessHtml(items, weekEditable);
     refreshSectionStatus('sickness');
   };
 
@@ -1225,20 +1246,20 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
     });
   };
 
-  addMaintenanceBtn.addEventListener('click', () => {
-    openEntryDialog('maintenance', null, addMaintenanceBtn);
+  addMaintenanceBtn?.addEventListener('click', () => {
+    openEntryDialog('maintenance', null, addMaintenanceBtn ?? null);
   });
-  addIncidenceBtn.addEventListener('click', () => {
-    openEntryDialog('incidence', null, addIncidenceBtn);
+  addIncidenceBtn?.addEventListener('click', () => {
+    openEntryDialog('incidence', null, addIncidenceBtn ?? null);
   });
-  addStaffBtn.addEventListener('click', () => {
-    openEntryDialog('staff', null, addStaffBtn);
+  addStaffBtn?.addEventListener('click', () => {
+    openEntryDialog('staff', null, addStaffBtn ?? null);
   });
-  addRequestBtn.addEventListener('click', () => {
-    openEntryDialog('request', null, addRequestBtn);
+  addRequestBtn?.addEventListener('click', () => {
+    openEntryDialog('request', null, addRequestBtn ?? null);
   });
-  addSicknessBtn.addEventListener('click', () => {
-    openEntryDialog('sickness', null, addSicknessBtn);
+  addSicknessBtn?.addEventListener('click', () => {
+    openEntryDialog('sickness', null, addSicknessBtn ?? null);
   });
 
   content.querySelector<HTMLFormElement>('#entry-form')?.addEventListener('submit', (event) => {
@@ -1453,7 +1474,7 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
 
   const updateG4sSummary = (): void => {
     if (!g4sTriggerWrap) return;
-    g4sTriggerWrap.innerHTML = g4sTriggerHtml(currentReport().g4sCollection, currency, weekStart, today);
+    g4sTriggerWrap.innerHTML = g4sTriggerHtml(currentReport().g4sCollection, currency, weekStart, today, weekEditable);
     void hydrateG4sThumb();
   };
 
