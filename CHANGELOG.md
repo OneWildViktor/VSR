@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.7.3-beta] - 2026-12-30
+
+### Changed
+
+- Removed the redundant Cancel button from the PDF encryption dialog.
+
 ## [4.7.2-beta] - 2026-12-30
 
 ### Fixed

@@ -651,7 +651,6 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
         }
         <p class="form-error" id="pdf-encryption-error" role="alert" hidden></p>
         <div class="backup-dialog-actions setup-dialog-actions">
-          <button type="button" class="btn ghost" id="pdf-encryption-cancel">Cancel</button>
           <button type="button" class="btn ghost" id="pdf-encryption-no">No encryption</button>
           <button type="submit" class="btn primary" id="pdf-encryption-yes">Encrypt PDF</button>
         </div>
@@ -1015,7 +1014,6 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
   const encryptionError = root.querySelector<HTMLParagraphElement>('#pdf-encryption-error')!;
   const encryptionSubmit = root.querySelector<HTMLButtonElement>('#pdf-encryption-yes')!;
   const encryptionNo = root.querySelector<HTMLButtonElement>('#pdf-encryption-no')!;
-  const encryptionCancel = root.querySelector<HTMLButtonElement>('#pdf-encryption-cancel')!;
   const encryptionClose = root.querySelector<HTMLButtonElement>('#pdf-encryption-close')!;
   let passwordSetDuringEncryption = false;
 
@@ -1242,7 +1240,6 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
     document.body.classList.remove('modal-open');
   });
 
-  encryptionCancel.addEventListener('click', closeEncryptionDialog);
   encryptionClose.addEventListener('click', closeEncryptionDialog);
   encryptionNo.addEventListener('click', () => {
     closeEncryptionDialog();
