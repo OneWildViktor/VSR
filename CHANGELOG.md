@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.8.0-beta] - 2026-12-30
+
+### Changed
+
+- Improved the guided tutorial: weekly Reasons is auto-scrolled into view, report sections are editable, G4S covers day, amount and receipt in three steps, and Preview replaces Generate with an exploration card until returning to the top.
+
 ## [4.7.3-beta] - 2026-12-30
 
 ### Changed

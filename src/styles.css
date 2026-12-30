@@ -1986,6 +1986,37 @@ input[type='date']::-webkit-calendar-picker-indicator {
   margin-top: 4px;
 }
 
+.preview-explore-card {
+  width: min(360px, 100%);
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--brand) 30%, var(--line));
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  text-align: left;
+}
+
+.preview-explore-card .eyebrow {
+  margin: 0 0 4px;
+  font-size: 10px;
+}
+
+.preview-explore-card h2 {
+  margin: 0 0 4px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 720;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.preview-explore-card p:last-child {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
 .preview-callout {
   margin-bottom: 16px;
 }

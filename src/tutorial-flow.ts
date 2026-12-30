@@ -19,11 +19,11 @@ type TutorialPhase =
   | 'reasons'
   | 'reasons-opening'
   | 'section-explain'
-  | 'section-switching'
-  | 'section-done'
   | 'section-closing'
   | 'g4s'
   | 'g4s-opening'
+  | 'g4s-date'
+  | 'g4s-amount'
   | 'g4s-receipt'
   | 'g4s-save'
   | 'g4s-saving'
@@ -248,8 +248,8 @@ export function startTutorialFlow(): void {
     inlineCard?.remove();
     inlineCard = null;
     activeModal?.classList.remove('is-tutorial-choice');
-    activeModal?.querySelectorAll('.is-tutorial-target').forEach((element) => {
-      element.classList.remove('is-tutorial-target');
+    activeModal?.querySelectorAll('.is-tutorial-target, .tutorial-target-field').forEach((element) => {
+      element.classList.remove('is-tutorial-target', 'tutorial-target-field');
     });
     detachModalSpotlight();
     activeModal = null;
@@ -313,6 +313,7 @@ export function startTutorialFlow(): void {
     onNext?: () => void,
   ): HTMLElement | null => {
     if (!activeModal) return null;
+    inlineCard?.remove();
     const foot = activeModal.querySelector<HTMLElement>(
       '.daily-modal-foot, .section-modal-foot, .backup-dialog-actions',
     );
@@ -480,18 +481,37 @@ export function startTutorialFlow(): void {
         return;
       }
     } else if (phase === 'section-explain') {
-      const nextButton = target.closest<HTMLButtonElement>('#section-modal-next');
-      if (nextButton && !nextButton.disabled) {
-        phase = 'section-switching';
-        window.setTimeout(() => showSectionDoneStep(), 0);
-        return;
-      }
-    } else if (phase === 'section-done') {
-      const doneButton = target.closest<HTMLButtonElement>('#section-modal-done');
-      if (doneButton && !doneButton.disabled) {
+      if (document.querySelector('#entry-dialog[open]')) return;
+      const closing =
+        target === activeModal ||
+        target.closest('#section-modal-done') ||
+        target.closest('#section-modal-close');
+      if (closing) {
         phase = 'section-closing';
         clearModalCard();
         window.setTimeout(() => waitForSectionClosed(), 0);
+        return;
+      }
+      if (activeModal?.contains(target)) return;
+    } else if (
+      phase === 'g4s-date' ||
+      phase === 'g4s-amount' ||
+      phase === 'g4s-receipt'
+    ) {
+      if (phase === 'g4s-receipt') {
+        const receiptPick = target.closest<HTMLElement>('.receipt-pick');
+        if (receiptPick) {
+          event.preventDefault();
+          event.stopPropagation();
+          event.stopImmediatePropagation();
+          attachTutorialG4sReceipt();
+          return;
+        }
+      }
+      if (
+        activeModal?.contains(target) &&
+        !target.closest('#g4s-close, #g4s-cancel, #g4s-save, #g4s-remove')
+      ) {
         return;
       }
     } else if (phase === 'g4s') {
@@ -500,15 +520,6 @@ export function startTutorialFlow(): void {
         phase = 'g4s-opening';
         clearOverlay();
         window.setTimeout(() => waitForG4sDialog(), 0);
-        return;
-      }
-    } else if (phase === 'g4s-receipt') {
-      const receiptPick = target.closest<HTMLElement>('.receipt-pick');
-      if (receiptPick) {
-        event.preventDefault();
-        event.stopPropagation();
-        event.stopImmediatePropagation();
-        attachTutorialG4sReceipt();
         return;
       }
     } else if (phase === 'g4s-save') {
@@ -717,16 +728,20 @@ export function startTutorialFlow(): void {
       return;
     }
     phase = 'reasons';
+    reasonsSection.scrollIntoView({
+      block: 'center',
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+    });
     attachOverlay(
       reasonsSection,
       `
       <div class="tutorial-flow-spotlight" aria-hidden="true" hidden></div>
       <section class="tutorial-flow-card" role="dialog" aria-labelledby="tutorial-flow-title" tabindex="-1">
         <p class="tutorial-flow-eyebrow">Tutorial · Weekly</p>
-        <h2 class="tutorial-flow-title" id="tutorial-flow-title">Scroll down to Reasons</h2>
-        <p class="tutorial-flow-body">Scroll down to the <strong>Reasons for being up or down vs previous week</strong> section, then tap it to open the report section.</p>
+        <h2 class="tutorial-flow-title" id="tutorial-flow-title">Reasons is at the bottom of Weekly</h2>
+        <p class="tutorial-flow-body">We’ve jumped to the <strong>Reasons for being up or down vs previous week</strong> section at the bottom of Weekly. Tap it to open the report section.</p>
         <div class="tutorial-flow-actions">
-          <span class="tutorial-flow-hint">Scroll down and tap Reasons to continue</span>
+          <span class="tutorial-flow-hint">Tap Reasons to continue</span>
         </div>
       </section>
       `,
@@ -758,11 +773,12 @@ export function startTutorialFlow(): void {
     }
     activeModal = modal;
     phase = 'section-explain';
+    unlockTutorialEditing();
     const cardEl = showInlineCard(
       {
         eyebrow: 'Tutorial · Report sections',
-        title: 'How to fill these sections',
-        body: 'Write short, clear notes in each section — they go into your PDF report and save automatically. Press the highlighted <strong>Next</strong> button to see the next section.',
+        title: 'Edit your report sections',
+        body: 'These sections are visible and editable — change any notes you like. They save automatically and go into your PDF report. After you’re done editing, press <strong>Done</strong>.',
       },
       false,
     );
@@ -770,14 +786,12 @@ export function startTutorialFlow(): void {
       cleanup();
       return;
     }
-    const nextButton = modal.querySelector<HTMLButtonElement>('#section-modal-next');
-    if (!nextButton || nextButton.disabled) {
+    const doneButton = modal.querySelector<HTMLButtonElement>('#section-modal-done');
+    if (!doneButton) {
       cleanup();
       return;
     }
-    nextButton.classList.add('is-tutorial-target');
-    mountModalSpotlight(modal, nextButton);
-    nextButton.focus({ preventScroll: true });
+    doneButton.classList.add('is-tutorial-target');
   };
 
   const waitForReasonsModal = (attempt = 0): void => {
@@ -792,30 +806,6 @@ export function startTutorialFlow(): void {
     } else {
       cleanup();
     }
-  };
-
-  const showSectionDoneStep = (): void => {
-    if (phase !== 'section-switching' || !activeModal || !inlineCard) return;
-    phase = 'section-done';
-    activeModal
-      .querySelector('#section-modal-next')
-      ?.classList.remove('is-tutorial-target');
-
-    const title = inlineCard.querySelector<HTMLElement>('.tutorial-flow-title');
-    const body = inlineCard.querySelector<HTMLElement>('.tutorial-flow-body');
-    if (title) title.textContent = 'Now press Done';
-    if (body) {
-      body.innerHTML =
-        'You’ve moved to the next report section. Press the highlighted <strong>Done</strong> button to close it and return to Weekly.';
-    }
-    const doneButton = activeModal.querySelector<HTMLButtonElement>('#section-modal-done');
-    if (!doneButton) {
-      cleanup();
-      return;
-    }
-    doneButton.classList.add('is-tutorial-target');
-    mountModalSpotlight(activeModal, doneButton);
-    doneButton.focus({ preventScroll: true });
   };
 
   const showG4sStep = (): void => {
@@ -859,6 +849,69 @@ export function startTutorialFlow(): void {
     }
   };
 
+  const clearG4sFieldTarget = (dialog: HTMLDialogElement): void => {
+    dialog
+      .querySelectorAll('.tutorial-target-field')
+      .forEach((element) => element.classList.remove('tutorial-target-field'));
+  };
+
+  const enableInlineNext = (cardEl: HTMLElement): void => {
+    const nextButton = cardEl.querySelector<HTMLButtonElement>('[data-tutorial-action="next"]');
+    if (nextButton) nextButton.disabled = false;
+  };
+
+  const showG4sDateStep = (dialog: HTMLDialogElement): void => {
+    const dateField = dialog.querySelector<HTMLSelectElement>('#g4s-date')?.closest<HTMLElement>('.field');
+    if (!dateField) {
+      cleanup();
+      return;
+    }
+    activeModal = dialog;
+    phase = 'g4s-date';
+    clearG4sFieldTarget(dialog);
+    dateField.classList.add('tutorial-target-field');
+    const cardEl = showInlineCard(
+      {
+        eyebrow: 'Tutorial · G4S · Step 1 of 3',
+        title: 'Choose the collection day',
+        body: 'Choose the day of the week G4S collected the cash. For this example, <strong>Thursday 31 Dec</strong> is already selected.',
+      },
+      true,
+      () => showG4sAmountStep(dialog),
+    );
+    if (!cardEl) {
+      cleanup();
+      return;
+    }
+    enableInlineNext(cardEl);
+  };
+
+  const showG4sAmountStep = (dialog: HTMLDialogElement): void => {
+    const amountField = dialog.querySelector<HTMLInputElement>('#g4s-amount')?.closest<HTMLElement>('.field');
+    if (!amountField) {
+      cleanup();
+      return;
+    }
+    activeModal = dialog;
+    phase = 'g4s-amount';
+    clearG4sFieldTarget(dialog);
+    amountField.classList.add('tutorial-target-field');
+    const cardEl = showInlineCard(
+      {
+        eyebrow: 'Tutorial · G4S · Step 2 of 3',
+        title: 'Enter the amount collected',
+        body: 'Fill in the amount collected by the courier. For this example, <strong>£1,450</strong> is already entered.',
+      },
+      true,
+      () => showG4sReceiptStep(dialog),
+    );
+    if (!cardEl) {
+      cleanup();
+      return;
+    }
+    enableInlineNext(cardEl);
+  };
+
   const showG4sReceiptStep = (dialog: HTMLDialogElement): void => {
     const receiptPick = dialog.querySelector<HTMLElement>('.receipt-pick');
     if (!receiptPick) {
@@ -867,10 +920,11 @@ export function startTutorialFlow(): void {
     }
     activeModal = dialog;
     phase = 'g4s-receipt';
+    clearG4sFieldTarget(dialog);
     const cardEl = showInlineCard(
       {
-        eyebrow: 'Tutorial · G4S',
-        title: 'Add the courier receipt',
+        eyebrow: 'Tutorial · G4S · Step 3 of 3',
+        title: 'Attach the courier receipt',
         body: 'Press the highlighted <strong>Add receipt photo</strong> button to attach the courier collection receipt.',
       },
       false,
@@ -880,14 +934,13 @@ export function startTutorialFlow(): void {
       return;
     }
     receiptPick.classList.add('is-tutorial-target');
-    mountModalSpotlight(dialog, receiptPick);
   };
 
   const waitForG4sDialog = (attempt = 0): void => {
     if (phase !== 'g4s-opening') return;
     const dialog = document.querySelector<HTMLDialogElement>('#g4s-dialog[open]');
     if (dialog) {
-      showG4sReceiptStep(dialog);
+      showG4sDateStep(dialog);
       return;
     }
     if (attempt < 40) {
@@ -903,30 +956,46 @@ export function startTutorialFlow(): void {
       cleanup();
       return;
     }
-    activeModal.dispatchEvent(
+    const dialog = activeModal;
+    const form = dialog.querySelector<HTMLFormElement>('#g4s-form');
+    dialog.dispatchEvent(
       new CustomEvent('vsr-tutorial-g4s-receipt', { detail: { record } }),
     );
     if (phase !== 'g4s-receipt') return;
-    phase = 'g4s-save';
 
-    activeModal
-      .querySelector('.receipt-pick')
-      ?.classList.remove('is-tutorial-target');
-    const saveButton = activeModal.querySelector<HTMLButtonElement>('#g4s-save');
-    if (!saveButton) {
-      cleanup();
-      return;
-    }
+    dialog.querySelector('.receipt-pick')?.classList.remove('is-tutorial-target');
+    const amount = dialog.querySelector<HTMLInputElement>('#g4s-amount');
+    const amountValue = amount ? Number(amount.value) : NaN;
     const title = inlineCard.querySelector<HTMLElement>('.tutorial-flow-title');
     const body = inlineCard.querySelector<HTMLElement>('.tutorial-flow-body');
-    if (title) title.textContent = 'Save the collection';
-    if (body) {
-      body.innerHTML =
-        'The courier receipt is attached. Press the highlighted <strong>Save collection</strong> button to save the G4S collection.';
+
+    if (!form || !Number.isFinite(amountValue) || amountValue <= 0) {
+      phase = 'g4s-save';
+      const saveButton = dialog.querySelector<HTMLButtonElement>('#g4s-save');
+      if (!saveButton) {
+        cleanup();
+        return;
+      }
+      if (title) title.textContent = 'Save the collection';
+      if (body) {
+        body.innerHTML =
+          'The courier receipt is attached. Check the amount is greater than zero, then press the highlighted <strong>Save collection</strong> button.';
+      }
+      saveButton.classList.add('is-tutorial-target');
+      return;
     }
-    saveButton.classList.add('is-tutorial-target');
-    mountModalSpotlight(activeModal, saveButton);
-    saveButton.focus({ preventScroll: true });
+
+    phase = 'g4s-saving';
+    if (title) title.textContent = 'Receipt attached';
+    if (body) {
+      body.innerHTML = 'The courier receipt is attached. Saving the G4S collection…';
+    }
+    window.setTimeout(() => {
+      if (phase !== 'g4s-saving') return;
+      clearModalCard();
+      form.requestSubmit();
+      window.setTimeout(() => waitForG4sSaved(), 0);
+    }, 700);
   };
 
   const showPreviewStep = (): void => {
@@ -985,9 +1054,9 @@ export function startTutorialFlow(): void {
       <section class="tutorial-flow-card" role="dialog" aria-labelledby="tutorial-flow-title" tabindex="-1">
         <p class="tutorial-flow-eyebrow">Tutorial · Preview</p>
         <h2 class="tutorial-flow-title" id="tutorial-flow-title">Back to the top</h2>
-        <p class="tutorial-flow-body">Press the highlighted <strong>Back to the top</strong> button, or scroll back up, to reach <strong>Generate report</strong>.</p>
+        <p class="tutorial-flow-body">You’ve reached the bottom. Press the highlighted <strong>Back to the top</strong> button to return to the top and generate the report.</p>
         <div class="tutorial-flow-actions">
-          <span class="tutorial-flow-hint">Press Back to the top or scroll up to continue</span>
+          <span class="tutorial-flow-hint">Press Back to the top to continue</span>
         </div>
       </section>
       `,
@@ -1014,6 +1083,12 @@ export function startTutorialFlow(): void {
       cleanup();
       return;
     }
+    document.querySelector('#preview-explore-card')?.remove();
+    generateButton.hidden = false;
+    const hint = generateButton
+      .closest('.preview-generate')
+      ?.querySelector<HTMLElement>('.preview-generate-hint');
+    if (hint) hint.hidden = false;
     phase = 'preview-generate';
     attachOverlay(
       generateButton,
@@ -1022,7 +1097,7 @@ export function startTutorialFlow(): void {
       <section class="tutorial-flow-card" role="dialog" aria-labelledby="tutorial-flow-title" tabindex="-1">
         <p class="tutorial-flow-eyebrow">Tutorial · Preview</p>
         <h2 class="tutorial-flow-title" id="tutorial-flow-title">Generate the report</h2>
-        <p class="tutorial-flow-body">Go to the top of Preview and press the highlighted <strong>Generate report</strong> button to create your PDF report. You’ll choose whether to encrypt it next.</p>
+        <p class="tutorial-flow-body">Now press the highlighted <strong>Generate report</strong> button to create your PDF report. You’ll choose whether to encrypt it next.</p>
         <div class="tutorial-flow-actions">
           <span class="tutorial-flow-hint">Press Generate report to continue</span>
         </div>
@@ -1036,21 +1111,26 @@ export function startTutorialFlow(): void {
     clearOverlay();
     phase = 'preview-explore';
     window.scrollTo(0, 0);
-    root = document.createElement('div');
-    root.className = 'tutorial-flow-root';
-    root.innerHTML = `
-      <section class="tutorial-flow-card tutorial-flow-card-docked" role="dialog" aria-labelledby="tutorial-flow-title" tabindex="-1">
-        <p class="tutorial-flow-eyebrow">Tutorial · Preview</p>
-        <h2 class="tutorial-flow-title" id="tutorial-flow-title">Scroll down to explore</h2>
-        <p class="tutorial-flow-body">Scroll through the report preview to see the figures, refunds and attachments. We’ll continue once you reach the bottom.</p>
-        <div class="tutorial-flow-actions">
-          <span class="tutorial-flow-hint">Scroll to the bottom to continue</span>
-        </div>
-      </section>
+    const generateButton = document.querySelector<HTMLButtonElement>('#generate-pdf');
+    const generateContainer = generateButton?.closest<HTMLElement>('.preview-generate');
+    if (!generateButton || !generateContainer) {
+      cleanup();
+      return;
+    }
+    generateButton.hidden = true;
+    const hint = generateContainer.querySelector<HTMLElement>('.preview-generate-hint');
+    if (hint) hint.hidden = true;
+    generateContainer.querySelector('#preview-explore-card')?.remove();
+    const exploreCard = document.createElement('section');
+    exploreCard.id = 'preview-explore-card';
+    exploreCard.className = 'preview-explore-card';
+    exploreCard.setAttribute('role', 'note');
+    exploreCard.innerHTML = `
+      <p class="eyebrow">Tutorial · Preview</p>
+      <h2>Explore this page</h2>
+      <p>This is your report preview. It brings together your week’s figures, charts, refunds, attachments and report notes so you can check everything before creating the PDF. Scroll through to review it all.</p>
     `;
-    document.body.appendChild(root);
-    card = root.querySelector<HTMLElement>('.tutorial-flow-card');
-    bindOverlayActions(card);
+    generateContainer.appendChild(exploreCard);
 
     const onScroll = (): void => {
       if (phase !== 'preview-explore') return;
