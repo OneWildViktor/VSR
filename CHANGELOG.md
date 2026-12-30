@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.7.1-beta] - 2026-12-30
+
+### Changed
+
+- Removed the redundant Close button from the report-ready dialog.
+
 ## [4.7.0-beta] - 2026-12-30
 
 ### Changed

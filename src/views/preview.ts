@@ -598,7 +598,6 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
         </div>
         <p class="muted" id="report-ready-details"></p>
         <div class="backup-dialog-actions setup-dialog-actions">
-          <button type="button" class="btn ghost" id="report-ready-dismiss">Close</button>
           <a class="btn ghost" id="report-ready-open" target="_blank" rel="noopener">${icons.eye}<span>Open PDF</span></a>
           <a class="btn primary" id="report-ready-download">${icons.download}<span>Download PDF</span></a>
         </div>
@@ -1203,7 +1202,6 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
   });
 
   root.querySelector<HTMLButtonElement>('#report-ready-close')?.addEventListener('click', closeReportDialog);
-  root.querySelector<HTMLButtonElement>('#report-ready-dismiss')?.addEventListener('click', closeReportDialog);
   reportDialog.addEventListener('click', (event) => {
     if (isDialogBackdropClick(reportDialog, event)) closeReportDialog();
   });
