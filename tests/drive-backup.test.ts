@@ -42,6 +42,7 @@ vi.mock('../src/google-drive', () => ({
 }));
 
 import * as driveBackup from '../src/drive-backup';
+import { enableOfflineMode } from '../src/offline-mode';
 
 const sampleData = {
   version: 2,
@@ -204,6 +205,17 @@ describe('Google Drive backup conflicts', () => {
     mocks.ensureActiveCrossDeviceLease.mockResolvedValue(false);
 
     expect(await driveBackup.backupToDriveNow()).toBe('paused');
+    expect(mocks.uploadAutomaticBackup).not.toHaveBeenCalled();
+  });
+
+  it('keeps Google Drive backups off in offline mode', async () => {
+    enableOfflineMode();
+    driveBackup.scheduleAutoBackup();
+    await driveBackup.initDriveBackup();
+
+    expect(storage.get('vsr:drive:pending')).toBeUndefined();
+    expect(mocks.checkDriveConnection).not.toHaveBeenCalled();
+    await expect(driveBackup.backupToDriveNow()).rejects.toThrow('offline mode');
     expect(mocks.uploadAutomaticBackup).not.toHaveBeenCalled();
   });
 });

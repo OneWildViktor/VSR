@@ -62,7 +62,7 @@ const STEPS: WizardStep[] = [
   {
     eyebrow: 'Step 3 of 4 · PDF & backups',
     title: 'Set an encryption password',
-    body: 'PDF reports, backups and Google Drive backups are encrypted with this encryption password. Store it somewhere safe.',
+    body: 'PDF reports, backup files and Google Drive backups all use this encryption password. Store it somewhere safe.',
     fieldsHtml: (values) => `<div class="field">
       <label for="setup-password">Encryption password</label>
       <input class="input" id="setup-password" type="password" maxlength="256" placeholder="Enter an encryption password" autocomplete="new-password" spellcheck="false" autocapitalize="off" value="${escapeAttr(values.pdfPassword)}">

@@ -32,8 +32,10 @@ import { DRIVE_BACKUP_FOLDER } from '../drive-config';
 import {
   deleteGoogleDriveBackups,
   hasKnownDriveConnection,
+  startGoogleDriveAuthRedirect,
   type DrivePresence,
 } from '../google-drive';
+import { clearOfflineMode, isOfflineMode } from '../offline-mode';
 import { saveBinaryFile } from '../platform';
 import { countWeeklyReports, emptyData, normalizeData } from '../store';
 import { isTutorialMode } from '../tutorial-mode';
@@ -93,6 +95,7 @@ export function drivePresenceMessage(presence: DrivePresence | null | undefined)
 export function renderSettings(root: HTMLElement, ctx: AppContext): void {
   const { data } = ctx;
   const tutorialMode = isTutorialMode();
+  const offlineMode = isOfflineMode();
   const settings = data.settings;
   const today = todayISO();
   const entries = Object.values(data.entries);
@@ -110,8 +113,7 @@ export function renderSettings(root: HTMLElement, ctx: AppContext): void {
   };
   const computeCanClearData = (): boolean =>
     hasLocalContent() ||
-    getDriveState().connected === true ||
-    hasKnownDriveConnection();
+    (!offlineMode && (getDriveState().connected === true || hasKnownDriveConnection()));
   const canClearData = computeCanClearData();
   const refundCount = entries.reduce((sum, entry) => sum + entry.refunds.length, 0);
   const hasSavedPassword = settings.pdfPassword.trim().length > 0;
@@ -208,7 +210,7 @@ export function renderSettings(root: HTMLElement, ctx: AppContext): void {
         <span class="icon-tile" aria-hidden="true">${icons.cloud}</span>
         <div>
           <h2>Backups &amp; data</h2>
-          <p class="muted">Stored on this device and automatically backed up to your Google Drive.</p>
+          <p class="muted">${offlineMode ? 'Stored only on this device. Automatic Google Drive backups are off.' : 'Stored on this device and automatically backed up to your Google Drive.'}</p>
         </div>
       </div>
 
@@ -257,7 +259,7 @@ export function renderSettings(root: HTMLElement, ctx: AppContext): void {
           </div>
           <div class="backup-block backup-block-danger">
             <h3>Delete everything</h3>
-            <p class="backup-block-hint">Deletes all data on this device and every backup in your Google Drive. This cannot be undone.</p>
+            <p class="backup-block-hint">${offlineMode ? 'Deletes all data on this device. Automatic Google Drive backups are off. This cannot be undone.' : 'Deletes all data on this device and every backup in your Google Drive. This cannot be undone.'}</p>
             <button type="button" class="btn danger" id="clear-btn"${canClearData ? '' : ' disabled aria-describedby="clear-disabled-hint"'} title="${canClearData ? 'Delete all data' : 'Nothing to clear yet'}">${icons.trash}<span>Delete all data</span></button>
             <p class="hint" id="clear-disabled-hint"${canClearData ? ' hidden' : ''}>Delete all data becomes available once you have saved settings or logged a daily summary or weekly report.</p>
           </div>
@@ -341,7 +343,7 @@ export function renderSettings(root: HTMLElement, ctx: AppContext): void {
           </div>
           <button type="button" class="icon-btn" id="clear-close" aria-label="Cancel clearing data" title="Cancel">${icons.x}</button>
         </div>
-        <p class="muted">Delete every daily summary, receipt photo, attached image, weekly report note and all settings from the database, and remove the app’s backups from your Google Drive? This can’t be undone. Export a backup first if you might need it.</p>
+        <p class="muted">${offlineMode ? 'Delete every daily summary, receipt photo, attached image, weekly report note and all settings from this device? Automatic Google Drive backups are off. This can’t be undone. Export a backup first if you might need it.' : 'Delete every daily summary, receipt photo, attached image, weekly report note and all settings from the database, and remove the app’s backups from your Google Drive? This can’t be undone. Export a backup first if you might need it.'}</p>
         <div class="field" id="clear-password-field" hidden>
           <label for="clear-password">Enter your encryption password to confirm</label>
           <input class="input" id="clear-password" type="password" maxlength="256" autocomplete="current-password" spellcheck="false" autocapitalize="off">
@@ -737,6 +739,17 @@ export function renderSettings(root: HTMLElement, ctx: AppContext): void {
 
   const renderDriveCard = (): void => {
     if (!driveCard.isConnected) return;
+    if (offlineMode) {
+      driveCard.innerHTML = `<h3>Offline mode</h3>
+        <p class="backup-block-hint">Automatic backups are off — data stays on this device. Export a backup file below to keep a copy, or connect Google Drive for automatic encrypted backups.</p>
+        <div class="backup-actions">
+          <div class="backup-action">
+            <button type="button" class="btn ghost" id="drive-connect-btn">${icons.cloud}<span>Connect Google Drive</span></button>
+            <p class="backup-action-hint">Turn off offline mode and sign in with Google.</p>
+          </div>
+        </div>`;
+      return;
+    }
     const state = getDriveState();
     if (state.connected === null) {
       driveCard.innerHTML = `<h3>Google Drive</h3><p class="backup-block-hint">Checking Google Drive connection…</p>`;
@@ -797,9 +810,11 @@ export function renderSettings(root: HTMLElement, ctx: AppContext): void {
     renderDriveCard();
     syncClearAvailability();
   };
-  window.addEventListener('vsr-drive-state', onDriveState);
+  if (!offlineMode) {
+    window.addEventListener('vsr-drive-state', onDriveState);
+    void refreshDriveBackupInfo();
+  }
   renderDriveCard();
-  void refreshDriveBackupInfo();
 
   driveCard.addEventListener('click', (event) => {
     const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button');
@@ -807,6 +822,11 @@ export function renderSettings(root: HTMLElement, ctx: AppContext): void {
     const action = button.id;
     if (action === 'drive-connect-btn') {
       button.disabled = true;
+      if (offlineMode) {
+        clearOfflineMode();
+        startGoogleDriveAuthRedirect();
+        return;
+      }
       void (async () => {
         try {
           await connectDriveBackup();
@@ -1152,7 +1172,7 @@ export function renderSettings(root: HTMLElement, ctx: AppContext): void {
     clearConfirm.disabled = true;
     clearLocalOnly.disabled = true;
     let driveDeleted = false;
-    if (deleteDriveBackups) {
+    if (deleteDriveBackups && !offlineMode) {
       try {
         await deleteGoogleDriveBackups();
         driveDeleted = true;
@@ -1182,7 +1202,9 @@ export function renderSettings(root: HTMLElement, ctx: AppContext): void {
     ctx.toast(
       driveDeleted
         ? 'All data and Google Drive backups deleted.'
-        : 'Local data deleted. Your Google Drive backup remains.',
+        : offlineMode
+          ? 'Local data deleted. Automatic Google Drive backups are off.'
+          : 'Local data deleted. Your Google Drive backup remains.',
       'info',
     );
   };

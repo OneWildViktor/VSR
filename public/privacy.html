@@ -212,9 +212,10 @@
         <p class="updated">Effective date: 30 December 2026</p>
 
         <p class="intro">
-          Vik’s Store Report keeps your working data on your device and automatically backs it up to your
-          own Google Drive. Connecting Google Drive is required to use the App. I do not run a server that
-          stores your app data; your Google Drive is your own storage.
+          Vik’s Store Report keeps your working data on your device. You can optionally connect your own
+          Google Drive to back it up automatically, or run the App fully offline on this device with
+          automatic backups off. I do not run a server that stores your app data; your Google Drive is your
+          own storage when you choose to use it.
         </p>
 
         <h2>1. Who is responsible for the app</h2>
@@ -234,8 +235,9 @@
           <li>G4S collection details, receipt photos and other images you attach to refunds or reports.</li>
         </ul>
         <p>
-          This information is stored on your device and backed up in encrypted form to your own Google Drive.
-          I do not receive a copy of it, and the App does not send it to me.
+          This information is stored on your device. If you connect Google Drive, it is also backed up in
+          encrypted form to your own Google Drive. In offline mode it stays only on your device and is not
+          sent to Google Drive. I do not receive a copy of it, and the App does not send it to me.
         </p>
         <p>
           The local working copy on your device is not encrypted at rest by the App; it is protected by your
@@ -250,11 +252,12 @@
           not sell, rent or share your app data. There is no developer-operated account system or database.
         </p>
 
-        <h2>4. Google Drive backups</h2>
+        <h2>4. Google Drive backups (optional)</h2>
         <p>
-          The App requires you to connect your own Google Drive account. It automatically stores encrypted
-          backup files there and restores them when you use the App on a device. Backups are saved in a folder
-          in your own Google Drive.
+          Google Drive backup is optional. In offline mode the App does not connect to Google Drive and
+          automatic backups are off. If you connect your own Google Drive account, the App automatically
+          stores encrypted backup files there and restores them when you use the App on a device. Backups are
+          saved in a folder in your own Google Drive.
         </p>
         <ul>
           <li>
@@ -317,8 +320,9 @@
 
         <h2>5. Cookies and browser storage</h2>
         <p>
-          The App uses browser local storage and IndexedDB on your device to store your working copy, settings
-          and connection state. These are not cookies and are necessary for the App to work.
+          The App uses browser local storage and IndexedDB on your device to store your working copy, settings,
+          connection state and whether offline mode is enabled. These are not cookies and are necessary for
+          the App to work.
         </p>
         <p>
           When you connect Google Drive, the token-broker Worker at
@@ -353,9 +357,10 @@
             Backups you export or save to Google Drive remain in your chosen location until you delete them.
           </li>
           <li>
-            Using Delete all data in the App deletes the local database and removes the App’s backup files and
-            folders from your Google Drive. If Google Drive cannot be reached, the App offers Delete local data
-            only, which deletes the local copy while leaving the encrypted backup in your Google Drive.
+            Using Delete all data in the App deletes the local database. When Google Drive is connected, it
+            also removes the App’s backup files and folders from your Google Drive; in offline mode there are
+            no Google Drive backups to remove. If Google Drive cannot be reached, the App offers Delete local
+            data only, which deletes the local copy while leaving the encrypted backup in your Google Drive.
           </li>
           <li>
             Logging out of Google Drive removes the local copy of your data from this device while leaving the

@@ -4616,6 +4616,66 @@ body.modal-open {
   gap: 8px;
 }
 
+.offline-dialog {
+  width: min(440px, calc(100vw - 32px));
+}
+
+.offline-dialog-card {
+  position: relative;
+  align-items: center;
+  gap: 10px;
+  padding: 26px 24px 24px;
+  text-align: center;
+}
+
+.offline-dialog-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+
+.offline-dialog-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 2px;
+  border-radius: 16px;
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+}
+
+.offline-dialog-icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.offline-dialog-card .eyebrow {
+  margin: 0;
+}
+
+.offline-dialog-card h2 {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 740;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.offline-dialog-card .muted {
+  max-width: 36ch;
+}
+
+.offline-dialog-actions {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.offline-dialog-actions .btn {
+  width: 100%;
+  min-height: 46px;
+}
+
 /* Weekly workspace v2.2.0-beta */
 .weekly-actions {
   display: flex;
@@ -5584,7 +5644,8 @@ body.tutorial-complete .tutorial-banner {
   display: none;
 }
 
-.tutorial-exit-fab {
+.tutorial-exit-fab,
+.offline-mode-btn {
   display: inline-flex;
   align-items: center;
   flex: none;
@@ -5607,44 +5668,53 @@ body.tutorial-complete .tutorial-banner {
 }
 
 .tutorial-exit-fab:hover,
-.tutorial-exit-fab:focus-visible {
+.tutorial-exit-fab:focus-visible,
+.offline-mode-btn:hover,
+.offline-mode-btn:focus-visible {
   border-color: var(--brand);
   background: color-mix(in srgb, var(--brand-soft) 74%, var(--brand) 8%);
   color: var(--brand-strong);
 }
 
-.tutorial-exit-fab:focus-visible {
+.tutorial-exit-fab:focus-visible,
+.offline-mode-btn:focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
 
 @media (max-width: 760px) {
-  .tutorial-exit-fab {
+  .tutorial-exit-fab,
+  .offline-mode-btn {
     order: 1;
     margin-left: auto;
   }
 }
 
 @media (max-width: 480px) {
-  .tutorial-mode .topbar-inner {
+  .tutorial-mode .topbar-inner,
+  .offline-mode .topbar-inner {
     gap: 6px;
     padding-inline: 12px;
   }
 
-  .tutorial-mode .brand {
+  .tutorial-mode .brand,
+  .offline-mode .brand {
     gap: 8px;
   }
 
-  .tutorial-mode .brand-mark {
+  .tutorial-mode .brand-mark,
+  .offline-mode .brand-mark {
     width: 36px;
     height: 36px;
   }
 
-  .tutorial-mode .brand-name {
+  .tutorial-mode .brand-name,
+  .offline-mode .brand-name {
     font-size: 14px;
   }
 
-  .tutorial-mode .tutorial-exit-fab {
+  .tutorial-mode .tutorial-exit-fab,
+  .offline-mode-btn {
     padding: 4px 7px;
     font-size: 10px;
   }

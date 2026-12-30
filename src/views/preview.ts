@@ -8,6 +8,7 @@ import {
 } from '../dom';
 import { isCrossDeviceLocked } from '../cross-device-lock';
 import { backupToDriveNow } from '../drive-backup';
+import { isOfflineMode } from '../offline-mode';
 import {
   hideDriveProgress,
   showDriveProgress,
@@ -438,6 +439,7 @@ interface PreviewIssue {
 export function renderPreview(root: HTMLElement, ctx: AppContext): void {
   const { data, ui } = ctx;
   const tutorialMode = isTutorialMode();
+  const offlineMode = isOfflineMode();
   const settings = data.settings;
   const currency = settings.currency;
   const today = todayISO();
@@ -1046,7 +1048,7 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
     try {
       if (tutorialMode) {
         if (tutorialGenerating) tutorialGenerating.hidden = false;
-      } else if (ctx.data.settings.pdfPassword.trim() !== '') {
+      } else if (!offlineMode && ctx.data.settings.pdfPassword.trim() !== '') {
         showDriveProgress(
           'backup',
           'Backing up your data',

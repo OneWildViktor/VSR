@@ -18,9 +18,12 @@ describe('legal pages', () => {
     expect(privacy).toContain('drive.file');
     expect(privacy).toContain('Google API Services User Data Policy');
     expect(privacy).toContain('Limited Use requirements');
-    expect(privacy).toContain('Connecting Google Drive is required to use the App');
+    expect(flat(privacy)).toContain('You can optionally connect your own Google Drive');
+    expect(privacy).toContain('run the App fully offline');
+    expect(privacy).toContain('Google Drive backup is optional');
+    expect(privacy).toContain('automatic backups are off');
+    expect(privacy).not.toContain('Connecting Google Drive is required to use the App');
     expect(privacy).not.toContain('local-first reporting app');
-    expect(privacy).not.toContain('Optional Google Drive backups');
     expect(privacy).toContain('vsr-auth.onewildviktor.uk');
     expect(privacy).toContain('Cloudflare KV');
     expect(privacy).toContain('Delete all data in the App deletes the local database');
@@ -39,9 +42,12 @@ describe('legal pages', () => {
     expect(flat(privacy)).not.toContain('report-snapshots');
   });
 
-  it('ships the Google Drive connection gate with clear storage messaging', () => {
+  it('ships the Google Drive connection gate with offline option and clear storage messaging', () => {
     const connect = readFileSync(new URL('../connect.html', import.meta.url), 'utf8');
-    expect(connect).toContain('Google Drive Required');
+    expect(connect).toContain('Connect Google Drive');
+    expect(connect).toContain('Try the app first');
+    expect(connect).toContain('Run it fully offline');
+    expect(connect).toContain('automatic backups are off');
     expect(connect).toContain('has no servers of its own');
     expect(connect).toContain('connect-drive-btn');
     expect(connect).toContain('./privacy.html');
@@ -51,6 +57,7 @@ describe('legal pages', () => {
     expect(connect).toContain('Keep this device’s data');
     const connectScript = readFileSync(new URL('../src/connect.ts', import.meta.url), 'utf8');
     expect(connectScript).toContain('Connect Google Drive');
+    expect(connectScript).toContain('enableOfflineMode');
   });
 
   it('ships the terms of service with governing law and backup responsibilities', () => {
@@ -63,6 +70,8 @@ describe('legal pages', () => {
     expect(terms).toContain('Cloudflare Worker token broker');
     expect(terms).toContain('Noncommercial Source License 1.0');
     expect(flat(terms)).toContain('separate paid commercial licence');
+    expect(terms).toContain('Google Drive is optional');
+    expect(terms).toContain('run the App fully offline');
     expect(flat(terms)).toContain('automatic backup file');
     expect(flat(terms)).toContain('backup files and folders from Google Drive');
     expect(flat(terms)).toContain('Delete local data only');

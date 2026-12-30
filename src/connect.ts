@@ -20,6 +20,7 @@ import {
   type DriveBackupFile,
 } from './google-drive';
 import { markOnboardingSeen } from './onboarding';
+import { clearOfflineMode, enableOfflineMode } from './offline-mode';
 import { countWeeklyReports, emptyData, normalizeData } from './store';
 import { clearTutorialMode, startTutorial } from './tutorial-mode';
 import { APP_RELEASE } from './version';
@@ -43,6 +44,7 @@ const updatePopup = document.querySelector<HTMLDivElement>('#update-popup')!;
 const updatePopupBtn = document.querySelector<HTMLButtonElement>('#update-popup-btn')!;
 const updatePopupLater = document.querySelector<HTMLButtonElement>('#update-popup-later')!;
 const tutorialStartBtn = document.querySelector<HTMLButtonElement>('#tutorial-start-btn')!;
+const offlineStartBtn = document.querySelector<HTMLButtonElement>('#offline-start-btn')!;
 
 let pendingBackup: DriveBackupFile | null = null;
 let openingTimer: number | undefined;
@@ -223,6 +225,7 @@ async function restoreFromDrive(): Promise<void> {
 async function checkConnection(): Promise<void> {
   const status = await verifyDriveAccess();
   if (status === 'connected' || (status === 'unavailable' && hasKnownDriveConnection())) {
+    clearOfflineMode();
     label.textContent = 'Opening app…';
     goToApp();
     return;
@@ -233,12 +236,23 @@ async function checkConnection(): Promise<void> {
 
 button.addEventListener('click', () => {
   clearTutorialMode();
+  clearOfflineMode();
   showWorking('Sign in with Google to continue.', 'Redirecting to Google…');
   startGoogleDriveAuthRedirect();
 });
 
 tutorialStartBtn.addEventListener('click', () => {
+  clearOfflineMode();
   startTutorial();
+});
+
+offlineStartBtn.addEventListener('click', () => {
+  clearTutorialMode();
+  enableOfflineMode();
+  offlineStartBtn.disabled = true;
+  offlineStartBtn.textContent = 'Opening offline…';
+  setStatus('Offline mode — data stays on this device and automatic backups are off.');
+  goToApp(250);
 });
 
 keepLocalBtn.addEventListener('click', () => {
@@ -357,6 +371,7 @@ function handleRedirectAuthResult(authStatus: string, detail: string, session: s
     `${window.location.pathname}${query ? `?${query}` : ''}`,
   );
   if (authStatus === 'connected') {
+    clearOfflineMode();
     label.textContent = 'Checking backup…';
     void restoreFromDrive();
     return;

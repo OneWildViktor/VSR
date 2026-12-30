@@ -30,7 +30,12 @@ import {
   type DriveConflictChoice,
   type DriveConflictInfo,
 } from './drive-backup';
-import { hasKnownDriveConnection, markDriveConnected, verifyDriveAccess } from './google-drive';
+import {
+  hasKnownDriveConnection,
+  markDriveConnected,
+  startGoogleDriveAuthRedirect,
+  verifyDriveAccess,
+} from './google-drive';
 import {
   acquireCrossDeviceAccess,
   ensureActiveCrossDeviceLease,
@@ -38,6 +43,7 @@ import {
 } from './cross-device-lock';
 import { acquireInstanceLock } from './instance-lock';
 import { markOnboardingSeen, startOnboardingTour, shouldShowOnboarding } from './onboarding';
+import { clearOfflineMode, isOfflineMode } from './offline-mode';
 import { shouldShowSetupWizard, startSetupWizard } from './setup-wizard';
 import { collectReceiptIds, countWeeklyReports, emptyData, normalizeData } from './store';
 import { applyTheme, watchSystemTheme } from './theme';
@@ -89,6 +95,7 @@ const ui: UiState = {
 const appEl = document.querySelector<HTMLDivElement>('#app')!;
 const toastsEl = document.querySelector<HTMLDivElement>('#toasts')!;
 const tutorialMode = isTutorialMode();
+const offlineMode = isOfflineMode();
 
 document.addEventListener(
   'beforeinput',
@@ -113,7 +120,7 @@ window.addEventListener('vsr-drive-error', (event) => {
 let redirectingToConnect = false;
 
 window.addEventListener('vsr-drive-auth-required', () => {
-  if (redirectingToConnect || tutorialMode) return;
+  if (redirectingToConnect || tutorialMode || offlineMode) return;
   // The delete dialog catches this failure itself so the user can choose a local-only delete.
   if (document.querySelector('#clear-dialog')?.hasAttribute('open')) return;
   redirectingToConnect = true;
@@ -229,6 +236,58 @@ let lastRenderedTab: Tab | null = null;
 function initTutorialExitFab(): void {
   appEl.querySelector<HTMLButtonElement>('#tutorial-exit-fab')?.addEventListener('click', () => {
     exitTutorial();
+  });
+}
+
+function offlineDialogHtml(): string {
+  return `<dialog class="backup-dialog offline-dialog" id="offline-dialog" aria-labelledby="offline-dialog-title">
+    <div class="backup-dialog-card offline-dialog-card">
+      <button type="button" class="icon-btn offline-dialog-close" id="offline-dialog-close" aria-label="Close offline options" title="Close">${icons.x}</button>
+      <span class="offline-dialog-icon" aria-hidden="true">${icons.cloud}</span>
+      <p class="eyebrow">Offline mode</p>
+      <h2 id="offline-dialog-title">Back up with Google Drive</h2>
+      <p class="muted">Your data is stored only on this device and automatic backups are off. Connect your own Google Drive to turn on automatic encrypted backups and use your data across devices.</p>
+      <div class="backup-dialog-actions offline-dialog-actions">
+        <button type="button" class="btn primary block" id="offline-dialog-connect">${icons.cloud}<span>Connect Google Drive</span></button>
+      </div>
+    </div>
+  </dialog>`;
+}
+
+function initOfflineDialog(root: HTMLElement): void {
+  const dialog = root.querySelector<HTMLDialogElement>('#offline-dialog');
+  const trigger = root.querySelector<HTMLButtonElement>('#offline-mode-btn');
+  const closeBtn = root.querySelector<HTMLButtonElement>('#offline-dialog-close');
+  const connectBtn = root.querySelector<HTMLButtonElement>('#offline-dialog-connect');
+  if (!dialog || !trigger || !closeBtn || !connectBtn) return;
+
+  const close = (): void => {
+    if (dialog.open) dialog.close();
+  };
+
+  trigger.addEventListener('click', () => {
+    if (!dialog.open) dialog.showModal();
+    document.body.classList.add('modal-open');
+    requestAnimationFrame(() => closeBtn.focus());
+  });
+  closeBtn.addEventListener('click', close);
+  dialog.addEventListener('click', (event) => {
+    if (isDialogBackdropClick(dialog, event)) close();
+  });
+  dialog.addEventListener('cancel', (event) => {
+    if (event.target !== dialog) return;
+    event.preventDefault();
+    close();
+  });
+  dialog.addEventListener('close', () => {
+    document.body.classList.toggle('modal-open', Boolean(document.querySelector('dialog[open]')));
+    trigger.focus();
+  });
+  connectBtn.addEventListener('click', () => {
+    connectBtn.disabled = true;
+    connectBtn.innerHTML = `${icons.cloud}<span>Redirecting to Google…</span>`;
+    clearOfflineMode();
+    startGoogleDriveAuthRedirect();
   });
 }
 
@@ -469,7 +528,7 @@ function buildShell(): void {
           <span class="brand-mark" aria-hidden="true">${icons.report}</span>
           <span class="brand-copy">
             <span class="brand-name">${esc(APP_NAME)}${APP_RELEASE.endsWith('-beta') ? '<sup class="brand-beta">beta</sup>' : ''}</span>
-            ${tutorialMode ? '<span class="brand-subtitle">Trial mode</span>' : ''}
+            ${tutorialMode ? '<span class="brand-subtitle">Trial mode</span>' : offlineMode ? '<span class="brand-subtitle">Offline mode</span>' : ''}
           </span>
         </div>
         <div class="topbar-right">
@@ -482,7 +541,9 @@ function buildShell(): void {
           ${
             tutorialMode
               ? `<button type="button" class="tutorial-exit-fab" id="tutorial-exit-fab">Exit trial mode</button>`
-              : ''
+              : offlineMode
+                ? `<button type="button" class="offline-mode-btn" id="offline-mode-btn" aria-haspopup="dialog" aria-controls="offline-dialog" title="Offline mode — automatic backups are off">Offline</button>`
+                : ''
           }
           <button type="button" class="site-link" id="site-about-btn" aria-haspopup="dialog" aria-controls="about-dialog" aria-label="About" title="About">
             ${icons.siteMark}
@@ -505,7 +566,7 @@ function buildShell(): void {
       <span class="update-banner-icon" aria-hidden="true">${icons.refresh}</span>
       <div class="update-banner-copy">
         <strong>Update available</strong>
-        <span>You can get it by pressing “Update now” or it will be automatically applied after your next backup.</span>
+        <span>${offlineMode ? 'Press “Update now” to install it.' : 'You can get it by pressing “Update now” or it will be automatically applied after your next backup.'}</span>
       </div>
       <button type="button" class="btn primary small" id="update-now-btn">Update now</button>
     </div>
@@ -518,7 +579,8 @@ function buildShell(): void {
       </span>
     </div>
     ${aboutDialogHtml()}
-    ${tutorialMode ? '' : driveConflictDialogHtml()}
+    ${offlineMode ? offlineDialogHtml() : ''}
+    ${tutorialMode || offlineMode ? '' : driveConflictDialogHtml()}
   `;
   viewEl = appEl.querySelector<HTMLElement>('#view')!;
   appEl.querySelector<HTMLButtonElement>('#offline-reconnect-btn')?.addEventListener('click', () => {
@@ -534,7 +596,8 @@ function buildShell(): void {
   });
 
   initAboutDialog(appEl);
-  if (!tutorialMode) initDriveConflictDialog();
+  if (offlineMode) initOfflineDialog(appEl);
+  if (!tutorialMode && !offlineMode) initDriveConflictDialog();
 
   // Left/right arrows move between tabs when a tab has focus.
   appEl.querySelector<HTMLElement>('.tabs')!.addEventListener('keydown', (event) => {
@@ -664,14 +727,14 @@ window.addEventListener('hashchange', () => {
 });
 
 window.addEventListener('offline', () => {
-  if (!booted || !hasKnownDriveConnection()) return;
+  if (!booted || offlineMode || !hasKnownDriveConnection()) return;
   showOfflineBanner(
     'Offline — changes are saved on this device and will be backed up to Google Drive when you reconnect.',
   );
 });
 
 window.addEventListener('online', () => {
-  if (!booted || !hasKnownDriveConnection()) return;
+  if (!booted || offlineMode || !hasKnownDriveConnection()) return;
   void verifyDriveAccess().then(async (status) => {
     if (status === 'connected') {
       markDriveConnected();
@@ -698,15 +761,20 @@ async function bootstrap(): Promise<void> {
     startupOnboarding();
     return;
   }
-  const driveConnection = await verifyDriveAccess();
-  const allowOffline = driveConnection === 'unavailable' && hasKnownDriveConnection();
-  if (driveConnection !== 'connected' && !allowOffline) {
-    window.location.replace(new URL('./connect.html', window.location.href).toString());
-    return;
-  }
-  if (driveConnection === 'connected') {
-    markDriveConnected();
-    await acquireCrossDeviceAccess();
+  if (offlineMode) document.body.classList.add('offline-mode');
+  let showConnectionOfflineBanner = false;
+  if (!offlineMode) {
+    const driveConnection = await verifyDriveAccess();
+    const allowOffline = driveConnection === 'unavailable' && hasKnownDriveConnection();
+    if (driveConnection !== 'connected' && !allowOffline) {
+      window.location.replace(new URL('./connect.html', window.location.href).toString());
+      return;
+    }
+    if (driveConnection === 'connected') {
+      markDriveConnected();
+      await acquireCrossDeviceAccess();
+    }
+    showConnectionOfflineBanner = driveConnection === 'unavailable';
   }
   try {
     const loaded = await loadDatabaseData();
@@ -722,13 +790,13 @@ async function bootstrap(): Promise<void> {
   watchSystemTheme(() => data.settings.theme);
   booted = true;
   render();
-  if (driveConnection === 'unavailable') {
+  if (showConnectionOfflineBanner) {
     showOfflineBanner(
       'Offline — changes are saved on this device and will be backed up to Google Drive when you reconnect.',
     );
   }
   startupOnboarding();
-  void initDriveBackup();
+  if (!offlineMode) void initDriveBackup();
   void cleanupOrphanReceipts();
   void initAppUpdateHandler();
 }
