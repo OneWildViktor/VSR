@@ -581,7 +581,6 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
         </div>
         <div class="section-modal-foot previous-weeks-foot">
           <span class="g4s-foot-spacer"></span>
-          <button type="button" class="btn ghost" id="previous-weeks-cancel">Cancel</button>
           <button type="submit" class="btn primary" id="previous-weeks-save">Save previous weeks</button>
         </div>
       </form>
@@ -651,7 +650,6 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
         <div class="section-modal-foot g4s-foot">
           <button type="button" class="btn ghost g4s-remove-btn" id="g4s-remove" hidden>${icons.trash}<span>Remove collection</span></button>
           <span class="g4s-foot-spacer"></span>
-          <button type="button" class="btn ghost" id="g4s-cancel">Cancel</button>
           <button type="submit" class="btn primary" id="g4s-save">Save collection</button>
         </div>
       </form>
@@ -1386,9 +1384,6 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
   content.querySelector<HTMLButtonElement>('#g4s-close')?.addEventListener('click', () => {
     g4sDialog.close();
   });
-  content.querySelector<HTMLButtonElement>('#g4s-cancel')?.addEventListener('click', () => {
-    g4sDialog.close();
-  });
   g4sDialog.addEventListener('click', (event) => {
     if (isDialogBackdropClick(g4sDialog, event)) g4sDialog.close();
   });
@@ -1570,7 +1565,6 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
   const previousWeeksForm = content.querySelector<HTMLFormElement>('#previous-weeks-form')!;
   const previousWeeksError = content.querySelector<HTMLParagraphElement>('#previous-weeks-error')!;
   const previousWeeksSave = content.querySelector<HTMLButtonElement>('#previous-weeks-save')!;
-  const previousWeeksCancel = content.querySelector<HTMLButtonElement>('#previous-weeks-cancel')!;
   let previousWeeksSaving = false;
 
   const clearPreviousWeeksError = (): void => {
@@ -1613,7 +1607,6 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
       target?.focus();
     });
   });
-  previousWeeksCancel.addEventListener('click', closePreviousWeeksDialog);
   content
     .querySelector<HTMLButtonElement>('#previous-weeks-close')
     ?.addEventListener('click', closePreviousWeeksDialog);

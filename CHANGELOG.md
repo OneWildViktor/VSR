@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.10.2-beta] - 2026-12-30
+
+### Changed
+
+- Removed the duplicate Cancel action from the G4S collection dialog and previous-week totals dialog; use the X to close.
+
 ## [4.10.1-beta] - 2026-12-30
 
 ### Fixed
