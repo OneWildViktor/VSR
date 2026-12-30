@@ -131,6 +131,7 @@ window.addEventListener('vsr-app-notice', (event) => {
 });
 
 let appNoticeTimer: number | undefined;
+let connectionStatusTimer: number | undefined;
 let redirectingToConnect = false;
 
 window.addEventListener('vsr-drive-auth-required', () => {
@@ -602,14 +603,14 @@ function buildShell(): void {
         </div>
       </div>
     </header>
-    <div class="offline-banner" id="offline-banner" role="status" hidden>
-      <span id="offline-banner-text"></span>
-      <button type="button" class="btn ghost small" id="offline-reconnect-btn">Reconnect</button>
-    </div>
     <div class="offline-banner app-error-banner" id="app-error-banner" role="alert" tabindex="-1" hidden>
       <span id="app-error-banner-text"></span>
       <button type="button" class="btn ghost small" id="app-error-dismiss-btn">Dismiss</button>
       <span class="app-notice-timer" id="app-notice-timer" aria-hidden="true" hidden></span>
+    </div>
+    <div class="connection-status" id="connection-status" role="status" aria-live="polite" hidden>
+      <span id="connection-status-text"></span>
+      <span class="connection-status-progress" aria-hidden="true"></span>
     </div>
     ${
       tutorialMode
@@ -624,9 +625,6 @@ function buildShell(): void {
     ${tutorialMode || offlineMode ? '' : driveConflictDialogHtml()}
   `;
   viewEl = appEl.querySelector<HTMLElement>('#view')!;
-  appEl.querySelector<HTMLButtonElement>('#offline-reconnect-btn')?.addEventListener('click', () => {
-    window.location.reload();
-  });
   appEl.querySelector<HTMLButtonElement>('#app-error-dismiss-btn')?.addEventListener('click', () => {
     const banner = appEl.querySelector<HTMLDivElement>('#app-error-banner');
     const timer = appEl.querySelector<HTMLSpanElement>('#app-notice-timer');
@@ -781,17 +779,41 @@ async function cleanupExpiredAttachments(): Promise<void> {
   }
 }
 
-function showOfflineBanner(message: string): void {
-  const banner = document.querySelector<HTMLDivElement>('#offline-banner');
-  const text = document.querySelector<HTMLSpanElement>('#offline-banner-text');
-  if (!banner || !text) return;
-  text.textContent = message;
-  banner.hidden = false;
+function clearConnectionStatusTimer(): void {
+  if (connectionStatusTimer !== undefined) window.clearTimeout(connectionStatusTimer);
+  connectionStatusTimer = undefined;
 }
 
-function hideOfflineBanner(): void {
-  const banner = document.querySelector<HTMLDivElement>('#offline-banner');
-  if (banner) banner.hidden = true;
+function showConnectionOffline(message: string): void {
+  const banner = document.querySelector<HTMLDivElement>('#connection-status');
+  const text = document.querySelector<HTMLSpanElement>('#connection-status-text');
+  const progress = document.querySelector<HTMLSpanElement>('.connection-status-progress');
+  if (!banner || !text || !progress) return;
+  clearConnectionStatusTimer();
+  text.textContent = message;
+  banner.dataset.state = 'offline';
+  banner.hidden = false;
+  progress.style.animation = 'none';
+  void progress.offsetWidth;
+  progress.style.animation = '';
+}
+
+function showConnectionReconnected(): void {
+  const banner = document.querySelector<HTMLDivElement>('#connection-status');
+  const text = document.querySelector<HTMLSpanElement>('#connection-status-text');
+  const progress = document.querySelector<HTMLSpanElement>('.connection-status-progress');
+  if (!banner || !text || !progress) return;
+  clearConnectionStatusTimer();
+  text.textContent = 'Reconnected';
+  banner.dataset.state = 'reconnected';
+  banner.hidden = false;
+  progress.style.animation = 'none';
+  void progress.offsetWidth;
+  progress.style.animation = '';
+  connectionStatusTimer = window.setTimeout(() => {
+    connectionStatusTimer = undefined;
+    banner.hidden = true;
+  }, 2000);
 }
 
 window.addEventListener('hashchange', () => {
@@ -800,8 +822,8 @@ window.addEventListener('hashchange', () => {
 
 window.addEventListener('offline', () => {
   if (!booted || offlineMode || !hasKnownDriveConnection()) return;
-  showOfflineBanner(
-    'Offline — changes are saved on this device and will be backed up to Google Drive when you reconnect.',
+  showConnectionOffline(
+    'Offline — changes are saved on this device and will sync when reconnected.',
   );
 });
 
@@ -810,10 +832,10 @@ window.addEventListener('online', () => {
   void verifyDriveAccess().then(async (status) => {
     if (status === 'connected') {
       markDriveConnected();
-      hideOfflineBanner();
+      showConnectionReconnected();
       if (await ensureActiveCrossDeviceLease()) await refreshDriveBackupInfo();
     } else if (status === 'disconnected') {
-      showOfflineBanner('Google Drive sign-in needed. Reconnect to resume backups.');
+      showConnectionOffline('Google Drive sign-in needed — reconnect to resume backups.');
     }
   });
 });
@@ -866,8 +888,8 @@ async function bootstrap(): Promise<void> {
   render();
   if (loadErrorMessage) showAppError(loadErrorMessage);
   if (showConnectionOfflineBanner) {
-    showOfflineBanner(
-      'Offline — changes are saved on this device and will be backed up to Google Drive when you reconnect.',
+    showConnectionOffline(
+      'Offline — changes are saved on this device and will sync when reconnected.',
     );
   }
   startupOnboarding();

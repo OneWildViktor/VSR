@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.3-beta] - 2026-12-30
+
+### Changed
+
+- Replaced the top offline banner and Reconnect button with a fixed bottom connection status: red while offline with an infinite loading bar, then green **Reconnected** for 2 seconds with a reverse countdown bar.
+
 ## [4.13.2-beta] - 2026-12-30
 
 ### Changed

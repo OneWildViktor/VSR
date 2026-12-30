@@ -412,6 +412,84 @@ a {
   font-size: 12px;
 }
 
+.connection-status {
+  position: fixed;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  z-index: 180;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(440px, calc(100vw - 24px));
+  padding: 11px 16px 13px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  box-shadow: 0 16px 40px -14px rgba(0, 0, 0, 0.45);
+  font-size: 13px;
+  font-weight: 640;
+  line-height: 1.4;
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+.connection-status[hidden] {
+  display: none;
+}
+
+.connection-status[data-state='offline'] {
+  border-color: var(--danger-line);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.connection-status[data-state='reconnected'] {
+  border-color: color-mix(in srgb, var(--positive) 34%, transparent);
+  background: var(--positive-soft);
+  color: var(--positive);
+}
+
+.connection-status-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  background: currentColor;
+  opacity: 0.72;
+}
+
+.connection-status[data-state='offline'] .connection-status-progress {
+  width: 38%;
+  animation: connection-loading 1.25s ease-in-out infinite;
+}
+
+.connection-status[data-state='reconnected'] .connection-status-progress {
+  right: 0;
+  transform-origin: left center;
+  transform: scaleX(1);
+  animation: app-notice-countdown 2s linear forwards;
+}
+
+@keyframes connection-loading {
+  from {
+    transform: translateX(-105%);
+  }
+  to {
+    transform: translateX(275%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .connection-status[data-state='offline'] .connection-status-progress {
+    width: 38%;
+    animation: connection-loading 1.25s ease-in-out infinite !important;
+  }
+
+  .connection-status[data-state='reconnected'] .connection-status-progress {
+    animation-duration: 2s !important;
+  }
+}
+
 .app-error-banner {
   position: relative;
   overflow: hidden;
