@@ -208,6 +208,28 @@ describe('Google Drive backup conflicts', () => {
     expect(mocks.uploadAutomaticBackup).not.toHaveBeenCalled();
   });
 
+  it('exposes backup progress while an upload is running', async () => {
+    let finishUpload: (file: { id: string; name: string; modifiedTime: string }) => void = () => undefined;
+    mocks.uploadAutomaticBackup.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishUpload = resolve;
+      }),
+    );
+
+    const backup = driveBackup.backupToDriveNow();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(driveBackup.getDriveState().backingUp).toBe(true);
+
+    finishUpload({
+      id: 'file-1',
+      name: 'automatic-backup.zip',
+      modifiedTime: '2026-12-30T11:42:00.000Z',
+    });
+    await expect(backup).resolves.toBe('uploaded');
+    expect(driveBackup.getDriveState().backingUp).toBe(false);
+    expect(driveBackup.getDriveState().lastBackupAt).toBeTruthy();
+  });
+
   it('keeps Google Drive backups off in offline mode', async () => {
     enableOfflineMode();
     driveBackup.scheduleAutoBackup();

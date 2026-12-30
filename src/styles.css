@@ -5682,11 +5682,86 @@ body.tutorial-complete .tutorial-banner {
   outline-offset: 2px;
 }
 
+.backup-status-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 4px;
+  padding: 5px 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.backup-status-btn:hover,
+.backup-status-btn:focus-visible {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+}
+
+.backup-status-btn[data-tone='due'] {
+  border-color: color-mix(in srgb, var(--warn) 38%, var(--line));
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.backup-status-btn[data-tone='busy'] {
+  border-color: color-mix(in srgb, var(--brand) 44%, var(--line));
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+}
+
+.backup-status-btn[data-tone='done'] {
+  border-color: color-mix(in srgb, var(--positive) 35%, var(--line));
+  background: var(--positive-soft);
+  color: var(--positive);
+}
+
+.backup-status-btn[data-tone='paused'] {
+  border-color: var(--danger-line);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.backup-status-btn:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.backup-status-short {
+  display: none;
+}
+
 @media (max-width: 760px) {
   .tutorial-exit-fab,
-  .offline-mode-btn {
+  .offline-mode-btn,
+  .backup-status-btn {
     order: 1;
     margin-left: auto;
+  }
+}
+
+@media (max-width: 520px) {
+  .backup-status-long {
+    display: none;
+  }
+
+  .backup-status-short {
+    display: inline;
   }
 }
 
@@ -5714,7 +5789,8 @@ body.tutorial-complete .tutorial-banner {
   }
 
   .tutorial-mode .tutorial-exit-fab,
-  .offline-mode-btn {
+  .offline-mode-btn,
+  .backup-status-btn {
     padding: 4px 7px;
     font-size: 10px;
   }

@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.3.2-beta] - 2026-12-30
+
+### Changed
+
+- Top-bar backup status now shows when a backup is due, in progress, completed, or last backed up.
+
 ## [4.3.1-beta] - 2026-12-30
 
 ### Changed

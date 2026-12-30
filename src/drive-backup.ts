@@ -43,6 +43,7 @@ export interface DriveState {
   connected: boolean | null;
   lastBackupAt: string | null;
   pending: boolean;
+  backingUp: boolean;
   automaticModified?: string;
   conflict: DriveConflictInfo | null;
   presence: DrivePresence | null;
@@ -52,6 +53,7 @@ let connected: boolean | null = null;
 let lastBackupAt: string | null = null;
 let automaticModified: string | undefined;
 let pending = false;
+let backingUp = false;
 let conflict: DriveConflictInfo | null = null;
 let presence: DrivePresence | null = null;
 let conflictHandler: DriveConflictHandler | null = null;
@@ -151,6 +153,7 @@ export function getDriveState(): DriveState {
     connected,
     lastBackupAt,
     pending,
+    backingUp,
     automaticModified,
     conflict,
     presence,
@@ -258,6 +261,9 @@ async function uploadPreparedBackup(
   if (decision === 'restored') return 'restored';
   if (decision === 'paused') return 'paused';
   if (!(await ensureActiveCrossDeviceLease())) return 'paused';
+  let uploaded = false;
+  backingUp = true;
+  emitState();
   try {
     const file = await uploadAutomaticBackup(bytes);
     writeRemoteBaseline({
@@ -269,15 +275,15 @@ async function uploadPreparedBackup(
     automaticModified = file.modifiedTime;
     markPending(false);
     clearBackupTimer();
-    emitState();
-    emitBackupCompleted(allowUpdate);
+    uploaded = true;
     return 'uploaded';
   } catch (error) {
-    if (error instanceof DriveAuthError) {
-      connected = false;
-      emitState();
-    }
+    if (error instanceof DriveAuthError) connected = false;
     throw error;
+  } finally {
+    backingUp = false;
+    emitState();
+    if (uploaded) emitBackupCompleted(allowUpdate);
   }
 }
 
@@ -340,6 +346,7 @@ export async function backupToDriveNow(
 export function clearDriveBackupStateAfterDelete(): void {
   clearBackupTimer();
   pending = false;
+  backingUp = false;
   lastBackupAt = null;
   automaticModified = undefined;
   conflict = null;
@@ -465,6 +472,7 @@ export function resetDriveBackupStateForTests(): void {
   lastBackupAt = null;
   automaticModified = undefined;
   pending = false;
+  backingUp = false;
   conflict = null;
   presence = null;
   conflictHandler = null;

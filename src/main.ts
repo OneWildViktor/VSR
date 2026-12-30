@@ -1,6 +1,7 @@
 import './styles.css';
 import type { AppContext, Tab, ToastKind, UiState } from './app';
 import { aboutDialogHtml, initAboutDialog } from './about';
+import { getBackupStatusDisplay } from './backup-status';
 import {
   backupNeedsPassword,
   parseBackupFile,
@@ -22,6 +23,7 @@ import {
 import {
   adoptRemoteBackupBaseline,
   clearPendingAutoBackup,
+  getDriveState,
   initDriveBackup,
   refreshDriveBackupInfo,
   restoreDriveBackupBytes,
@@ -291,6 +293,48 @@ function initOfflineDialog(root: HTMLElement): void {
   });
 }
 
+function initBackupStatusButton(root: HTMLElement): void {
+  const button = root.querySelector<HTMLButtonElement>('#backup-status-btn');
+  const longLabel = button?.querySelector<HTMLSpanElement>('.backup-status-long');
+  const shortLabel = button?.querySelector<HTMLSpanElement>('.backup-status-short');
+  if (!button || !longLabel || !shortLabel) return;
+
+  let recentBackup = false;
+  let recentTimer: number | undefined;
+  let observedLastBackupAt = getDriveState().lastBackupAt;
+
+  const renderStatus = (): void => {
+    const state = getDriveState();
+    if (state.lastBackupAt && state.lastBackupAt !== observedLastBackupAt) {
+      observedLastBackupAt = state.lastBackupAt;
+      recentBackup = true;
+      if (recentTimer !== undefined) window.clearTimeout(recentTimer);
+      recentTimer = window.setTimeout(() => {
+        recentTimer = undefined;
+        recentBackup = false;
+        renderStatus();
+      }, 5000);
+    } else if (!state.lastBackupAt && recentBackup) {
+      observedLastBackupAt = null;
+      if (recentTimer !== undefined) {
+        window.clearTimeout(recentTimer);
+        recentTimer = undefined;
+      }
+      recentBackup = false;
+    }
+    const display = getBackupStatusDisplay(state, recentBackup);
+    button.dataset.tone = display.tone;
+    longLabel.textContent = display.text;
+    shortLabel.textContent = display.shortText;
+    button.title = `${display.title} — open backup settings`;
+    button.setAttribute('aria-label', `${display.title}. Open backup settings.`);
+  };
+
+  window.addEventListener('vsr-drive-state', renderStatus);
+  renderStatus();
+  button.addEventListener('click', () => navigate('settings'));
+}
+
 function driveConflictDialogHtml(): string {
   return `<dialog class="backup-dialog drive-conflict-dialog" id="drive-conflict-dialog" aria-labelledby="drive-conflict-title">
     <div class="backup-dialog-card">
@@ -528,7 +572,7 @@ function buildShell(): void {
           <span class="brand-mark" aria-hidden="true">${icons.report}</span>
           <span class="brand-copy">
             <span class="brand-name">${esc(APP_NAME)}${APP_RELEASE.endsWith('-beta') ? '<sup class="brand-beta">beta</sup>' : ''}</span>
-            ${tutorialMode ? '<span class="brand-subtitle">Trial mode</span>' : offlineMode ? '<span class="brand-subtitle">Local only</span>' : ''}
+            ${tutorialMode ? '<span class="brand-subtitle">Trial mode</span>' : ''}
           </span>
         </div>
         <div class="topbar-right">
@@ -543,7 +587,7 @@ function buildShell(): void {
               ? `<button type="button" class="tutorial-exit-fab" id="tutorial-exit-fab">Exit trial mode</button>`
               : offlineMode
                 ? `<button type="button" class="offline-mode-btn" id="offline-mode-btn" aria-haspopup="dialog" aria-controls="offline-dialog" title="Local only — automatic backups are off">Local only</button>`
-                : ''
+                : `<button type="button" class="backup-status-btn" id="backup-status-btn" data-tone="idle" title="Backup status" aria-label="Backup status. Open backup settings."><span class="backup-status-long"></span><span class="backup-status-short"></span></button>`
           }
           <button type="button" class="site-link" id="site-about-btn" aria-haspopup="dialog" aria-controls="about-dialog" aria-label="About" title="About">
             ${icons.siteMark}
@@ -597,7 +641,10 @@ function buildShell(): void {
 
   initAboutDialog(appEl);
   if (offlineMode) initOfflineDialog(appEl);
-  if (!tutorialMode && !offlineMode) initDriveConflictDialog();
+  if (!tutorialMode && !offlineMode) {
+    initBackupStatusButton(appEl);
+    initDriveConflictDialog();
+  }
 
   // Left/right arrows move between tabs when a tab has focus.
   appEl.querySelector<HTMLElement>('.tabs')!.addEventListener('keydown', (event) => {
