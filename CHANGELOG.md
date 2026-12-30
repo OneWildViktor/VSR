@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.9-beta] - 2026-12-30
+
+### Changed
+
+- Redesigned the About dialog with a warm branded header, **Shop report generator** kicker, version/GitHub pill and developer footer.
+
 ## [4.13.8-beta] - 2026-12-30
 
 ### Changed
