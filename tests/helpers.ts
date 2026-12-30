@@ -235,6 +235,7 @@ export function sampleData(): AppData {
       pdfPassword: 'preview-pass-123',
       postOfficeEnabled: true,
       g4sEnabled: true,
+      showPreviousWeeksAlways: false,
     },
     entries,
     weeklyReports: {

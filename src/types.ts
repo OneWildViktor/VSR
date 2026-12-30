@@ -24,6 +24,8 @@ export interface Settings {
   postOfficeEnabled: boolean;
   /** Show the G4S weekly collection field on weekly reports. */
   g4sEnabled: boolean;
+  /** Keep the previous-week totals action visible even with 13 weeks of data. */
+  showPreviousWeeksAlways: boolean;
 }
 
 export const PLATFORM_REFUND_TYPES = ['deliveroo', 'ubereats', 'justeat'] as const;

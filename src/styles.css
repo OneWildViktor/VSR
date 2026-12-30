@@ -3834,8 +3834,19 @@ textarea.report-textarea {
   color: var(--ink);
 }
 
-.takings-check {
-  padding-top: 2px;
+.previous-weeks-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.previous-weeks-action .field-hint {
+  margin: 0;
 }
 
 .comparison-grid {
@@ -4065,20 +4076,109 @@ textarea.report-textarea {
   font-variant-numeric: tabular-nums;
 }
 
-.incomplete-card {
+.total-only-card {
   margin-top: 2px;
 }
 
-.incomplete-card .card-head {
+.total-only-card .card-head {
   margin-bottom: 0;
 }
 
-.incomplete-card .card-head + .empty-actions {
+.total-only-card .card-head + .empty-actions {
   margin-top: 16px;
 }
 
-.incomplete-card .empty-actions {
+.total-only-card .empty-actions {
   justify-content: flex-start;
+}
+
+.section-modal.previous-weeks-dialog {
+  width: min(620px, calc(100vw - 32px));
+  height: auto;
+  max-height: min(88dvh, 820px);
+}
+
+.previous-weeks-form {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.previous-weeks-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.previous-weeks-intro {
+  margin: 0;
+}
+
+.previous-weeks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.previous-week-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.previous-week-row.has-error .money-input {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px var(--danger-soft);
+}
+
+.previous-week-label {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.previous-week-title {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 680;
+  line-height: 1.35;
+}
+
+.previous-week-status {
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.previous-week-input {
+  flex: none;
+  width: 156px;
+}
+
+.previous-week-input > input {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 520px) {
+  .previous-week-row {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .previous-week-input {
+    width: 100%;
+  }
 }
 
 .settings-wide {

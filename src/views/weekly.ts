@@ -1,13 +1,19 @@
 import type { AppContext } from '../app';
-import { addDays, isDateInWeek, isValidISODate, startOfWeek, todayISO } from '../dates';
+import { addDays, isDateInWeek, isValidISODate, startOfWeek, todayISO, weekDates } from '../dates';
 import { esc, guardDialogBackdrop, isDialogBackdropClick, parseNumberInput } from '../dom';
 import { currencySymbol, formatDayMedium, formatMoney, formatWeekRange } from '../format';
 import { icons } from '../icons';
 import { makeId } from '../ids';
-import { compareTakings, summarizeWeek, type TakingsComparison } from '../metrics';
+import {
+  compareTakings,
+  summarizeWeek,
+  weekEffectiveTakings,
+  type TakingsComparison,
+} from '../metrics';
 import {
   clampReportText,
   emptyWeeklyReport,
+  isWeeklyReportEmpty,
   REPORT_TEXT_MAX_LENGTH,
   roundMoney,
 } from '../store';
@@ -301,6 +307,12 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
   const weekLabel = formatWeekRange(weekStart);
   const isCurrentWeek = startOfWeek(today, settings.weekStartsOn) === weekStart;
   const comparisonSentence = comparisonHint(comparison, currency);
+  const previousWeeksCount = comparison.last13Weeks.weeksCount;
+  const showPreviousWeeksAction =
+    settings.showPreviousWeeksAlways || previousWeeksCount < 13;
+  const previousWeekStarts = Array.from({ length: 12 }, (_, index) =>
+    addDays(weekStart, -7 * (index + 1)),
+  );
 
   root.innerHTML = `
     <section class="page-head weekly-head">
@@ -394,12 +406,43 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
             : ''
         }
       </div>
-      <label class="checkbox-label takings-check" for="weekly-incomplete">
-        <input type="checkbox" id="weekly-incomplete" ${savedReport.incomplete ? 'checked' : ''}>
-        <span><strong>Incomplete week</strong> — weekly total only (for weeks before using the tool)</span>
-      </label>
+      ${
+        showPreviousWeeksAction
+          ? `<div class="previous-weeks-action">
+               <button type="button" class="btn ghost" id="open-previous-weeks-btn">${icons.calendar}<span>Add previous week totals</span></button>
+               <p class="field-hint">${previousWeeksCount} of 13 weeks recorded for this week’s averages.</p>
+             </div>`
+          : ''
+      }
     </section>
   `;
+
+  const previousWeekRowsHtml = previousWeekStarts
+    .map((start) => {
+      const report = ctx.data.weeklyReports[start];
+      const logged = report?.weeklyTakings ?? null;
+      const hasDaily = weekDates(start).some((date) => Boolean(ctx.data.entries[date]));
+      const effective = weekEffectiveTakings(ctx.data, start);
+      const status =
+        logged !== null
+          ? hasDaily
+            ? 'Weekly total saved · overrides daily summaries'
+            : 'Total only'
+          : effective !== null
+            ? `Using daily summaries · ${formatMoney(effective, currency)}`
+            : 'No total recorded';
+      return `<div class="previous-week-row">
+        <label class="previous-week-label" for="previous-week-${start}">
+          <span class="previous-week-title">${esc(formatWeekRange(start))}</span>
+          <span class="previous-week-status">${esc(status)}</span>
+        </label>
+        <div class="money-input previous-week-input">
+          <span aria-hidden="true">${esc(symbol)}</span>
+          <input id="previous-week-${start}" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" value="${logged !== null ? esc(String(logged)) : ''}" data-previous-week-input="${start}" aria-label="Total weekly takings for ${esc(formatWeekRange(start))}">
+        </div>
+      </div>`;
+    })
+    .join('');
 
   const sectionBodyHtml = (id: NoteSectionId): string => {
     switch (id) {
@@ -520,6 +563,30 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
       <button type="button" class="btn primary" id="open-preview-btn">${icons.eye}<span>Preview report</span></button>
     </div>
 
+    <dialog id="previous-weeks-dialog" class="section-modal previous-weeks-dialog" aria-labelledby="previous-weeks-title">
+      <form id="previous-weeks-form" class="previous-weeks-form" novalidate>
+        <div class="section-modal-head">
+          <div class="section-modal-heading">
+            <p class="section-modal-eyebrow">Weekly comparisons</p>
+            <h2 id="previous-weeks-title">Add previous week totals</h2>
+          </div>
+          <div class="section-modal-head-actions">
+            <button type="button" class="icon-btn" id="previous-weeks-close" aria-label="Close previous week totals" title="Close">${icons.x}</button>
+          </div>
+        </div>
+        <div class="section-modal-body previous-weeks-body">
+          <p class="field-hint previous-weeks-intro">Enter total weekly takings for earlier weeks. Blank weeks with daily summaries keep using their daily totals.</p>
+          <div class="previous-weeks-list">${previousWeekRowsHtml}</div>
+          <p class="form-error" id="previous-weeks-error" role="alert" hidden></p>
+        </div>
+        <div class="section-modal-foot previous-weeks-foot">
+          <span class="g4s-foot-spacer"></span>
+          <button type="button" class="btn ghost" id="previous-weeks-cancel">Cancel</button>
+          <button type="submit" class="btn primary" id="previous-weeks-save">Save previous weeks</button>
+        </div>
+      </form>
+    </dialog>
+
     <dialog id="section-modal" class="section-modal" aria-labelledby="section-modal-title">
       <div class="section-modal-head">
         <div class="section-modal-heading">
@@ -620,7 +687,6 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
 
   const takingsInput = content.querySelector<HTMLInputElement>('#weekly-takings');
   const payrollInput = content.querySelector<HTMLInputElement>('#weekly-payroll');
-  const incompleteInput = content.querySelector<HTMLInputElement>('#weekly-incomplete');
   const refreshComparisonHint = (): void => {
     const hint = content.querySelector<HTMLElement>('[data-comparison-hint]');
     if (hint) hint.textContent = comparisonHint(compareTakings(ctx.data, weekStart), currency);
@@ -633,11 +699,6 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
     void ctx.save().then((ok) => {
       if (ok) refreshComparisonHint();
     });
-  });
-  incompleteInput?.addEventListener('change', () => {
-    const report = ensureReport();
-    report.incomplete = incompleteInput.checked;
-    void ctx.save();
   });
   payrollInput?.addEventListener('input', () => {
     const report = ensureReport();
@@ -1503,7 +1564,160 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
 
   void hydrateG4sThumb();
 
-  // If Preview sent us here with an incomplete section, open it in the overlay.
+  // Previous week totals dialog
+  const previousWeeksDialog = content.querySelector<HTMLDialogElement>('#previous-weeks-dialog')!;
+  guardDialogBackdrop(previousWeeksDialog);
+  const previousWeeksForm = content.querySelector<HTMLFormElement>('#previous-weeks-form')!;
+  const previousWeeksError = content.querySelector<HTMLParagraphElement>('#previous-weeks-error')!;
+  const previousWeeksSave = content.querySelector<HTMLButtonElement>('#previous-weeks-save')!;
+  const previousWeeksCancel = content.querySelector<HTMLButtonElement>('#previous-weeks-cancel')!;
+  let previousWeeksSaving = false;
+
+  const clearPreviousWeeksError = (): void => {
+    previousWeeksError.hidden = true;
+    previousWeeksError.textContent = '';
+    previousWeeksDialog
+      .querySelectorAll('.has-error, [aria-invalid="true"]')
+      .forEach((element) => {
+        element.classList.remove('has-error');
+        element.removeAttribute('aria-invalid');
+      });
+  };
+
+  const showPreviousWeeksError = (message: string, input?: HTMLElement): void => {
+    clearPreviousWeeksError();
+    previousWeeksError.textContent = message;
+    previousWeeksError.hidden = false;
+    if (input) {
+      input.setAttribute('aria-invalid', 'true');
+      input.closest('.previous-week-row')?.classList.add('has-error');
+      input.focus();
+    }
+  };
+
+  const closePreviousWeeksDialog = (): void => {
+    if (previousWeeksDialog.open) previousWeeksDialog.close();
+  };
+
+  content.querySelector<HTMLButtonElement>('#open-previous-weeks-btn')?.addEventListener('click', () => {
+    clearPreviousWeeksError();
+    if (!previousWeeksDialog.open) {
+      previousWeeksDialog.showModal();
+      document.body.classList.add('modal-open');
+    }
+    requestAnimationFrame(() => {
+      const inputs = [
+        ...previousWeeksDialog.querySelectorAll<HTMLInputElement>('[data-previous-week-input]'),
+      ];
+      const target = inputs.find((input) => input.value === '') ?? inputs[0];
+      target?.focus();
+    });
+  });
+  previousWeeksCancel.addEventListener('click', closePreviousWeeksDialog);
+  content
+    .querySelector<HTMLButtonElement>('#previous-weeks-close')
+    ?.addEventListener('click', closePreviousWeeksDialog);
+  previousWeeksDialog.addEventListener('cancel', (event) => {
+    if (event.target !== previousWeeksDialog) return;
+    event.preventDefault();
+    if (!previousWeeksSaving) closePreviousWeeksDialog();
+  });
+  previousWeeksDialog.addEventListener('click', (event) => {
+    if (!previousWeeksSaving && isDialogBackdropClick(previousWeeksDialog, event)) {
+      closePreviousWeeksDialog();
+    }
+  });
+  previousWeeksDialog.addEventListener('close', () => {
+    if (!sectionModal.open && !g4sDialog.open && !entryDialog.open) {
+      document.body.classList.remove('modal-open');
+    }
+  });
+
+  previousWeeksForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (previousWeeksSaving) return;
+    clearPreviousWeeksError();
+
+    const updates = new Map<string, number | null>();
+    const inputs = [
+      ...previousWeeksForm.querySelectorAll<HTMLInputElement>('[data-previous-week-input]'),
+    ];
+    for (const input of inputs) {
+      const week = input.dataset.previousWeekInput;
+      if (!week) continue;
+      const raw = input.value.trim();
+      const parsed = parseNumberInput(raw);
+      if (raw !== '' && (parsed === null || parsed < 0)) {
+        showPreviousWeeksError(
+          'Enter a valid amount of 0 or more, or leave the week blank.',
+          input,
+        );
+        return;
+      }
+      updates.set(week, parsed === null ? null : roundMoney(parsed));
+    }
+
+    const originalState = new Map<
+      string,
+      { report: WeeklyReport; weeklyTakings: number | null; incomplete: boolean } | undefined
+    >();
+    for (const week of updates.keys()) {
+      const existing = ctx.data.weeklyReports[week];
+      originalState.set(
+        week,
+        existing
+          ? {
+              report: existing,
+              weeklyTakings: existing.weeklyTakings,
+              incomplete: existing.incomplete,
+            }
+          : undefined,
+      );
+    }
+
+    for (const [week, value] of updates) {
+      const hasDaily = weekDates(week).some((date) => Boolean(ctx.data.entries[date]));
+      let report = ctx.data.weeklyReports[week];
+      if (value === null) {
+        if (!report) continue;
+        report.weeklyTakings = null;
+        report.incomplete = false;
+        if (isWeeklyReportEmpty(report)) delete ctx.data.weeklyReports[week];
+      } else {
+        if (!report) {
+          report = emptyWeeklyReport();
+          ctx.data.weeklyReports[week] = report;
+        }
+        report.weeklyTakings = value;
+        report.incomplete = !hasDaily;
+      }
+    }
+
+    previousWeeksSaving = true;
+    previousWeeksSave.disabled = true;
+    previousWeeksSave.textContent = 'Saving…';
+    const ok = await ctx.save();
+    previousWeeksSaving = false;
+    previousWeeksSave.disabled = false;
+    previousWeeksSave.textContent = 'Save previous weeks';
+    if (!ok) {
+      for (const [week, original] of originalState) {
+        if (!original) {
+          delete ctx.data.weeklyReports[week];
+        } else {
+          original.report.weeklyTakings = original.weeklyTakings;
+          original.report.incomplete = original.incomplete;
+          ctx.data.weeklyReports[week] = original.report;
+        }
+      }
+      showPreviousWeeksError('Could not save the previous week totals. Please try again.');
+      return;
+    }
+    closePreviousWeeksDialog();
+    ctx.render();
+  });
+
+  // If Preview sent us here with a report section, open it in the overlay.
   const jumpSection = ui.weeklySection;
   if (jumpSection) {
     delete ui.weeklySection;

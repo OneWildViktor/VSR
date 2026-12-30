@@ -2,6 +2,14 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.10.0-beta] - 2026-12-30
+
+### Changed
+
+- Replaced the Weekly incomplete-week checkbox with an **Add previous week totals** button and overlay for entering missing week totals. The button shows while fewer than 13 weeks are recorded and hides once 13 weeks are available.
+- Added the **Show previous weeks always** setting to keep the previous-week totals button visible at any time.
+- Replaced the incomplete-week wording in Preview with total-only wording.
+
 ## [4.9.0-beta] - 2026-12-30
 
 ### Changed

@@ -693,7 +693,7 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
     button.addEventListener('click', () => goToWeekly());
   });
 
-  if (!hasEntries && !hasTakingsData && !savedReport.incomplete) {
+  if (!hasEntries && !hasTakingsData) {
     content.innerHTML = `
       <section class="card empty-card">
         <div class="empty-icon" aria-hidden="true">${icons.calendar}</div>
@@ -728,7 +728,7 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
         <dl class="summary-meta">
           <div>
             <dt>Week type</dt>
-            <dd>${savedReport.incomplete ? 'Incomplete' : 'Total only'}</dd>
+            <dd>Total only</dd>
           </div>
           <div>
             <dt>Days recorded</dt>
@@ -737,18 +737,12 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
         </dl>
       </section>
       ${buildComparisonCards(comparison, currency)}
-      <section class="card incomplete-card">
+      <section class="card total-only-card">
         <div class="card-head with-icon">
           <span class="icon-tile" aria-hidden="true">${icons.info}</span>
           <div>
-            <h2>${savedReport.incomplete ? 'Incomplete week — total only' : 'Weekly total only'}</h2>
-            <p class="muted">${
-              currentTotal === null
-                ? 'Enter the total weekly takings in Weekly to include this week in the comparisons.'
-                : savedReport.incomplete
-                  ? 'Only the total weekly takings is recorded for this week, so it is used in the weekly comparisons without daily detail.'
-                  : 'This week has a total weekly takings figure but no daily summaries, so the comparisons use that total.'
-            }</p>
+            <h2>Weekly total only</h2>
+            <p class="muted">This week has a weekly total but no daily summaries, so the comparisons use that total.</p>
           </div>
         </div>
         ${

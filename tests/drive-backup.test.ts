@@ -56,6 +56,7 @@ const sampleData = {
     pdfPassword: '1234',
     postOfficeEnabled: true,
     g4sEnabled: false,
+    showPreviousWeeksAlways: false,
   },
   entries: {},
   weeklyReports: {},

@@ -71,6 +71,17 @@ export function renderSettings(root: HTMLElement, ctx: AppContext): void {
                 </span>
               </label>
             </div>
+            <div class="store-deposits">
+              <h3>Previous week totals</h3>
+              <p class="field-hint">Weekly comparisons use up to 13 weeks of totals. The Add previous week totals button is hidden once 13 weeks are recorded.</p>
+              <label class="check-card" for="s-show-previous-weeks">
+                <input type="checkbox" id="s-show-previous-weeks" ${settings.showPreviousWeeksAlways ? 'checked' : ''}>
+                <span>
+                  <strong>Show previous weeks always</strong>
+                  <small>Keep the Add previous week totals button visible even after 13 weeks of data are recorded.</small>
+                </span>
+              </label>
+            </div>
           </div>
         </section>
 
@@ -116,6 +127,7 @@ export function renderSettings(root: HTMLElement, ctx: AppContext): void {
   const currencyInput = root.querySelector<HTMLInputElement>('#s-currency')!;
   const weekStartSelect = root.querySelector<HTMLSelectElement>('#s-weekstart')!;
   const g4sInput = root.querySelector<HTMLInputElement>('#s-g4s')!;
+  const showPreviousWeeksInput = root.querySelector<HTMLInputElement>('#s-show-previous-weeks')!;
   const themeSelect = root.querySelector<HTMLSelectElement>('#s-theme')!;
   const errorEl = root.querySelector<HTMLParagraphElement>('#settings-error')!;
   const saveState = root.querySelector<HTMLSpanElement>('#settings-save-state')!;
@@ -194,6 +206,7 @@ export function renderSettings(root: HTMLElement, ctx: AppContext): void {
       pdfPassword: ctx.data.settings.pdfPassword,
       postOfficeEnabled: true,
       g4sEnabled: g4sInput.checked,
+      showPreviousWeeksAlways: showPreviousWeeksInput.checked,
     };
 
     if (nextWeekStartsOn !== previousWeekStartsOn) {
