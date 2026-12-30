@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.2-beta] - 2026-12-30
+
+### Changed
+
+- Weekly report sections no longer open on weeks older than 10 days; tapping one shows the edit-lock warning and returns to the top. Lock icons replace the expand chevrons.
+
 ## [4.13.1-beta] - 2026-12-30
 
 ### Fixed

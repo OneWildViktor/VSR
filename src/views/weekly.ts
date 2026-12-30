@@ -559,7 +559,7 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
         <span class="note-section-title">${esc(meta.title)}</span>
         <span class="note-section-meta">
           <span class="note-section-status${status.filled ? ' is-filled' : ''}">${esc(status.label)}</span>
-          <span class="note-section-chevron" aria-hidden="true">${icons.chevronDown}</span>
+          <span class="note-section-chevron" aria-hidden="true">${weekEditable ? icons.chevronDown : icons.lock}</span>
         </span>
       </button>
       <div class="note-section-body" id="note-body-${meta.id}" hidden>
@@ -879,6 +879,10 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
   };
 
   const openSectionModal = (section: HTMLElement): void => {
+    if (!weekEditable) {
+      showEditLockMessage();
+      return;
+    }
     loadSectionIntoModal(section);
     if (!sectionModal.open) {
       sectionModal.showModal();

@@ -2201,6 +2201,14 @@ input[type='date']::-webkit-calendar-picker-indicator {
   height: 17px;
 }
 
+.is-locked-week .note-section-toggle {
+  cursor: default;
+}
+
+.is-locked-week .note-section-toggle:hover {
+  background: transparent;
+}
+
 .note-section.is-open .note-section-chevron {
   transform: rotate(180deg);
 }
