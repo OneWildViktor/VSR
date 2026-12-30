@@ -7,7 +7,8 @@ import {
   prefersReducedMotion,
 } from '../dom';
 import { isCrossDeviceLocked } from '../cross-device-lock';
-import { backupToDriveNow } from '../drive-backup';
+import { shouldBackUpBeforeReport } from '../backup-status';
+import { backupToDriveNow, getDriveState } from '../drive-backup';
 import { isOfflineMode } from '../offline-mode';
 import {
   hideDriveProgress,
@@ -1058,7 +1059,13 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
     try {
       if (tutorialMode) {
         if (tutorialGenerating) tutorialGenerating.hidden = false;
-      } else if (!offlineMode && ctx.data.settings.pdfPassword.trim() !== '') {
+      } else if (
+        shouldBackUpBeforeReport(getDriveState(), {
+          offline: offlineMode,
+          tutorial: tutorialMode,
+          hasPassword: ctx.data.settings.pdfPassword.trim() !== '',
+        })
+      ) {
         showDriveProgress(
           'backup',
           'Backing up your data',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parsePendingUpdate } from '../src/app-update';
-import { getBackupStatusDisplay } from '../src/backup-status';
+import { getBackupStatusDisplay, shouldBackUpBeforeReport } from '../src/backup-status';
 import {
   classifyUpdateAvailability,
   getTopbarControls,
@@ -246,6 +246,70 @@ describe('backup status matrix', () => {
   for (const { name, state, recent = false, expected } of cases) {
     it(name, () => {
       expect(getBackupStatusDisplay({ ...backupState, ...state }, recent)).toMatchObject(expected);
+    });
+  }
+});
+
+describe('pre-report backup policy', () => {
+  const regular = { connected: true as boolean | null, pending: false, backingUp: false };
+  const options = { offline: false, tutorial: false, hasPassword: true };
+
+  const cases: Array<{
+    name: string;
+    state: Partial<typeof regular>;
+    settings?: Partial<typeof options>;
+    expected: boolean;
+  }> = [
+    {
+      name: 'regular: already backed up → skip backup',
+      state: { pending: false },
+      expected: false,
+    },
+    {
+      name: 'regular: pending change → back up before report',
+      state: { pending: true },
+      expected: true,
+    },
+    {
+      name: 'regular: backup already running → skip duplicate backup',
+      state: { pending: true, backingUp: true },
+      expected: false,
+    },
+    {
+      name: 'regular: no connection → skip backup',
+      state: { connected: false, pending: true },
+      expected: false,
+    },
+    {
+      name: 'regular: connection still checking → skip backup',
+      state: { connected: null, pending: true },
+      expected: false,
+    },
+    {
+      name: 'regular: no encryption password → skip backup',
+      state: { pending: true },
+      settings: { hasPassword: false },
+      expected: false,
+    },
+    {
+      name: 'local-only mode → skip backup',
+      state: { pending: true },
+      settings: { offline: true },
+      expected: false,
+    },
+    {
+      name: 'trial mode → skip backup',
+      state: { pending: true },
+      settings: { tutorial: true },
+      expected: false,
+    },
+  ];
+
+  for (const { name, state, settings = {}, expected } of cases) {
+    it(name, () => {
+      expect(
+        shouldBackUpBeforeReport({ ...regular, ...state }, { ...options, ...settings }),
+      ).toBe(expected);
     });
   }
 });

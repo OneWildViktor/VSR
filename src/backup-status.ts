@@ -35,6 +35,14 @@ function formatFullBackupDateTime(value?: string | null): string {
   return date.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
+export function shouldBackUpBeforeReport(
+  state: Pick<DriveState, 'connected' | 'pending' | 'backingUp'>,
+  options: { offline: boolean; tutorial?: boolean; hasPassword: boolean },
+): boolean {
+  if (options.offline || options.tutorial || !options.hasPassword) return false;
+  return state.connected === true && state.pending && !state.backingUp;
+}
+
 export function getBackupStatusDisplay(
   state: Pick<
     DriveState,

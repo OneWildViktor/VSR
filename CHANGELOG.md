@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.7.2-beta] - 2026-12-30
+
+### Fixed
+
+- Generating a report no longer uploads another backup when the current data is already backed up.
+
 ## [4.7.1-beta] - 2026-12-30
 
 ### Changed
