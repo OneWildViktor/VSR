@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.4-beta] - 2026-12-30
+
+### Changed
+
+- Updated the Backups & data summary to “You have X days, X weeks and X events logged.”
+
 ## [4.13.3-beta] - 2026-12-30
 
 ### Changed

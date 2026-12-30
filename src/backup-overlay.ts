@@ -121,7 +121,7 @@ function backupOverlayContentHtml(ctx: AppContext): string {
         </div>
       </div>
 
-      <p class="hint">You have <strong>${entryCount}</strong> daily ${entryCount === 1 ? 'summary' : 'summaries'}, <strong>${weeklyReportCount}</strong> weekly ${weeklyReportCount === 1 ? 'report' : 'reports'} with notes and <strong>${refundCount}</strong> ${refundCount === 1 ? 'refund' : 'refunds'} logged. Backups are encrypted with your encryption password.</p>
+      <p class="hint">You have <strong>${entryCount}</strong> ${entryCount === 1 ? 'day' : 'days'}, <strong>${weeklyReportCount}</strong> ${weeklyReportCount === 1 ? 'week' : 'weeks'} and <strong>${refundCount}</strong> ${refundCount === 1 ? 'event' : 'events'} logged. Backups are encrypted with your encryption password.</p>
 
       <p class="form-error backup-action-error" id="backup-action-error" role="alert" hidden></p>
 
