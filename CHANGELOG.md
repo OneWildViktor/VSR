@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.6.1-beta] - 2026-12-30
+
+### Changed
+
+- Removed the Check for updates control from About.
+
 ## [4.6.0-beta] - 2026-12-30
 
 ### Added

@@ -189,64 +189,6 @@ function checkForUpdate(): void {
   void detectVersionMismatch();
 }
 
-export type AppUpdateCheckResult = 'available' | 'up-to-date' | 'unavailable';
-
-export async function checkForAppUpdate(): Promise<AppUpdateCheckResult> {
-  if (isTutorialMode()) return 'unavailable';
-  if (updateAvailable || registration?.waiting) {
-    updateAvailable = true;
-    renderUpdateButton();
-    return 'available';
-  }
-  if (applyingUpdate) return 'unavailable';
-  let registrationChecked = false;
-  if (registration) {
-    try {
-      await registration.update();
-      registrationChecked = true;
-    } catch {
-      /* fall through to version.json */
-    }
-    if (updateAvailable || registration.waiting) {
-      updateAvailable = true;
-      renderUpdateButton();
-      return 'available';
-    }
-  }
-  const versionState = await detectVersionMismatch();
-  if (versionState === 'different') return 'available';
-  const installing = registration?.installing;
-  if (registration && installing) {
-    return new Promise<AppUpdateCheckResult>((resolve) => {
-      let settled = false;
-      const finish = (result: AppUpdateCheckResult): void => {
-        if (settled) return;
-        settled = true;
-        window.clearTimeout(timer);
-        installing.removeEventListener('statechange', onStateChange);
-        resolve(result);
-      };
-      const onStateChange = (): void => {
-        if (installing.state === 'installed' || installing.state === 'activated') {
-          swUpdateReady = true;
-          updateAvailable = true;
-          renderUpdateButton();
-          finish('available');
-        } else if (installing.state === 'redundant') {
-          finish('up-to-date');
-        }
-      };
-      const timer = window.setTimeout(() => {
-        finish(updateAvailable ? 'available' : 'up-to-date');
-      }, 8000);
-      installing.addEventListener('statechange', onStateChange);
-      onStateChange();
-    });
-  }
-  if (registrationChecked || versionState === 'same') return 'up-to-date';
-  return 'unavailable';
-}
-
 function startUpdateWatchers(): void {
   if (watchersStarted) return;
   watchersStarted = true;
