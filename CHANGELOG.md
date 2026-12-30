@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.10-beta] - 2026-12-30
+
+### Changed
+
+- Updated the About dialog homepage link to use the OneWildViktor logo instead of a generic globe icon.
+
 ## [4.13.9-beta] - 2026-12-30
 
 ### Changed

@@ -2,8 +2,6 @@ import { esc, guardDialogBackdrop, isDialogBackdropClick } from './dom';
 import { icons } from './icons';
 import { APP_RELEASE } from './version';
 
-const globeIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 0 20M12 2a15.3 15.3 0 0 0 0 20"/></svg>`;
-
 export function aboutDialogHtml(): string {
   return `<dialog class="backup-dialog about-dialog" id="about-dialog" aria-labelledby="about-title">
     <div class="about-card">
@@ -22,7 +20,7 @@ export function aboutDialogHtml(): string {
           <strong>OneWildViktor</strong>
         </div>
         <div class="about-socials">
-          <a class="about-social" href="https://onewildviktor.uk/" target="_blank" rel="noopener noreferrer" aria-label="onewildviktor.uk" title="onewildviktor.uk">${globeIcon}</a>
+          <a class="about-social about-home" href="https://onewildviktor.uk/" target="_blank" rel="noopener noreferrer" aria-label="onewildviktor.uk" title="onewildviktor.uk">${icons.siteMark}</a>
           <a class="about-social" href="https://x.com/onewildviktor" target="_blank" rel="noopener noreferrer" aria-label="onewildviktor on X" title="X">${icons.xSocial}</a>
         </div>
       </div>

@@ -3315,6 +3315,12 @@ textarea.report-textarea {
   height: 16px;
 }
 
+.about-home svg {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+}
+
 .backup-block-hint {
   margin: 0;
   color: var(--muted);
