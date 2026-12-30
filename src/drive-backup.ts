@@ -324,7 +324,7 @@ export async function backupToDriveNow(
   options: { allowUpdate?: boolean } = {},
 ): Promise<DriveBackupResult> {
   if (isOfflineMode()) {
-    throw new Error('Google Drive backups are off in offline mode.');
+    throw new Error('Google Drive backups are off in local-only mode.');
   }
   if (!(await checkConnected(true))) {
     throw new Error('Connect Google Drive before backing up.');

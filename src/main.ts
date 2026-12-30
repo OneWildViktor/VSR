@@ -244,9 +244,9 @@ function offlineDialogHtml(): string {
     <div class="backup-dialog-card offline-dialog-card">
       <button type="button" class="icon-btn offline-dialog-close" id="offline-dialog-close" aria-label="Close offline options" title="Close">${icons.x}</button>
       <span class="offline-dialog-icon" aria-hidden="true">${icons.cloud}</span>
-      <p class="eyebrow">Offline mode</p>
+      <p class="eyebrow">Local only</p>
       <h2 id="offline-dialog-title">Back up with Google Drive</h2>
-      <p class="muted">Your data is stored only on this device and automatic backups are off. Connect your own Google Drive to turn on automatic encrypted backups and use your data across devices.</p>
+      <p class="muted">Your data stays on this device and automatic backups are off. Connect your own Google Drive to turn on automatic encrypted backups and use your data across devices.</p>
       <div class="backup-dialog-actions offline-dialog-actions">
         <button type="button" class="btn primary block" id="offline-dialog-connect">${icons.cloud}<span>Connect Google Drive</span></button>
       </div>
@@ -528,7 +528,7 @@ function buildShell(): void {
           <span class="brand-mark" aria-hidden="true">${icons.report}</span>
           <span class="brand-copy">
             <span class="brand-name">${esc(APP_NAME)}${APP_RELEASE.endsWith('-beta') ? '<sup class="brand-beta">beta</sup>' : ''}</span>
-            ${tutorialMode ? '<span class="brand-subtitle">Trial mode</span>' : offlineMode ? '<span class="brand-subtitle">Offline mode</span>' : ''}
+            ${tutorialMode ? '<span class="brand-subtitle">Trial mode</span>' : offlineMode ? '<span class="brand-subtitle">Local only</span>' : ''}
           </span>
         </div>
         <div class="topbar-right">
@@ -542,7 +542,7 @@ function buildShell(): void {
             tutorialMode
               ? `<button type="button" class="tutorial-exit-fab" id="tutorial-exit-fab">Exit trial mode</button>`
               : offlineMode
-                ? `<button type="button" class="offline-mode-btn" id="offline-mode-btn" aria-haspopup="dialog" aria-controls="offline-dialog" title="Offline mode — automatic backups are off">Offline</button>`
+                ? `<button type="button" class="offline-mode-btn" id="offline-mode-btn" aria-haspopup="dialog" aria-controls="offline-dialog" title="Local only — automatic backups are off">Local only</button>`
                 : ''
           }
           <button type="button" class="site-link" id="site-about-btn" aria-haspopup="dialog" aria-controls="about-dialog" aria-label="About" title="About">

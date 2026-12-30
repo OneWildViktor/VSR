@@ -19,9 +19,10 @@ describe('legal pages', () => {
     expect(privacy).toContain('Google API Services User Data Policy');
     expect(privacy).toContain('Limited Use requirements');
     expect(flat(privacy)).toContain('You can optionally connect your own Google Drive');
-    expect(privacy).toContain('run the App fully offline');
+    expect(flat(privacy)).toContain('use the App on this device only with automatic backups off');
     expect(privacy).toContain('Google Drive backup is optional');
     expect(privacy).toContain('automatic backups are off');
+    expect(privacy).not.toContain('fully offline');
     expect(privacy).not.toContain('Connecting Google Drive is required to use the App');
     expect(privacy).not.toContain('local-first reporting app');
     expect(privacy).toContain('vsr-auth.onewildviktor.uk');
@@ -42,13 +43,14 @@ describe('legal pages', () => {
     expect(flat(privacy)).not.toContain('report-snapshots');
   });
 
-  it('ships the Google Drive connection gate with offline option and clear storage messaging', () => {
+  it('ships the start screen with a local-only option and clear storage messaging', () => {
     const connect = readFileSync(new URL('../connect.html', import.meta.url), 'utf8');
-    expect(connect).toContain('Connect Google Drive');
+    expect(connect).toContain('Get started');
+    expect(connect).toContain('connect-drive-btn');
     expect(connect).toContain('Try the app first');
-    expect(connect).toContain('Run it fully offline');
-    expect(connect).toContain('automatic backups are off');
-    expect(connect).toContain('has no servers of its own');
+    expect(connect).toContain('Use on this device only');
+    expect(connect).toContain('Automatic backups are off');
+    expect(connect).not.toContain('fully offline');
     expect(connect).toContain('connect-drive-btn');
     expect(connect).toContain('./privacy.html');
     expect(connect).toContain('./terms.html');
@@ -71,7 +73,8 @@ describe('legal pages', () => {
     expect(terms).toContain('Noncommercial Source License 1.0');
     expect(flat(terms)).toContain('separate paid commercial licence');
     expect(terms).toContain('Google Drive is optional');
-    expect(terms).toContain('run the App fully offline');
+    expect(terms).toContain('local-only mode');
+    expect(terms).not.toContain('fully offline');
     expect(flat(terms)).toContain('automatic backup file');
     expect(flat(terms)).toContain('backup files and folders from Google Drive');
     expect(flat(terms)).toContain('Delete local data only');

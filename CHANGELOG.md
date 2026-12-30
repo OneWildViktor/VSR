@@ -2,11 +2,17 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.3.1-beta] - 2026-12-30
+
+### Changed
+
+- Clarified local-only wording and simplified the start screen.
+
 ## [4.3.0-beta] - 2026-12-30
 
 ### Added
 
-- Fully offline mode with automatic backups off and an Offline button to connect Google Drive later.
+- Local-only mode with automatic backups off and a Local only button to connect Google Drive later.
 
 ## [4.2.2-beta] - 2026-12-30
 

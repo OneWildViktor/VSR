@@ -215,7 +215,7 @@ describe('Google Drive backup conflicts', () => {
 
     expect(storage.get('vsr:drive:pending')).toBeUndefined();
     expect(mocks.checkDriveConnection).not.toHaveBeenCalled();
-    await expect(driveBackup.backupToDriveNow()).rejects.toThrow('offline mode');
+    await expect(driveBackup.backupToDriveNow()).rejects.toThrow('local-only mode');
     expect(mocks.uploadAutomaticBackup).not.toHaveBeenCalled();
   });
 });

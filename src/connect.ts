@@ -250,8 +250,8 @@ offlineStartBtn.addEventListener('click', () => {
   clearTutorialMode();
   enableOfflineMode();
   offlineStartBtn.disabled = true;
-  offlineStartBtn.textContent = 'Opening offline…';
-  setStatus('Offline mode — data stays on this device and automatic backups are off.');
+  offlineStartBtn.textContent = 'Opening…';
+  setStatus('Data stays on this device and automatic backups are off.');
   goToApp(250);
 });
 
