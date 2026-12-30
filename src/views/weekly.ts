@@ -355,8 +355,7 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
   root.innerHTML = `
     <section class="page-head weekly-head">
       <div>
-        <p class="eyebrow">Weekly report</p>
-        <h1>Weekly report workspace</h1>
+        <p class="eyebrow">Weekly wrap-up</p>
         <p class="lede">Log the week's total and write each report section.</p>
       </div>
     </section>

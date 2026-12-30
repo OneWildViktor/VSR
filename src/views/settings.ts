@@ -19,7 +19,6 @@ export function renderSettings(root: HTMLElement, ctx: AppContext): void {
   root.innerHTML = `
     <section class="page-head">
       <p class="eyebrow">Settings</p>
-      <h1>Set up Vik's Store Report</h1>
     </section>
 
     <form class="settings-form" id="settings-form" novalidate autocomplete="off">

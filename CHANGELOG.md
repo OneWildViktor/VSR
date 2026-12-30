@@ -2,6 +2,13 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.7-beta] - 2026-12-30
+
+### Changed
+
+- Removed the large page titles from Daily, Weekly, Preview and Settings headers.
+- Renamed the Weekly orange eyebrow to **Weekly wrap-up**.
+
 ## [4.13.6-beta] - 2026-12-30
 
 ### Changed
