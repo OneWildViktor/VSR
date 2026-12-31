@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.20-beta] - 2026-12-31
+
+### Changed
+
+- Google Drive backup restores now skip the confirmation unless local data is more recent than the backup; when newer, a short prompt asks whether to proceed.
+
 ## [4.13.19-beta] - 2026-12-31
 
 ### Fixed

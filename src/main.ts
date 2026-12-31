@@ -3,7 +3,7 @@ import type { AppContext, Tab, UiState } from './app';
 import { aboutDialogHtml, initAboutDialog } from './about';
 import {
   backupOverlayHtml,
-  buildRestoreConfirmation,
+  buildRestorePrompt,
   initBackupOverlay,
 } from './backup-overlay';
 import { getBackupStatusDisplay } from './backup-status';
@@ -432,19 +432,17 @@ function initDriveConflictDialog(): void {
     imported: ImportedBackup,
     file: Awaited<ReturnType<typeof restoreDriveBackupBytes>>,
   ): Promise<void> => {
-    let currentImageCount = 0;
+    let currentReceipts: ReceiptRecord[] = [];
     try {
-      currentImageCount = (await readDatabaseSnapshot()).receipts.length;
+      currentReceipts = (await readDatabaseSnapshot()).receipts;
     } catch {
-      /* still allow restore without image count */
+      /* still allow restore without receipt timestamps */
     }
-    const confirmed = window.confirm(
-      buildRestoreConfirmation(ctx.data, currentImageCount, imported, {
-        fromDrive: true,
-        modifiedTime: file.modifiedTime,
-      }),
-    );
-    if (!confirmed) return;
+    const confirmation = buildRestorePrompt(ctx.data, currentReceipts, imported, {
+      fromDrive: true,
+      modifiedTime: file.modifiedTime,
+    });
+    if (confirmation && !window.confirm(confirmation)) return;
     if (!(await ctx.replaceData(imported.data, imported.receipts))) {
       showError('Could not replace this device’s data with the Drive backup.');
       return;

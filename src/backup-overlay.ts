@@ -36,7 +36,7 @@ import {
 import { clearOfflineMode, isOfflineMode } from './offline-mode';
 import { saveBinaryFile } from './platform';
 import { countWeeklyReports, emptyData, normalizeData } from './store';
-import type { AppData } from './types';
+import type { AppData, ReceiptRecord } from './types';
 
 function pluralize(count: number, singular: string, plural: string): string {
   return `${count} ${count === 1 ? singular : plural}`;
@@ -52,27 +52,62 @@ export interface RestoreConfirmationSource {
   modifiedTime?: string;
 }
 
+export const NEWER_DATA_RESTORE_PROMPT =
+  'Current data is more recent than this backup.\n\nDo you want to proceed?';
+
+export function latestLocalDataTimestamp(
+  data: AppData,
+  receipts: ReceiptRecord[],
+): number | null {
+  let latest: number | null = null;
+  const consider = (value: string | undefined): void => {
+    if (!value) return;
+    const time = Date.parse(value);
+    if (Number.isNaN(time)) return;
+    if (latest === null || time > latest) latest = time;
+  };
+  for (const entry of Object.values(data.entries)) consider(entry.updatedAt);
+  for (const receipt of receipts) consider(receipt.createdAt);
+  return latest;
+}
+
+export function isLocalDataNewerThanBackup(
+  data: AppData,
+  receipts: ReceiptRecord[],
+  backupModifiedTime?: string,
+): boolean {
+  if (!backupModifiedTime) return false;
+  const backupTime = Date.parse(backupModifiedTime);
+  if (Number.isNaN(backupTime)) return false;
+  const localTime = latestLocalDataTimestamp(data, receipts);
+  return localTime !== null && localTime > backupTime;
+}
+
 export function buildRestoreConfirmation(
   currentData: AppData,
   currentImageCount: number,
   imported: ImportedBackup,
   source: RestoreConfirmationSource,
 ): string {
+  if (source.fromDrive) return NEWER_DATA_RESTORE_PROMPT;
   const currentCounts = describeData(currentData, currentImageCount);
   const backupCounts = describeData(imported.data, imported.receipts.length);
-  if (source.fromDrive) {
-    const date = source.modifiedTime ? new Date(source.modifiedTime) : null;
-    const when =
-      date && !Number.isNaN(date.getTime())
-        ? date.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
-        : '';
-    const heading = when
-      ? `Restore Google Drive backup from ${when}?`
-      : 'Restore the latest Google Drive backup?';
-    return `${heading}\n\nThis will replace ${currentCounts} on this device with the backup’s ${backupCounts}.\n\nYour current daily summaries, refunds, receipt photos, weekly report notes and settings will be overwritten.`;
-  }
   const label = source.filename ? ` “${source.filename}”` : '';
   return `Replace all current data and images with the backup${label}?\n\nThis will replace ${currentCounts} on this device with the backup’s ${backupCounts}.\n\nYour current daily summaries, refunds, receipt photos, weekly report notes and settings will be overwritten.`;
+}
+
+export function buildRestorePrompt(
+  currentData: AppData,
+  currentReceipts: ReceiptRecord[],
+  imported: ImportedBackup,
+  source: RestoreConfirmationSource,
+): string | null {
+  if (source.fromDrive) {
+    return isLocalDataNewerThanBackup(currentData, currentReceipts, source.modifiedTime)
+      ? NEWER_DATA_RESTORE_PROMPT
+      : null;
+  }
+  return buildRestoreConfirmation(currentData, currentReceipts.length, imported, source);
 }
 
 export function drivePresenceMessage(presence: DrivePresence | null | undefined): string {
@@ -452,16 +487,14 @@ function initBackupOverlayContent(
     imported: ImportedBackup,
     source: RestoreConfirmationSource,
   ): Promise<void> => {
-    let currentImageCount = 0;
+    let currentReceipts: ReceiptRecord[] = [];
     try {
-      currentImageCount = (await readDatabaseSnapshot()).receipts.length;
+      currentReceipts = (await readDatabaseSnapshot()).receipts;
     } catch {
-      /* confirmation can still show counts without the image number */
+      /* confirmation can still use local app data without receipt timestamps */
     }
-    const ok = window.confirm(
-      buildRestoreConfirmation(ctx.data, currentImageCount, imported, source),
-    );
-    if (!ok) return;
+    const confirmation = buildRestorePrompt(ctx.data, currentReceipts, imported, source);
+    if (confirmation && !window.confirm(confirmation)) return;
     if (await ctx.replaceData(imported.data, imported.receipts)) {
       if (source.fromDrive) clearPendingAutoBackup();
       else scheduleAutoBackup();
