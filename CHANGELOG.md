@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.27-beta] - 2026-12-31
+
+### Changed
+
+- Moved the update loading bar directly beneath the pulsing app icon, centered like an Apple update screen.
+
 ## [4.13.26-beta] - 2026-12-31
 
 ### Changed
