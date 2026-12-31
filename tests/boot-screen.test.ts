@@ -24,6 +24,8 @@ describe('app boot screen', () => {
     expect(appUpdate).not.toContain('update-version');
     expect(styles).toContain('.update-animation-logo');
     expect(styles).toContain('.update-animation-bar');
+    expect(styles).toContain('animation: update-animation-progress 1.1s ease-out forwards !important');
+    expect(styles).toContain('animation: boot-pulse 1.5s ease-in-out infinite !important');
     expect(connect).toContain('.update-animation-logo');
     expect(connect).toContain('.update-animation-bar');
   });

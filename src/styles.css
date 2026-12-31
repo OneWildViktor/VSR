@@ -3862,6 +3862,15 @@ textarea.report-textarea {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+
+  .boot-logo,
+  .update-animation-logo {
+    animation: boot-pulse 1.5s ease-in-out infinite !important;
+  }
+
+  .update-animation-bar span {
+    animation: update-animation-progress 1.1s ease-out forwards !important;
+  }
 }
 
 .takings-card {

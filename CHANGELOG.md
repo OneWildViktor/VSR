@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.28-beta] - 2026-12-31
+
+### Fixed
+
+- Kept the boot icon pulse and update loading-bar animation running when Reduce Motion is enabled, so the progress bar no longer finishes instantly and looks static.
+
 ## [4.13.27-beta] - 2026-12-31
 
 ### Changed
