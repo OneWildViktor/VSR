@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 const connect = readFileSync(new URL('../connect.html', import.meta.url), 'utf8');
 const connectScript = readFileSync(new URL('../src/connect.ts', import.meta.url), 'utf8');
 const backupOverlay = readFileSync(new URL('../src/backup-overlay.ts', import.meta.url), 'utf8');
+const appUpdate = readFileSync(new URL('../src/app-update.ts', import.meta.url), 'utf8');
 
 describe('start screen', () => {
   it('drops the intro lede and only explains trial mode', () => {
@@ -36,6 +37,33 @@ describe('start screen', () => {
     expect(connect).toContain('aria-label="Encryption password"');
     expect(connect).not.toContain('Enter your encryption password');
     expect(connect).not.toContain('<label for="restore-password">');
+  });
+
+  it('uses the About-style hero and moves legal links outside the card', () => {
+    expect(connect).not.toContain('<h1>Get started</h1>');
+    expect(connect).not.toContain('Get started ·');
+    expect(connect).toContain('<h1 class="hero-title">Vik’s Store Report</h1>');
+    expect(connect).toContain('Shop report generator');
+    expect(connect.indexOf('</main>')).toBeLessThan(connect.indexOf('<footer class="legal-links">'));
+  });
+
+  it('shows a GitHub icon and swaps the version pill for an update pill', () => {
+    expect(connect).not.toContain('GitHub ↗');
+    expect(connect).not.toContain('connect-version-link');
+    expect(connect).toContain('aria-label="GitHub repository"');
+    expect(connect).toContain('id="connect-version"');
+    expect(connect).toContain('id="app-update-btn"');
+    expect(connect).toContain('class="version-link update-pill"');
+  });
+
+  it('reuses the in-app update handler without the old login dialog', () => {
+    expect(connect).not.toContain('id="update-popup"');
+    expect(connect).toContain('update-animation');
+    expect(connectScript).toContain("import { initAppUpdateHandler } from './app-update'");
+    expect(connectScript).toContain('void initAppUpdateHandler();');
+    expect(connectScript).not.toContain('showUpdatePopup');
+    expect(connectScript).not.toContain('applyConnectUpdate');
+    expect(appUpdate).toContain("document.querySelector<HTMLElement>('#connect-version')");
   });
 });
 

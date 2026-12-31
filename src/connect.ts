@@ -21,6 +21,7 @@ import {
 } from './google-drive';
 import { markOnboardingSeen } from './onboarding';
 import { clearOfflineMode, enableOfflineMode } from './offline-mode';
+import { initAppUpdateHandler } from './app-update';
 import { countWeeklyReports, emptyData, normalizeData } from './store';
 import { clearTutorialMode, startTutorial } from './tutorial-mode';
 import { APP_RELEASE } from './version';
@@ -43,16 +44,14 @@ const keepLocalBtn = document.querySelector<HTMLButtonElement>('#keep-local-btn'
 const replaceDriveBtn = document.querySelector<HTMLButtonElement>('#replace-drive-btn')!;
 const otherAccountBtn = document.querySelector<HTMLButtonElement>('#restore-other-account-btn')!;
 const startFreshBtn = document.querySelector<HTMLButtonElement>('#restore-start-fresh-btn')!;
-const updatePopup = document.querySelector<HTMLDivElement>('#update-popup')!;
-const updatePopupBtn = document.querySelector<HTMLButtonElement>('#update-popup-btn')!;
-const updatePopupLater = document.querySelector<HTMLButtonElement>('#update-popup-later')!;
 const tutorialStartBtn = document.querySelector<HTMLButtonElement>('#tutorial-start-btn')!;
 const offlineStartBtn = document.querySelector<HTMLButtonElement>('#offline-start-btn')!;
+const versionText = document.querySelector<HTMLSpanElement>('#connect-version')!;
+
+versionText.textContent = APP_RELEASE;
 
 let pendingBackup: DriveBackupFile | null = null;
 let openingTimer: number | undefined;
-let connectServiceWorker: ServiceWorkerRegistration | null = null;
-let applyingUpdate = false;
 
 function resetConnectButton(): void {
   button.disabled = false;
@@ -409,107 +408,6 @@ function handleRedirectAuthResult(authStatus: string, detail: string, session: s
   );
 }
 
-function showUpdatePopup(): void {
-  if (applyingUpdate || !updatePopup.hidden) return;
-  updatePopup.hidden = false;
-  requestAnimationFrame(() => {
-    if (!updatePopup.hidden) updatePopupBtn.focus();
-  });
-}
-
-function hideUpdatePopup(): void {
-  if (applyingUpdate) return;
-  updatePopup.hidden = true;
-}
-
-async function applyConnectUpdate(): Promise<void> {
-  if (applyingUpdate) return;
-  applyingUpdate = true;
-  updatePopupBtn.disabled = true;
-  updatePopupLater.disabled = true;
-  updatePopupBtn.textContent = 'Updating…';
-  try {
-    const registration =
-      connectServiceWorker ?? (await navigator.serviceWorker.getRegistration().catch(() => undefined));
-    if (registration) {
-      await registration.update().catch(() => undefined);
-      const worker = registration.waiting ?? registration.installing;
-      if (worker) {
-        await new Promise<void>((resolve) => {
-          let settled = false;
-          const finish = (): void => {
-            if (settled) return;
-            settled = true;
-            window.clearTimeout(timer);
-            navigator.serviceWorker.removeEventListener('controllerchange', finish);
-            resolve();
-          };
-          const timer = window.setTimeout(finish, 4000);
-          navigator.serviceWorker.addEventListener('controllerchange', finish);
-          const skipWaiting = (): void => {
-            if (worker.state === 'installed') worker.postMessage({ type: 'SKIP_WAITING' });
-            else if (worker.state === 'activated') finish();
-          };
-          if (worker.state === 'installed') skipWaiting();
-          else worker.addEventListener('statechange', skipWaiting);
-        });
-      } else {
-        const registrations = await navigator.serviceWorker.getRegistrations().catch(() => []);
-        await Promise.all(registrations.map((item) => item.unregister().catch(() => false)));
-        if ('caches' in window) {
-          const keys = await caches.keys().catch(() => []);
-          await Promise.all(keys.map((key) => caches.delete(key).catch(() => false)));
-        }
-      }
-    }
-  } catch {
-    /* Reloading still gives the browser a chance to fetch fresh files. */
-  }
-  window.location.reload();
-}
-
-function refreshConnectServiceWorker(): void {
-  if (!('serviceWorker' in navigator)) return;
-  void navigator.serviceWorker
-    .register('./sw.js')
-    .then((registration) => {
-      connectServiceWorker = registration;
-      if (registration.waiting) showUpdatePopup();
-      registration.addEventListener('updatefound', () => {
-        const installing = registration.installing;
-        if (!installing) return;
-        installing.addEventListener('statechange', () => {
-          if (installing.state === 'installed' && navigator.serviceWorker.controller) {
-            showUpdatePopup();
-          }
-        });
-      });
-      void registration
-        .update()
-        .then(() => {
-          if (registration.waiting) showUpdatePopup();
-        })
-        .catch(() => undefined);
-    })
-    .catch(() => undefined);
-}
-
-async function checkLatestConnectVersion(): Promise<void> {
-  try {
-    const response = await fetch(`./version.json?ts=${Date.now()}`, { cache: 'no-store' });
-    if (!response.ok) return;
-    const data = (await response.json()) as { release?: unknown };
-    if (typeof data.release === 'string' && data.release !== APP_RELEASE) showUpdatePopup();
-  } catch {
-    /* Version check is best-effort. */
-  }
-}
-
-updatePopupBtn.addEventListener('click', () => {
-  void applyConnectUpdate();
-});
-updatePopupLater.addEventListener('click', hideUpdatePopup);
-
 restoreDialog.addEventListener('cancel', (event) => {
   event.preventDefault();
 });
@@ -517,8 +415,7 @@ restoreChoiceDialog.addEventListener('cancel', (event) => {
   event.preventDefault();
 });
 
-refreshConnectServiceWorker();
-void checkLatestConnectVersion();
+void initAppUpdateHandler();
 
 const initialParams = new URLSearchParams(window.location.search);
 const initialHashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));

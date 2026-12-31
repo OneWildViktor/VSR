@@ -131,6 +131,8 @@ function renderUpdateButton(): void {
   if (icon) icon.innerHTML = controls.updateIcon === 'spinner' ? icons.spinner : icons.download;
   const label = button.querySelector<HTMLSpanElement>('.app-update-label');
   if (label) label.textContent = controls.updateLabel;
+  const connectVersion = document.querySelector<HTMLElement>('#connect-version');
+  if (connectVersion) connectVersion.hidden = true;
   button.title = controls.updateTitle;
   button.setAttribute('aria-label', controls.updateAriaLabel);
 }

@@ -50,7 +50,9 @@ describe('legal pages', () => {
 
   it('ships the start screen with a local-only option and clear storage messaging', () => {
     const connect = readFileSync(new URL('../connect.html', import.meta.url), 'utf8');
-    expect(connect).toContain('Get started');
+    expect(connect).toContain('class="hero-title"');
+    expect(connect).toContain('Vik’s Store Report');
+    expect(connect).not.toContain('<h1>Get started</h1>');
     expect(connect).toContain('connect-drive-btn');
     expect(connect).toContain('Try the app first');
     expect(connect).toContain('Local session only');

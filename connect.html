@@ -7,7 +7,7 @@
     <meta name="description" content="Start Vik’s Store Report with Google Drive backups or a local session only." />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
-    <title>Get started · Vik’s Store Report</title>
+    <title>Vik’s Store Report</title>
     <style>
       :root {
         --bg: #f5f3f0;
@@ -21,6 +21,9 @@
         --brand: #d95824;
         --brand-strong: #9f3300;
         --brand-soft: #fdf0e8;
+        --gold: #df8854;
+        --positive: #1e7a45;
+        --positive-soft: #e7f4ec;
         --danger: #b42318;
         --font:
           ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
@@ -52,31 +55,65 @@
         width: min(520px, 100%);
       }
 
-      .brand {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-        margin-bottom: 18px;
-        color: var(--ink);
-        font-size: 15px;
-        font-weight: 760;
-        letter-spacing: -0.01em;
-      }
-
-      .brand img {
-        width: 28px;
-        height: 28px;
-        border-radius: 8px;
-      }
-
       .card {
-        padding: clamp(24px, 6vw, 38px);
+        overflow: hidden;
         border: 1px solid var(--line);
-        border-radius: 22px;
+        border-radius: 24px;
         background: var(--surface);
         box-shadow: 0 26px 60px -36px rgba(28, 24, 23, 0.42);
         text-align: center;
+      }
+
+      .hero {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 28px 24px 24px;
+        overflow: hidden;
+        text-align: center;
+        background:
+          radial-gradient(circle at 82% 8%, #ffd7b9 0, transparent 42%),
+          linear-gradient(150deg, #fff5ed 0%, #ffe8d8 55%, #ffdcc5 100%);
+      }
+
+      .hero::after {
+        content: '';
+        position: absolute;
+        right: -45px;
+        bottom: -55px;
+        width: 130px;
+        height: 130px;
+        border-radius: 50%;
+        background: rgba(217, 88, 36, 0.12);
+      }
+
+      .hero-logo {
+        width: 62px;
+        height: 62px;
+        border-radius: 16px;
+        box-shadow:
+          0 12px 24px -10px rgba(159, 51, 0, 0.5),
+          inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      }
+
+      .hero-kicker {
+        margin: 15px 0 4px;
+        color: #a53f12;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 0.13em;
+        line-height: 1.4;
+        text-transform: uppercase;
+      }
+
+      .hero-title {
+        margin: 0;
+        color: #211b18;
+        font-size: 24px;
+        font-weight: 800;
+        letter-spacing: -0.035em;
+        line-height: 1.15;
       }
 
       .eyebrow {
@@ -88,17 +125,14 @@
         text-transform: uppercase;
       }
 
-      h1 {
-        margin: 0;
-        font-size: clamp(27px, 6vw, 36px);
-        line-height: 1.1;
-        letter-spacing: -0.035em;
+      .card-body {
+        padding: 24px clamp(20px, 5vw, 28px) 22px;
       }
 
       .actions {
         display: grid;
         gap: 16px;
-        margin-top: 22px;
+        margin-top: 0;
       }
 
       .option {
@@ -138,7 +172,10 @@
       }
 
       .btn:focus-visible,
-      .link-btn:focus-visible {
+      .link-btn:focus-visible,
+      .version-link:focus-visible,
+      .meta-social:focus-visible,
+      .legal-links a:focus-visible {
         outline: 2px solid var(--brand);
         outline-offset: 2px;
       }
@@ -336,9 +373,11 @@
         justify-content: center;
         flex-wrap: wrap;
         gap: 6px 10px;
-        margin-top: 18px;
+        margin: 16px 0 0;
+        padding: 0 4px;
         color: var(--muted);
         font-size: 12px;
+        text-align: center;
       }
 
       .legal-links a {
@@ -346,70 +385,412 @@
         text-underline-offset: 2px;
       }
 
-      .update-popup {
-        position: fixed;
-        inset: 0;
-        z-index: 50;
-        display: grid;
-        place-items: center;
-        padding: 16px;
-        background: rgba(18, 14, 13, 0.45);
-        -webkit-backdrop-filter: blur(3px);
-        backdrop-filter: blur(3px);
+      .meta-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px 16px;
+        padding: 15px 18px 16px;
+        border-top: 1px solid #f2e2d7;
+        background: #fffdfb;
+        text-align: left;
       }
 
-      .update-popup-card {
-        width: min(420px, 100%);
-        padding: 24px;
-        border: 1px solid var(--line);
-        border-radius: 18px;
-        background: var(--surface);
-        box-shadow: 0 26px 60px -24px rgba(28, 24, 23, 0.5);
-        text-align: center;
+      .meta-developer {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        text-align: left;
       }
 
-      .update-popup-icon {
-        display: inline-grid;
-        place-items: center;
-        width: 46px;
-        height: 46px;
-        margin-bottom: 12px;
-        border-radius: 14px;
+      .meta-developer span {
+        color: #927f74;
+        font-size: 9.5px;
+        font-weight: 750;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+      }
+
+      .meta-developer strong {
+        color: #211b18;
+        font-size: 13px;
+        font-weight: 750;
+      }
+
+      .meta-links {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-left: auto;
+      }
+
+      .version-link {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 26px;
+        padding: 5px 11px;
+        border: 1px solid rgba(159, 51, 0, 0.18);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.7);
+        color: #8c350c;
+        font: inherit;
+        font-size: 11px;
+        font-weight: 750;
+        line-height: 1.4;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+
+      .version-link.update-pill {
+        border-color: color-mix(in srgb, var(--brand) 48%, var(--line));
         background: var(--brand-soft);
+        color: var(--brand-strong);
+        cursor: pointer;
+      }
+
+      .version-link.update-pill:hover:not(:disabled) {
+        border-color: var(--brand);
+        background: #fbe4d6;
         color: var(--brand-strong);
       }
 
-      .update-popup-icon svg {
-        width: 22px;
-        height: 22px;
+      .version-link.update-pill:disabled {
+        opacity: 0.65;
+        cursor: progress;
       }
 
-      .update-popup-card h2 {
-        margin: 0;
-        font-size: 20px;
-        letter-spacing: -0.025em;
+      .update-pill .app-update-label {
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 1.4;
+        white-space: nowrap;
       }
 
-      .update-popup-card p {
-        margin: 8px auto 0;
-        max-width: 34ch;
-        color: var(--muted);
-        font-size: 13.5px;
-      }
-
-      .update-popup-actions {
+      .meta-socials {
         display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin-top: 18px;
+        gap: 7px;
       }
 
-      .update-popup-actions .btn {
-        flex: 1 1 130px;
-        width: auto;
-        min-height: 42px;
-        padding: 10px 14px;
-        font-size: 14px;
+      .meta-social {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border: 1px solid #ecd8ca;
+        border-radius: 11px;
+        background: #fff6ef;
+        color: #4c3529;
+        text-decoration: none;
+        transition:
+          background 0.15s ease,
+          border-color 0.15s ease,
+          color 0.15s ease;
+      }
+
+      .meta-social:hover,
+      .meta-social:focus-visible {
+        border-color: #e4c2ad;
+        background: #ffe7d5;
+        color: #a53f12;
+      }
+
+      .meta-social svg {
+        width: 16px;
+        height: 16px;
+      }
+
+      .meta-social.meta-home svg {
+        width: 20px;
+        height: 20px;
+        border-radius: 4px;
+      }
+
+      .update-animation {
+        position: fixed;
+        inset: 0;
+        z-index: 500;
+        display: grid;
+        place-items: center;
+        padding: 20px;
+        background: rgba(18, 14, 13, 0.58);
+        -webkit-backdrop-filter: blur(5px);
+        backdrop-filter: blur(5px);
+        opacity: 0;
+        animation: update-animation-in 0.24s ease forwards;
+      }
+
+      .update-animation.is-leaving {
+        animation: update-animation-out 0.24s ease forwards;
+      }
+
+      .update-animation-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        width: min(430px, 100%);
+        padding: 28px 24px 24px;
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        background: var(--surface);
+        color: var(--ink);
+        box-shadow: 0 30px 80px -24px rgba(0, 0, 0, 0.55);
+        text-align: center;
+        transform: translateY(10px) scale(0.97);
+        animation: update-animation-card-in 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.15) forwards;
+      }
+
+      .update-animation.is-leaving .update-animation-card {
+        animation: update-animation-card-out 0.24s ease forwards;
+      }
+
+      .update-animation-icon {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 56px;
+        height: 56px;
+        border-radius: 18px;
+        background: var(--brand-soft);
+        color: var(--brand-strong);
+        transition:
+          background 0.25s ease,
+          color 0.25s ease;
+      }
+
+      .update-animation-spinner,
+      .update-animation-check {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        transition:
+          opacity 0.2s ease,
+          transform 0.25s ease;
+      }
+
+      .update-animation-spinner svg {
+        width: 26px;
+        height: 26px;
+        animation: spin 1s linear infinite;
+      }
+
+      .update-animation-check {
+        opacity: 0;
+        transform: scale(0.5);
+      }
+
+      .update-animation-check svg {
+        width: 28px;
+        height: 28px;
+        stroke-width: 2.4;
+      }
+
+      .update-animation.is-done .update-animation-icon {
+        background: var(--positive-soft);
+        color: var(--positive);
+      }
+
+      .update-animation.is-done .update-animation-spinner {
+        opacity: 0;
+        transform: scale(0.6);
+      }
+
+      .update-animation.is-done .update-animation-check {
+        opacity: 1;
+        transform: scale(1);
+        animation: update-animation-pop 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+      }
+
+      .update-animation-copy {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 7px;
+      }
+
+      .update-animation-title {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 720;
+        line-height: 1.2;
+      }
+
+      .update-animation-versions {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 7px;
+        margin: 0;
+        font-size: 12px;
+        font-weight: 650;
+      }
+
+      .update-version {
+        display: inline-flex;
+        align-items: center;
+        min-height: 24px;
+        padding: 3px 9px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--surface-2);
+        color: var(--muted);
+      }
+
+      .update-version-to {
+        border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
+        background: var(--brand-soft);
+        color: var(--brand-strong);
+        transition:
+          background 0.25s ease,
+          color 0.25s ease,
+          border-color 0.25s ease;
+      }
+
+      .update-animation.is-done .update-version-to {
+        border-color: color-mix(in srgb, var(--positive) 35%, var(--line));
+        background: var(--positive-soft);
+        color: var(--positive);
+      }
+
+      .update-version-arrow {
+        color: var(--faint);
+      }
+
+      .update-animation-bar {
+        width: 100%;
+        height: 6px;
+        border-radius: 999px;
+        background: var(--surface-2);
+        overflow: hidden;
+      }
+
+      .update-animation-bar span {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, var(--brand), var(--gold));
+        transform-origin: left center;
+        animation: update-animation-progress 1.1s ease-out forwards;
+      }
+
+      .update-animation.is-done .update-animation-bar span {
+        background: var(--positive);
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      @keyframes update-animation-in {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+
+      @keyframes update-animation-out {
+        to {
+          opacity: 0;
+        }
+      }
+
+      @keyframes update-animation-card-in {
+        to {
+          transform: none;
+        }
+      }
+
+      @keyframes update-animation-card-out {
+        to {
+          opacity: 0;
+          transform: translateY(6px) scale(0.98);
+        }
+      }
+
+      @keyframes update-animation-progress {
+        from {
+          transform: scaleX(0);
+        }
+        to {
+          transform: scaleX(1);
+        }
+      }
+
+      @keyframes update-animation-pop {
+        0% {
+          transform: scale(0.45);
+        }
+        65% {
+          transform: scale(1.12);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+
+      @media (max-width: 460px) {
+        .meta-footer {
+          gap: 8px 10px;
+          padding: 12px 12px 13px;
+        }
+
+        .meta-developer {
+          flex-shrink: 0;
+        }
+
+        .meta-developer span {
+          font-size: 8.5px;
+        }
+
+        .meta-developer strong {
+          font-size: 12px;
+        }
+
+        .meta-links {
+          gap: 6px;
+        }
+
+        .version-link {
+          min-height: 24px;
+          padding: 4px 9px;
+          font-size: 10.5px;
+        }
+
+        .update-pill .app-update-label {
+          font-size: 10.5px;
+        }
+
+        .meta-socials {
+          gap: 5px;
+        }
+
+        .meta-social {
+          width: 30px;
+          height: 30px;
+          border-radius: 9px;
+        }
+
+        .meta-social svg {
+          width: 14px;
+          height: 14px;
+        }
+
+        .meta-social.meta-home svg {
+          width: 17px;
+          height: 17px;
+        }
       }
 
       @media (max-width: 420px) {
@@ -421,41 +802,64 @@
   </head>
   <body>
     <div class="shell">
-      <div class="brand">
-        <img src="./favicon.svg" alt="" />
-        <span>Vik’s Store Report</span>
-      </div>
-
       <main class="card">
-        <h1>Get started</h1>
+        <header class="hero">
+          <img class="hero-logo" src="./favicon.svg" alt="" />
+          <p class="hero-kicker">Shop report generator</p>
+          <h1 class="hero-title">Vik’s Store Report</h1>
+        </header>
 
-        <div class="actions">
-          <div class="option">
-            <button type="button" class="btn" id="connect-drive-btn" disabled>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
-                <path d="M12 12v5M9.5 14.5 12 12l2.5 2.5" />
-              </svg>
-              <span id="connect-drive-label">Checking connection…</span>
-            </button>
-          </div>
-          <p class="status" id="connect-status" role="status" aria-live="polite"></p>
-          <div class="option">
-            <button type="button" class="btn option-btn" id="offline-start-btn">Local session only</button>
-          </div>
-          <div class="choice-divider" aria-hidden="true">or</div>
-          <div class="option">
-            <button type="button" class="btn option-btn" id="tutorial-start-btn">Try the app first</button>
-            <p class="option-hint">A trial mode with sample data and a tutorial on how to use VSR.</p>
+        <div class="card-body">
+          <div class="actions">
+            <div class="option">
+              <button type="button" class="btn" id="connect-drive-btn" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+                  <path d="M12 12v5M9.5 14.5 12 12l2.5 2.5" />
+                </svg>
+                <span id="connect-drive-label">Checking connection…</span>
+              </button>
+            </div>
+            <p class="status" id="connect-status" role="status" aria-live="polite"></p>
+            <div class="option">
+              <button type="button" class="btn option-btn" id="offline-start-btn">Local session only</button>
+            </div>
+            <div class="choice-divider" aria-hidden="true">or</div>
+            <div class="option">
+              <button type="button" class="btn option-btn" id="tutorial-start-btn">Try the app first</button>
+              <p class="option-hint">A trial mode with sample data and a tutorial on how to use VSR.</p>
+            </div>
           </div>
         </div>
 
-        <footer class="legal-links">
-          <a href="./privacy.html">Privacy Policy</a>
-          <span aria-hidden="true">·</span>
-          <a href="./terms.html">Terms of Service</a>
+        <footer class="meta-footer">
+          <div class="meta-developer">
+            <span>Built by</span>
+            <strong>OneWildViktor</strong>
+          </div>
+          <div class="meta-links">
+            <span class="version-link" id="connect-version"></span>
+            <button type="button" class="version-link update-pill" id="app-update-btn" hidden title="App Update — click to install" aria-label="App update available. Update now."><span class="app-update-label">Update available</span></button>
+            <div class="meta-socials">
+              <a class="meta-social meta-home" href="https://onewildviktor.uk/" target="_blank" rel="noopener noreferrer" aria-label="onewildviktor.uk" title="onewildviktor.uk">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 128 128" aria-hidden="true" focusable="false"><rect x="4" y="4" width="120" height="120" rx="30" fill="#173b57"/><g transform="translate(-5.54 0.38) scale(1.1036)"><path d="M 18 62 C 26 88 36 94 45 86 C 53 79 55 68 60 56 C 65 45 71 45 77 58 C 83 72 88 83 95 75 C 101 68 104 48 110 26" fill="none" stroke="#f4efe4" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><circle cx="18" cy="62" r="7.48" fill="#d9f26b"/></g></svg>
+              </a>
+              <a class="meta-social" href="https://github.com/OneWildViktor/VSR" target="_blank" rel="noopener noreferrer" aria-label="GitHub repository" title="GitHub">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.75 2.68 1.24 3.34.95.1-.74.4-1.24.72-1.53-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .96-.31 3.15 1.18a10.9 10.9 0 0 1 5.74 0c2.18-1.49 3.14-1.18 3.14-1.18.63 1.59.24 2.76.12 3.05.74.8 1.18 1.83 1.18 3.09 0 4.42-2.69 5.39-5.25 5.68.41.35.77 1.05.77 2.12 0 1.53-.01 2.76-.01 3.14 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+              </a>
+              <a class="meta-social" href="https://x.com/onewildviktor" target="_blank" rel="noopener noreferrer" aria-label="onewildviktor on X" title="X">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg>
+              </a>
+            </div>
+          </div>
         </footer>
       </main>
+
+      <footer class="legal-links">
+        <a href="./privacy.html">Privacy Policy</a>
+        <span aria-hidden="true">·</span>
+        <a href="./terms.html">Terms of Service</a>
+      </footer>
     </div>
 
     <dialog class="restore-dialog" id="restore-dialog" aria-label="Encrypted backup">
@@ -484,22 +888,6 @@
         </div>
       </section>
     </dialog>
-
-    <div class="update-popup" id="update-popup" role="dialog" aria-modal="true" aria-labelledby="update-popup-title" hidden>
-      <div class="update-popup-card">
-        <span class="update-popup-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 12a9 9 0 0 1-15.5 6.3L3 16M3 12a9 9 0 0 1 15.5-6.3L21 8M3 16v4h4M21 8V4h-4" />
-          </svg>
-        </span>
-        <h2 id="update-popup-title">Update available</h2>
-        <p>A newer version of Vik’s Store Report is ready. Update to continue with the latest version.</p>
-        <div class="update-popup-actions">
-          <button type="button" class="btn secondary" id="update-popup-later">Later</button>
-          <button type="button" class="btn" id="update-popup-btn">Update now</button>
-        </div>
-      </div>
-    </div>
 
     <script type="module" src="/src/connect.ts"></script>
   </body>

@@ -2,6 +2,14 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.16-beta] - 2026-12-31
+
+### Changed
+
+- Replaced **Get started** with an About-style app logo and name hero, with a separated version/developer footer.
+- Moved Privacy Policy and Terms of Service links outside the start-screen card, and replaced the GitHub text link with a GitHub icon.
+- The version pill now becomes **Update available** when an update is detected; login-page updates use the shared in-app update flow instead of the old update dialog.
+
 ## [4.13.15-beta] - 2026-12-31
 
 ### Changed
