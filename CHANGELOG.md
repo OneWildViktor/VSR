@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.15-beta] - 2026-12-31
+
+### Changed
+
+- Simplified the Get started screen to **Login with Google**, **Local session only** and **Try the app first**, keeping a subtitle explanation only for trial mode.
+
 ## [4.13.14-beta] - 2026-12-31
 
 ### Changed

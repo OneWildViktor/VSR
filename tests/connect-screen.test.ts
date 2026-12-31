@@ -6,14 +6,15 @@ const connectScript = readFileSync(new URL('../src/connect.ts', import.meta.url)
 const backupOverlay = readFileSync(new URL('../src/backup-overlay.ts', import.meta.url), 'utf8');
 
 describe('start screen', () => {
-  it('drops the intro lede and shows short subtexts under each option', () => {
+  it('drops the intro lede and only explains trial mode', () => {
     expect(connect).not.toContain('class="lede"');
     expect(connect).not.toContain('Back up automatically with your own Google Drive');
-    expect(connect).toContain('The default way to use VSR is alongside your own Google Drive.');
-    expect(connect).toContain('Use local storage only');
-    expect(connect).toContain('Local storage only, no automatic backups.');
+    expect(connect).not.toContain('The default way to use VSR is alongside your own Google Drive.');
+    expect(connect).toContain('Local session only');
+    expect(connect).not.toContain('Local storage only, no automatic backups.');
     expect(connect).not.toContain('Use on this device only');
     expect(connect).toContain('A trial mode with sample data and a tutorial on how to use VSR.');
+    expect((connect.match(/class="option-hint"/g) ?? []).length).toBe(1);
   });
 
   it('shows backup restoration in its own dialogs instead of extending the start card', () => {
