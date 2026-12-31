@@ -6,6 +6,7 @@ const connectScript = readFileSync(new URL('../src/connect.ts', import.meta.url)
 const backupOverlay = readFileSync(new URL('../src/backup-overlay.ts', import.meta.url), 'utf8');
 const appUpdate = readFileSync(new URL('../src/app-update.ts', import.meta.url), 'utf8');
 const mainScript = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+const driveBackup = readFileSync(new URL('../src/drive-backup.ts', import.meta.url), 'utf8');
 
 describe('start screen', () => {
   it('drops the intro lede and only explains trial mode', () => {
@@ -101,6 +102,16 @@ describe('backups overlay', () => {
       "offlineMode ? '' : '<button type=\"button\" class=\"btn ghost\" id=\"clear-export-btn\">Export backup</button>'",
     );
     expect(backupOverlay).toContain("clearExportBtn?.addEventListener('click'");
+  });
+
+  it('checks for an existing Drive backup before keeping local data', () => {
+    expect(backupOverlay).toContain('id="local-connect-conflict-dialog"');
+    expect(backupOverlay).toContain('id="local-connect-keep-btn"');
+    expect(backupOverlay).toContain('id="local-connect-restore-btn"');
+    expect(backupOverlay).toContain('if (info.automaticFilePresent) {');
+    expect(backupOverlay).toContain('openLocalConflictDialog();');
+    expect(backupOverlay).toContain("skipConfirmation: true");
+    expect(driveBackup).toContain('Promise<DriveBackupInfo | null>');
   });
 
   it('returns to the login screen after clearing local-only data', () => {

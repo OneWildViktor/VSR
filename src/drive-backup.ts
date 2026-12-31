@@ -301,18 +301,20 @@ export async function refreshDriveBackupInfo(): Promise<DriveBackupInfo> {
   return info;
 }
 
-export async function connectDriveBackup(): Promise<void> {
+export async function connectDriveBackup(): Promise<DriveBackupInfo | null> {
   await connectGoogleDrive();
   connected = true;
   conflict = null;
   presence = null;
   emitState();
+  let info: DriveBackupInfo | null = null;
   try {
-    await refreshDriveBackupInfo();
+    info = await refreshDriveBackupInfo();
   } catch {
     /* keep the connected state even if metadata listing fails */
   }
   if (pending && !conflict) scheduleAutoBackup();
+  return info;
 }
 
 export async function disconnectDriveBackup(): Promise<void> {

@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.23-beta] - 2026-12-31
+
+### Fixed
+
+- Connecting Google Drive from local session mode now checks for an existing Drive backup and, when local data exists, asks whether to keep this device’s data or restore the Drive backup before uploading anything.
+
 ## [4.13.22-beta] - 2026-12-31
 
 ### Changed

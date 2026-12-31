@@ -4677,6 +4677,10 @@ body.modal-open {
   backdrop-filter: blur(3px);
 }
 
+.backup-dialog:focus {
+  outline: none;
+}
+
 .backup-dialog-card {
   display: flex;
   flex-direction: column;

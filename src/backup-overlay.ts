@@ -31,6 +31,7 @@ import { DRIVE_BACKUP_FOLDER } from './drive-config';
 import {
   deleteGoogleDriveBackups,
   hasKnownDriveConnection,
+  type DriveBackupInfo,
   type DrivePresence,
 } from './google-drive';
 import { clearOfflineMode, isOfflineMode } from './offline-mode';
@@ -258,6 +259,22 @@ function backupOverlayContentHtml(ctx: AppContext): string {
       </form>
     </dialog>
 
+    <dialog class="backup-dialog" id="local-connect-conflict-dialog" aria-labelledby="local-connect-conflict-title" tabindex="-1">
+      <div class="backup-dialog-card">
+        <div class="backup-dialog-head">
+          <div>
+            <p class="eyebrow">Google Drive backup</p>
+            <h2 id="local-connect-conflict-title">Backup found</h2>
+          </div>
+        </div>
+        <p class="muted">This device already has data. Keep it, or replace it with the backup from your Google Drive.</p>
+        <div class="backup-dialog-actions">
+          <button type="button" class="btn ghost" id="local-connect-keep-btn">Keep this device’s data</button>
+          <button type="button" class="btn ghost" id="local-connect-restore-btn">Restore Google Drive backup</button>
+        </div>
+      </div>
+    </dialog>
+
     <dialog class="backup-dialog" id="clear-dialog" aria-labelledby="clear-dialog-title">
       <form class="backup-dialog-card" id="clear-form" novalidate>
         <div class="backup-dialog-head">
@@ -452,6 +469,9 @@ function initBackupOverlayContent(
   const clearClose = root.querySelector<HTMLButtonElement>('#clear-close')!;
   const clearCancel = root.querySelector<HTMLButtonElement>('#clear-cancel')!;
   const clearExportBtn = root.querySelector<HTMLButtonElement>('#clear-export-btn');
+  const localConflictDialog = root.querySelector<HTMLDialogElement>('#local-connect-conflict-dialog')!;
+  const localConflictKeepBtn = root.querySelector<HTMLButtonElement>('#local-connect-keep-btn')!;
+  const localConflictRestoreBtn = root.querySelector<HTMLButtonElement>('#local-connect-restore-btn')!;
   const exportPasswordDialog = root.querySelector<HTMLDialogElement>('#export-password-dialog')!;
   const exportPasswordForm = root.querySelector<HTMLFormElement>('#export-password-form')!;
   const exportPasswordInput = root.querySelector<HTMLInputElement>('#export-password')!;
@@ -474,18 +494,22 @@ function initBackupOverlayContent(
   guardDialogBackdrop(importDialog);
   guardDialogBackdrop(clearDialog);
   guardDialogBackdrop(exportPasswordDialog);
+  guardDialogBackdrop(localConflictDialog);
 
   type PendingImport = {
     bytes: Uint8Array;
     filename: string;
     fromDrive?: boolean;
     modifiedTime?: string;
+    skipConfirmation?: boolean;
   };
   let pendingImport: PendingImport | null = null;
+  let localConnectRestorePending = false;
 
   const applyImportedBackup = async (
     imported: ImportedBackup,
     source: RestoreConfirmationSource,
+    options: { skipConfirmation?: boolean } = {},
   ): Promise<void> => {
     let currentReceipts: ReceiptRecord[] = [];
     try {
@@ -493,9 +517,12 @@ function initBackupOverlayContent(
     } catch {
       /* confirmation can still use local app data without receipt timestamps */
     }
-    const confirmation = buildRestorePrompt(ctx.data, currentReceipts, imported, source);
+    const confirmation = options.skipConfirmation
+      ? null
+      : buildRestorePrompt(ctx.data, currentReceipts, imported, source);
     if (confirmation && !window.confirm(confirmation)) return;
     if (await ctx.replaceData(imported.data, imported.receipts)) {
+      localConnectRestorePending = false;
       if (source.fromDrive) clearPendingAutoBackup();
       else scheduleAutoBackup();
       await showDriveProgressDone(
@@ -507,7 +534,18 @@ function initBackupOverlayContent(
       ctx.render();
       refresh();
     } else {
-      showBackupActionError('Could not replace this device’s data with that backup.');
+      const message = 'Could not replace this device’s data with that backup.';
+      if (localConnectRestorePending) {
+        localConnectRestorePending = false;
+        refresh();
+        const errorEl = document.querySelector<HTMLParagraphElement>('#backup-action-error');
+        if (errorEl) {
+          errorEl.textContent = message;
+          errorEl.hidden = false;
+        }
+      } else {
+        showBackupActionError(message);
+      }
     }
   };
 
@@ -522,6 +560,7 @@ function initBackupOverlayContent(
     bytes: Uint8Array,
     filename: string,
     source?: Omit<RestoreConfirmationSource, 'filename'>,
+    options: { skipConfirmation?: boolean } = {},
   ): Promise<void> => {
     if (bytes.length > 200_000_000) {
       throw new Error('That file is too large to be a backup from Vik’s Store Report.');
@@ -533,10 +572,15 @@ function initBackupOverlayContent(
         ctx.data.settings.pdfPassword,
       );
       if (imported) {
-        await applyImportedBackup(imported, { filename, ...source });
+        await applyImportedBackup(imported, { filename, ...source }, options);
         return;
       }
-      pendingImport = { bytes, filename, ...source };
+      pendingImport = {
+        bytes,
+        filename,
+        ...source,
+        skipConfirmation: options.skipConfirmation,
+      };
       hideDriveProgress();
       importPasswordInput.value = '';
       importPasswordError.hidden = true;
@@ -547,12 +591,17 @@ function initBackupOverlayContent(
       return;
     }
     const imported = await parseBackupFile(bytes, filename);
-    await applyImportedBackup(imported, { filename, ...source });
+    await applyImportedBackup(imported, { filename, ...source }, options);
   };
 
   importDialog.addEventListener('close', () => {
+    const cancelledLocalRestore = localConnectRestorePending;
     resetImportDialog();
     syncModalOpen();
+    if (cancelledLocalRestore) {
+      localConnectRestorePending = false;
+      refresh();
+    }
   });
   importPasswordClose.addEventListener('click', () => importDialog.close());
   importPasswordCancel.addEventListener('click', () => importDialog.close());
@@ -637,6 +686,89 @@ function initBackupOverlayContent(
   }
   renderDriveCard();
 
+  const leaveLocalMode = (): void => {
+    clearOfflineMode();
+    window.dispatchEvent(new CustomEvent('vsr-local-drive-connected'));
+  };
+
+  const showCurrentBackupError = (message: string): void => {
+    const errorEl = document.querySelector<HTMLParagraphElement>('#backup-action-error');
+    if (!errorEl) return;
+    errorEl.textContent = message;
+    errorEl.hidden = false;
+  };
+
+  const openLocalConflictDialog = (): void => {
+    if (!localConflictDialog.open) {
+      localConflictDialog.showModal();
+      syncModalOpen();
+    }
+    requestAnimationFrame(() => {
+      if (localConflictDialog.open) localConflictDialog.focus();
+    });
+  };
+
+  const uploadLocalAfterConnect = async (): Promise<void> => {
+    leaveLocalMode();
+    let backupError = '';
+    try {
+      if (ctx.data.settings.pdfPassword.trim() !== '' && hasLocalContent()) {
+        await backupToDriveNow();
+      }
+    } catch (error) {
+      backupError = error instanceof Error ? error.message : 'Could not back up to Google Drive.';
+    }
+    refresh();
+    if (backupError) showCurrentBackupError(backupError);
+  };
+
+  const restoreDriveAfterLocalConnect = async (): Promise<void> => {
+    leaveLocalMode();
+    localConnectRestorePending = true;
+    clearBackupActionError();
+    showDriveProgress(
+      'restore',
+      'Restoring from Google Drive',
+      'Downloading your latest encrypted backup from Google Drive…',
+      backupsCard,
+    );
+    try {
+      const file = await restoreDriveBackupBytes();
+      setDriveProgressContent(
+        'restore',
+        'Checking your backup',
+        'Validating the backup and checking whether it needs your encryption password…',
+      );
+      await beginBackupImport(
+        file.bytes,
+        file.filename,
+        { fromDrive: true, modifiedTime: file.modifiedTime },
+        { skipConfirmation: true },
+      );
+    } catch (error) {
+      localConnectRestorePending = false;
+      const message =
+        error instanceof Error ? error.message : 'Could not restore from Google Drive.';
+      refresh();
+      showCurrentBackupError(message);
+    } finally {
+      hideDriveProgress();
+    }
+  };
+
+  localConflictKeepBtn.addEventListener('click', () => {
+    localConflictDialog.close();
+    void uploadLocalAfterConnect();
+  });
+  localConflictRestoreBtn.addEventListener('click', () => {
+    localConflictDialog.close();
+    void restoreDriveAfterLocalConnect();
+  });
+  localConflictDialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+  });
+  localConflictDialog.addEventListener('close', syncModalOpen);
+
   driveCard.addEventListener('click', (event) => {
     const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button');
     if (!button) return;
@@ -646,8 +778,9 @@ function initBackupOverlayContent(
       clearBackupActionError();
       if (offlineMode) {
         void (async () => {
+          let info: DriveBackupInfo | null = null;
           try {
-            await connectDriveBackup();
+            info = await connectDriveBackup();
           } catch (error) {
             showBackupActionError(
               error instanceof Error ? error.message : 'Could not connect Google Drive.',
@@ -655,25 +788,22 @@ function initBackupOverlayContent(
             if (button.isConnected) button.disabled = false;
             return;
           }
-          clearOfflineMode();
-          window.dispatchEvent(new CustomEvent('vsr-local-drive-connected'));
-          let backupError = '';
-          try {
-            if (ctx.data.settings.pdfPassword.trim() !== '' && hasLocalContent()) {
-              await backupToDriveNow();
-            }
-          } catch (error) {
-            backupError =
-              error instanceof Error ? error.message : 'Could not back up to Google Drive.';
+          if (!info || info.automaticFilePresent === undefined) {
+            showBackupActionError(
+              'Could not check Google Drive for an existing backup. Try again.',
+            );
+            if (button.isConnected) button.disabled = false;
+            return;
           }
-          refresh();
-          if (backupError) {
-            const errorEl = document.querySelector<HTMLParagraphElement>('#backup-action-error');
-            if (errorEl) {
-              errorEl.textContent = backupError;
-              errorEl.hidden = false;
+          if (info.automaticFilePresent) {
+            if (hasLocalContent()) {
+              openLocalConflictDialog();
+              return;
             }
+            void restoreDriveAfterLocalConnect();
+            return;
           }
+          void uploadLocalAfterConnect();
         })();
         return;
       }
@@ -941,14 +1071,20 @@ function initBackupOverlayContent(
         hideDriveProgress();
         return;
       }
+      const skipConfirmation = Boolean(pending.skipConfirmation);
       pendingImport = null;
       importPasswordInput.value = '';
+      localConnectRestorePending = false;
       if (importDialog.open) importDialog.close();
-      await applyImportedBackup(imported, {
-        filename: pending.filename,
-        fromDrive: pending.fromDrive,
-        modifiedTime: pending.modifiedTime,
-      });
+      await applyImportedBackup(
+        imported,
+        {
+          filename: pending.filename,
+          fromDrive: pending.fromDrive,
+          modifiedTime: pending.modifiedTime,
+        },
+        { skipConfirmation },
+      );
     } catch (error) {
       hideDriveProgress();
       if (pendingImport === pending) {
