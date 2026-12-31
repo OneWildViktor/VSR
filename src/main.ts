@@ -14,7 +14,7 @@ import {
   type ImportedBackup,
 } from './backup';
 import { startOfWeek, todayISO } from './dates';
-import { initAppUpdateHandler } from './app-update';
+import { initAppUpdateHandler, showPendingUpdateAnimation } from './app-update';
 import { esc, isDialogBackdropClick } from './dom';
 import { icons } from './icons';
 import {
@@ -943,6 +943,7 @@ function showInstanceBlockedOverlay(): HTMLElement {
 }
 
 async function startApp(): Promise<void> {
+  showPendingUpdateAnimation();
   const holder: { overlay: HTMLElement | null } = { overlay: null };
   await acquireInstanceLock(() => {
     holder.overlay = showInstanceBlockedOverlay();

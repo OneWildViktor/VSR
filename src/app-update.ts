@@ -230,11 +230,17 @@ function startUpdateWatchers(): void {
   void detectVersionMismatch();
 }
 
+/** Show the post-update animation immediately when a reload follows an update. */
+export function showPendingUpdateAnimation(): void {
+  if (isTutorialMode()) return;
+  const pendingUpdate = readPendingUpdate();
+  if (pendingUpdate) showUpdateAnimation(pendingUpdate);
+}
+
 export async function initAppUpdateHandler(): Promise<void> {
   if (isTutorialMode()) return;
 
-  const pendingUpdate = readPendingUpdate();
-  if (pendingUpdate) showUpdateAnimation(pendingUpdate);
+  showPendingUpdateAnimation();
 
   document.querySelector<HTMLButtonElement>('#app-update-btn')?.addEventListener('click', () => {
     void applyAppUpdate();

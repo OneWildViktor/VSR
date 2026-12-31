@@ -2,6 +2,13 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.24-beta] - 2026-12-31
+
+### Fixed
+
+- Replaced the blank footer-only start state with an immediate branded boot screen while the app loads.
+- Pending update animations now appear before bootstrap finishes, so updates no longer briefly show a blank footer-first page.
+
 ## [4.13.23-beta] - 2026-12-31
 
 ### Fixed
