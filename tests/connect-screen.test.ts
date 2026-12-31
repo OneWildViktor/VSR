@@ -130,8 +130,9 @@ describe('backups overlay', () => {
     expect(driveBackup).toContain('Promise<DriveBackupInfo | null>');
   });
 
-  it('returns to the login screen after clearing local-only data', () => {
+  it('returns to the login screen after clearing data in either mode', () => {
     expect(backupOverlay).toContain('clearOfflineMode();');
+    expect(backupOverlay).toContain('await disconnectDriveBackup();');
     expect(backupOverlay).toContain("window.location.replace('./connect.html?choose=1')");
     expect(connectScript).toContain("initialParams.get('choose') === '1'");
   });

@@ -1199,11 +1199,19 @@ function initBackupOverlayContent(
     closeClearDialog();
     if (offlineMode) {
       clearOfflineMode();
-      window.location.replace('./connect.html?choose=1');
-      return;
+    } else {
+      try {
+        await disconnectDriveBackup();
+      } catch {
+        /* data and backups are already deleted; still return to login */
+      }
     }
-    ctx.render();
-    refresh();
+    try {
+      localStorage.removeItem('vsr:onboarding:v1');
+    } catch {
+      /* ignore blocked storage */
+    }
+    window.location.replace('./connect.html?choose=1');
   };
 
   clearForm.addEventListener('submit', (event) => {

@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.34-beta] - 2026-12-31
+
+### Fixed
+
+- Deleting all data in Google Drive mode now disconnects the Drive session and returns to the login screen, matching local session mode.
+
 ## [4.13.33-beta] - 2026-12-31
 
 ### Changed
