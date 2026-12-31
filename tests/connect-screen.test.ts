@@ -69,6 +69,9 @@ describe('start screen', () => {
     expect(connect).toContain('id="connect-version"');
     expect(connect).toContain('id="app-update-btn"');
     expect(connect).toContain('class="version-link update-pill"');
+    expect(connect.indexOf('id="connect-version"')).toBeLessThan(connect.indexOf('</header>'));
+    expect(connect.indexOf('hero-title')).toBeLessThan(connect.indexOf('id="connect-version"'));
+    expect(connect.indexOf('id="connect-version"')).toBeLessThan(connect.indexOf('<div class="card-body">'));
   });
 
   it('reuses the in-app update handler without the old login dialog', () => {

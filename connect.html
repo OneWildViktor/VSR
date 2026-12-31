@@ -116,6 +116,17 @@
         line-height: 1.15;
       }
 
+      .hero-meta {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 16px;
+      }
+
       .eyebrow {
         margin: 0 0 8px;
         color: var(--brand);
@@ -636,6 +647,10 @@
           <img class="hero-logo" src="./favicon.svg" alt="" />
           <p class="hero-kicker">Shop report generator</p>
           <h1 class="hero-title">Vik’s Store Report</h1>
+          <div class="hero-meta">
+            <span class="version-link" id="connect-version"></span>
+            <button type="button" class="version-link update-pill" id="app-update-btn" hidden title="App Update — click to install" aria-label="App update available. Update now."><span class="app-update-label">Update available</span></button>
+          </div>
         </header>
 
         <div class="card-body">
@@ -662,8 +677,6 @@
             <strong>OneWildViktor</strong>
           </div>
           <div class="meta-links">
-            <span class="version-link" id="connect-version"></span>
-            <button type="button" class="version-link update-pill" id="app-update-btn" hidden title="App Update — click to install" aria-label="App update available. Update now."><span class="app-update-label">Update available</span></button>
             <div class="meta-socials">
               <a class="meta-social meta-home" href="https://onewildviktor.uk/" target="_blank" rel="noopener noreferrer" aria-label="onewildviktor.uk" title="onewildviktor.uk">
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 128 128" aria-hidden="true" focusable="false"><rect x="4" y="4" width="120" height="120" rx="30" fill="#173b57"/><g transform="translate(-5.54 0.38) scale(1.1036)"><path d="M 18 62 C 26 88 36 94 45 86 C 53 79 55 68 60 56 C 65 45 71 45 77 58 C 83 72 88 83 95 75 C 101 68 104 48 110 26" fill="none" stroke="#f4efe4" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><circle cx="18" cy="62" r="7.48" fill="#d9f26b"/></g></svg>

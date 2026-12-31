@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.32-beta] - 2026-12-31
+
+### Changed
+
+- Moved the version/update pill on the login screen under the title inside the hero, matching the About dialog.
+
 ## [4.13.31-beta] - 2026-12-31
 
 ### Changed
