@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.12-beta] - 2026-12-31
+
+### Fixed
+
+- Linked the MIT License reference in the Terms of Service to the repository LICENSE file.
+
 ## [4.13.11-beta] - 2026-12-31
 
 ### Changed

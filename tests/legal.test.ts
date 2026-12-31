@@ -89,6 +89,7 @@ describe('legal pages', () => {
     expect(terms).toContain('cannot be reset or recovered');
     expect(terms).toContain('Cloudflare Worker token broker');
     expect(terms).toContain('MIT License');
+    expect(terms).toContain('https://github.com/OneWildViktor/VSR/blob/main/LICENSE');
     expect(flat(terms)).toContain('Deployment help is available for hire');
     expect(terms).toContain('Google Drive is optional');
     expect(terms).toContain('local-only mode');
