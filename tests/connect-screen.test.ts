@@ -67,19 +67,30 @@ describe('start screen', () => {
   });
 });
 
-describe('local-only overlay', () => {
-  it('shows backup and data actions without an Advanced section', () => {
-    expect(backupOverlay).toContain('backupDetailBlocks');
-    expect(backupOverlay).toContain(
-      '${offlineMode ? backupDetailBlocks : `<details class="advanced-settings backup-advanced">',
-    );
-    expect(backupOverlay).toContain('Stored only in local storage. Automatic backups are off.');
-    expect(backupOverlay).toContain('data stays in local storage');
+describe('backups overlay', () => {
+  it('orders compact sections without counters or an Advanced section', () => {
+    const password = backupOverlay.indexOf('<h3>Encryption password</h3>');
+    const backupFile = backupOverlay.indexOf('<h3>Backup file</h3>');
+    const driveCard = backupOverlay.indexOf('<div id="drive-card"');
+    const deleteBlock = backupOverlay.indexOf('<h3>Delete everything</h3>');
+    expect(password).toBeGreaterThan(-1);
+    expect(password).toBeLessThan(backupFile);
+    expect(backupFile).toBeLessThan(driveCard);
+    expect(driveCard).toBeLessThan(deleteBlock);
+    expect(backupOverlay).not.toContain('<details');
+    expect(backupOverlay).not.toContain('advanced-settings');
+    expect(backupOverlay).not.toContain('You have <strong>');
+    expect(backupOverlay).not.toContain('backup-action-hint');
+    expect(backupOverlay).toContain('<span>Export</span>');
+    expect(backupOverlay).toContain('<span>Import</span>');
   });
 
-  it('removes the redundant Leave local only action', () => {
+  it('shows a concise local-only warning and delete copy', () => {
     expect(backupOverlay).not.toContain('drive-leave-local-btn');
     expect(backupOverlay).not.toContain('Leave local only');
+    expect(backupOverlay).toContain('Your data stays in local storage; automatic backups are off.');
+    expect(backupOverlay).toContain('Deletes all local data. This cannot be undone.');
+    expect(backupOverlay).toContain('Only affects future backups and PDFs.');
   });
 
   it('returns to the login screen after clearing local-only data', () => {

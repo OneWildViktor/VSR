@@ -2,6 +2,13 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.17-beta] - 2026-12-31
+
+### Changed
+
+- Decluttered Backups & data: encryption password first, simple Export/Import buttons, a compact local-only or Google Drive section, then Delete everything.
+- Removed counters, header subtitle, Advanced disclosure, and extra descriptive copy from the backups overlay.
+
 ## [4.13.16-beta] - 2026-12-31
 
 ### Changed

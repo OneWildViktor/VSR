@@ -104,50 +104,8 @@ function backupOverlayContentHtml(ctx: AppContext): string {
   const { data } = ctx;
   const offlineMode = isOfflineMode();
   const settings = data.settings;
-  const entries = Object.values(data.entries);
-  const entryCount = entries.length;
-  const weeklyReportCount = countWeeklyReports(data);
   const canClearDataNow = canClearData(ctx, offlineMode);
-  const refundCount = entries.reduce((sum, entry) => sum + entry.refunds.length, 0);
   const hasSavedPassword = settings.pdfPassword.trim().length > 0;
-  const backupDetailBlocks = `
-          <div class="backup-block backup-encryption-block">
-            <h3>Encryption password</h3>
-            <div class="encryption-update-row">
-              <div class="field">
-                <label class="sr-only" for="s-password">Encryption password</label>
-                <div class="password-wrap">
-                  <input class="input" id="s-password" name="pdfPassword" type="password" maxlength="256" autocomplete="new-password" spellcheck="false" autocapitalize="off" placeholder="${hasSavedPassword ? 'New encryption password' : 'Encryption password'}" value="${esc(settings.pdfPassword)}">
-                  <button type="button" class="password-toggle" id="toggle-password" aria-label="Show encryption password" aria-pressed="false">Show</button>
-                </div>
-              </div>
-              <button type="button" class="btn ghost small" id="update-password-btn">Update</button>
-            </div>
-            <p class="form-error" id="password-update-error" role="alert" hidden></p>
-            <p class="hint">Changing your encryption password only affects future backups and PDFs. Previous backups and updates retain the previous password.</p>
-          </div>
-          <div class="backup-block backup-file-block">
-            <h3>Backup file</h3>
-            <p class="backup-block-hint">Save a backup file on this device or restore one from a file.</p>
-            <div class="backup-actions">
-              <div class="backup-action">
-                <button type="button" class="btn ghost" id="export-btn" aria-describedby="backup-export-hint" title="${hasSavedPassword ? 'Encrypted with your saved encryption password' : 'Set an encryption password when exporting'}">${icons.download}<span>Export backup</span></button>
-                <p class="backup-action-hint">Download an encrypted copy of all your data to this device.</p>
-              </div>
-              <div class="backup-action">
-                <button type="button" class="btn ghost" id="import-btn">${icons.upload}<span>Import backup</span></button>
-                <p class="backup-action-hint">Restore data from a backup file stored on this device.</p>
-              </div>
-            </div>
-            <input type="file" id="import-file" class="sr-only" accept=".zip,.json,application/zip,application/json" tabindex="-1" aria-hidden="true">
-            <p class="hint backup-export-hint" id="backup-export-hint">${hasSavedPassword ? 'Backups are locked with your saved encryption password.' : 'You’ll be prompted to set an encryption password when exporting a backup.'}</p>
-          </div>
-          <div class="backup-block backup-block-danger">
-            <h3>Delete everything</h3>
-            <p class="backup-block-hint">${offlineMode ? 'Deletes all data in local storage. Automatic backups are off. This cannot be undone.' : 'Deletes all data on this device and every backup in your Google Drive. This cannot be undone.'}</p>
-            <button type="button" class="btn danger" id="clear-btn"${canClearDataNow ? '' : ' disabled aria-describedby="clear-disabled-hint"'} title="${canClearDataNow ? 'Delete all data' : 'Nothing to clear yet'}">${icons.trash}<span>Delete all data</span></button>
-            <p class="hint" id="clear-disabled-hint"${canClearDataNow ? ' hidden' : ''}>Delete all data becomes available once you have saved settings or logged a daily summary or weekly report.</p>
-          </div>`;
 
   return `
     <section class="card data-card backups-card" aria-label="Backups and data">
@@ -155,26 +113,48 @@ function backupOverlayContentHtml(ctx: AppContext): string {
         <span class="icon-tile" aria-hidden="true">${icons.cloud}</span>
         <div>
           <h2 id="backups-overlay-title">Backups &amp; data</h2>
-          <p class="muted">${offlineMode ? 'Stored only in local storage. Automatic backups are off.' : 'Stored on this device and automatically backed up to your Google Drive.'}</p>
         </div>
       </div>
 
-      <p class="hint">You have <strong>${entryCount}</strong> ${entryCount === 1 ? 'day' : 'days'}, <strong>${weeklyReportCount}</strong> ${weeklyReportCount === 1 ? 'week' : 'weeks'} and <strong>${refundCount}</strong> ${refundCount === 1 ? 'event' : 'events'} logged. Backups are encrypted with your encryption password.</p>
-
       <p class="form-error backup-action-error" id="backup-action-error" role="alert" hidden></p>
+
+      <div class="backup-block backup-encryption-block">
+        <h3>Encryption password</h3>
+        <div class="encryption-update-row">
+          <div class="field">
+            <label class="sr-only" for="s-password">Encryption password</label>
+            <div class="password-wrap">
+              <input class="input" id="s-password" name="pdfPassword" type="password" maxlength="256" autocomplete="new-password" spellcheck="false" autocapitalize="off" placeholder="${hasSavedPassword ? 'New encryption password' : 'Encryption password'}" value="${esc(settings.pdfPassword)}">
+              <button type="button" class="password-toggle" id="toggle-password" aria-label="Show encryption password" aria-pressed="false">Show</button>
+            </div>
+          </div>
+          <button type="button" class="btn ghost small" id="update-password-btn">Update</button>
+        </div>
+        <p class="form-error" id="password-update-error" role="alert" hidden></p>
+        <p class="hint">Only affects future backups and PDFs.</p>
+      </div>
+
+      <div class="backup-block backup-file-block">
+        <h3>Backup file</h3>
+        <div class="backup-actions">
+          <div class="backup-action">
+            <button type="button" class="btn ghost" id="export-btn" title="${hasSavedPassword ? 'Encrypted with your saved encryption password' : 'Set an encryption password when exporting'}">${icons.download}<span>Export</span></button>
+          </div>
+          <div class="backup-action">
+            <button type="button" class="btn ghost" id="import-btn">${icons.upload}<span>Import</span></button>
+          </div>
+        </div>
+        <input type="file" id="import-file" class="sr-only" accept=".zip,.json,application/zip,application/json" tabindex="-1" aria-hidden="true">
+      </div>
 
       <div id="drive-card" class="backup-block" aria-label="Google Drive backups"></div>
 
-      ${offlineMode ? backupDetailBlocks : `<details class="advanced-settings backup-advanced">
-        <summary>
-          <span class="advanced-summary-copy">
-            <span class="advanced-summary-title">Advanced</span>
-          </span>
-          <span class="advanced-chevron" aria-hidden="true">${icons.chevronDown}</span>
-        </summary>
-        <div class="advanced-settings-body">${backupDetailBlocks}
-        </div>
-      </details>`}
+      <div class="backup-block backup-block-danger">
+        <h3>Delete everything</h3>
+        <p class="backup-block-hint">${offlineMode ? 'Deletes all local data. This cannot be undone.' : 'Deletes all local data and Google Drive backups. This cannot be undone.'}</p>
+        <button type="button" class="btn danger" id="clear-btn"${canClearDataNow ? '' : ' disabled aria-describedby="clear-disabled-hint"'} title="${canClearDataNow ? 'Delete all data' : 'Nothing to clear yet'}">${icons.trash}<span>Delete all data</span></button>
+        <p class="hint" id="clear-disabled-hint"${canClearDataNow ? ' hidden' : ''}>Available once you have saved settings or a report.</p>
+      </div>
     </section>
 
     <footer class="legal-footer">
@@ -192,7 +172,7 @@ function backupOverlayContentHtml(ctx: AppContext): string {
           </div>
           <button type="button" class="icon-btn" id="import-password-close" aria-label="Cancel import">${icons.x}</button>
         </div>
-        <p class="muted">Enter the encryption password that was set when this backup was exported.</p>
+        <p class="muted">Enter the encryption password for this backup.</p>
         <div class="field">
           <label for="import-password">Encryption password</label>
           <input class="input" id="import-password" type="password" maxlength="256" autocomplete="off" spellcheck="false" autocapitalize="off">
@@ -214,7 +194,7 @@ function backupOverlayContentHtml(ctx: AppContext): string {
           </div>
           <button type="button" class="icon-btn" id="export-password-close" aria-label="Cancel export" title="Cancel">${icons.x}</button>
         </div>
-        <p class="muted">Backups are encrypted with your encryption password. Set one now to export this backup. It will be saved for future backups and PDF protection.</p>
+        <p class="muted">Set an encryption password to export this backup. It will be saved for future backups and PDFs.</p>
         <div class="field">
           <label for="export-password">Encryption password</label>
           <input class="input" id="export-password" type="password" maxlength="256" autocomplete="new-password" spellcheck="false" autocapitalize="off">
@@ -236,7 +216,7 @@ function backupOverlayContentHtml(ctx: AppContext): string {
           </div>
           <button type="button" class="icon-btn" id="password-confirm-close" aria-label="Cancel password update" title="Cancel">${icons.x}</button>
         </div>
-        <p class="muted">Future backups and PDFs will use the new password. Previous backups and updates retain the previous password.</p>
+        <p class="muted">Future backups and PDFs will use the new password.</p>
         <div class="backup-dialog-actions">
           <button type="button" class="btn ghost" id="password-confirm-cancel">Cancel</button>
           <button type="submit" class="btn primary" id="password-confirm-submit">Update password</button>
@@ -253,7 +233,7 @@ function backupOverlayContentHtml(ctx: AppContext): string {
           </div>
           <button type="button" class="icon-btn" id="clear-close" aria-label="Cancel clearing data" title="Cancel">${icons.x}</button>
         </div>
-        <p class="muted">${offlineMode ? 'Delete every daily summary, receipt photo, attached image, weekly report note and all settings from local storage? Automatic backups are off. This can’t be undone. Export a backup first if you might need it.' : 'Delete every daily summary, receipt photo, attached image, weekly report note and all settings from the database, and remove the app’s backups from your Google Drive? This can’t be undone. Export a backup first if you might need it.'}</p>
+        <p class="muted">${offlineMode ? 'Delete all data from local storage? This can’t be undone.' : 'Delete all local data and Google Drive backups? This can’t be undone.'}</p>
         <div class="field" id="clear-password-field" hidden>
           <label for="clear-password">Enter your encryption password to confirm</label>
           <input class="input" id="clear-password" type="password" maxlength="256" autocomplete="current-password" spellcheck="false" autocapitalize="off">
@@ -334,7 +314,6 @@ function initBackupOverlayContent(
       passwordToggleBtn.textContent = 'Show';
       passwordToggleBtn.setAttribute('aria-label', 'Show encryption password');
       passwordToggleBtn.setAttribute('aria-pressed', 'false');
-      backupExportHint.textContent = 'Backups are locked with your saved encryption password.';
       exportBtn.title = 'Encrypted with your saved encryption password';
     } finally {
       if (updatePasswordBtn.isConnected) updatePasswordBtn.disabled = false;
@@ -444,7 +423,6 @@ function initBackupOverlayContent(
   const exportPasswordSubmit = root.querySelector<HTMLButtonElement>('#export-password-submit')!;
   const exportPasswordClose = root.querySelector<HTMLButtonElement>('#export-password-close')!;
   const exportPasswordCancel = root.querySelector<HTMLButtonElement>('#export-password-cancel')!;
-  const backupExportHint = root.querySelector<HTMLParagraphElement>('#backup-export-hint')!;
   const backupsCard = root.querySelector<HTMLElement>('.backups-card')!;
   const driveCard = root.querySelector<HTMLElement>('#drive-card')!;
   const backupActionError = root.querySelector<HTMLParagraphElement>('#backup-action-error')!;
@@ -556,27 +534,25 @@ function initBackupOverlayContent(
     if (!driveCard.isConnected) return;
     if (offlineMode) {
       driveCard.innerHTML = `<h3>Local only</h3>
-        <p class="backup-block-hint">Automatic backups are off — data stays in local storage. Export a backup file below to keep a copy, or connect Google Drive for automatic encrypted backups.</p>
+        <p class="backup-block-hint">Your data stays in local storage; automatic backups are off.</p>
         <div class="backup-actions">
           <div class="backup-action">
             <button type="button" class="btn ghost" id="drive-connect-btn">${icons.cloud}<span>Connect Google Drive</span></button>
-            <p class="backup-action-hint">Turn off local-only mode and sign in with Google.</p>
           </div>
         </div>`;
       return;
     }
     const state = getDriveState();
     if (state.connected === null) {
-      driveCard.innerHTML = `<h3>Google Drive</h3><p class="backup-block-hint">Checking Google Drive connection…</p>`;
+      driveCard.innerHTML = `<h3>Google Drive</h3><p class="backup-block-hint">Checking connection…</p>`;
       return;
     }
     if (!state.connected) {
       driveCard.innerHTML = `<h3>Google Drive</h3>
-        <p class="backup-block-hint">Connect your own Google Drive to back up automatically and restore your data on another device.</p>
+        <p class="backup-block-hint">Connect Google Drive for automatic encrypted backups.</p>
         <div class="backup-actions">
           <div class="backup-action">
             <button type="button" class="btn ghost" id="drive-connect-btn">${icons.cloud}<span>Connect Google Drive</span></button>
-            <p class="backup-action-hint">Sign in with Google to enable automatic encrypted backups.</p>
           </div>
         </div>`;
       return;
@@ -584,35 +560,31 @@ function initBackupOverlayContent(
     const autoTime = formatDriveTime(state.automaticModified || state.lastBackupAt);
     let statusText: string;
     if (state.conflict) {
-      statusText =
-        'Backup paused — the Google Drive backup changed on another device. Review the conflict before backing up or restoring.';
+      statusText = 'Backup paused — the Drive backup changed on another device.';
     } else if (ctx.data.settings.pdfPassword.trim() === '') {
       statusText = 'Set an encryption password to enable automatic backups.';
     } else if (state.pending) {
       statusText = autoTime
-        ? `Last saved ${esc(autoTime)}. Backup pending — uploads about a minute after your last change.`
-        : 'Backup pending — uploads about a minute after your last change.';
+        ? `Last saved ${esc(autoTime)}. Backup uploads about a minute after your last change.`
+        : 'Backup uploads about a minute after your last change.';
     } else if (autoTime) {
       statusText = `Backed up ${esc(autoTime)}.`;
     } else {
-      statusText = 'Automatic backups will start after your next change.';
+      statusText = 'Automatic backups start after your next change.';
     }
     const presenceNote = drivePresenceMessage(state.presence);
     driveCard.innerHTML = `<h3>Google Drive</h3>
-      <p class="backup-block-hint">Connected — automatic backups are saved in “${esc(DRIVE_BACKUP_FOLDER)}”. ${statusText}</p>
+      <p class="backup-block-hint">Connected — backups are saved in “${esc(DRIVE_BACKUP_FOLDER)}”. ${statusText}</p>
       ${presenceNote ? `<p class="backup-block-hint">${esc(presenceNote)}</p>` : ''}
       <div class="backup-actions">
         <div class="backup-action">
           <button type="button" class="btn ghost" id="drive-backup-btn">${icons.upload}<span>Back up now</span></button>
-          <p class="backup-action-hint">Upload a fresh encrypted backup to your Google Drive immediately.</p>
         </div>
         <div class="backup-action">
           <button type="button" class="btn ghost" id="drive-restore-auto-btn">${icons.download}<span>Restore backup</span></button>
-          <p class="backup-action-hint">Replace this device’s data with your latest Google Drive backup.</p>
         </div>
         <div class="backup-action">
           <button type="button" class="btn ghost" id="drive-disconnect-btn"><span>Log out</span></button>
-          <p class="backup-action-hint">Log out of Google Drive and remove the local copy from this device. Your Google Drive backup stays.</p>
         </div>
       </div>`;
   };
@@ -847,7 +819,6 @@ function initBackupOverlayContent(
       }
       passwordInput.value = password;
       passwordInput.placeholder = 'New encryption password';
-      backupExportHint.textContent = 'Backups are locked with your saved encryption password.';
       exportBtn.title = 'Encrypted with your saved encryption password';
       closeExportPasswordDialog();
       await exportBackup();
