@@ -437,6 +437,16 @@
         cursor: pointer;
       }
 
+      .version-link:not(.update-pill):hover {
+        border-color: rgba(159, 51, 0, 0.32);
+        background: #ffffff;
+      }
+
+      .version-link .version-github {
+        color: #9b7b6d;
+        font-weight: 600;
+      }
+
       .version-link.update-pill:hover:not(:disabled) {
         border-color: var(--brand);
         background: #fbe4d6;
@@ -648,7 +658,10 @@
           <p class="hero-kicker">Shop report generator</p>
           <h1 class="hero-title">Vik’s Store Report</h1>
           <div class="hero-meta">
-            <span class="version-link" id="connect-version"></span>
+            <a class="version-link" id="connect-version-link" href="https://github.com/OneWildViktor/VSR" target="_blank" rel="noopener noreferrer">
+              <span id="connect-version"></span>
+              <span class="version-github">GitHub ↗</span>
+            </a>
             <button type="button" class="version-link update-pill" id="app-update-btn" hidden title="App Update — click to install" aria-label="App update available. Update now."><span class="app-update-label">Update available</span></button>
           </div>
         </header>

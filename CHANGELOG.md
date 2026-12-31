@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.33-beta] - 2026-12-31
+
+### Changed
+
+- Login version pill now links to the app repository with **GitHub ↗**, while the GitHub icon still links to the developer profile.
+
 ## [4.13.32-beta] - 2026-12-31
 
 ### Changed

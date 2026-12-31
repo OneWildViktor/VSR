@@ -46,8 +46,10 @@ const otherAccountBtn = document.querySelector<HTMLButtonElement>('#restore-othe
 const startFreshBtn = document.querySelector<HTMLButtonElement>('#restore-start-fresh-btn')!;
 const offlineStartBtn = document.querySelector<HTMLButtonElement>('#offline-start-btn')!;
 const versionText = document.querySelector<HTMLSpanElement>('#connect-version')!;
+const versionLink = document.querySelector<HTMLAnchorElement>('#connect-version-link')!;
 
 versionText.textContent = APP_RELEASE;
+versionLink.setAttribute('aria-label', `Version ${APP_RELEASE} — open GitHub repository`);
 
 let pendingBackup: DriveBackupFile | null = null;
 let openingTimer: number | undefined;

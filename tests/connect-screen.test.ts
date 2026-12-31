@@ -56,12 +56,12 @@ describe('start screen', () => {
     expect(connect.indexOf('</main>')).toBeLessThan(connect.indexOf('<footer class="legal-links">'));
   });
 
-  it('shows a GitHub icon and swaps the version pill for an update pill', () => {
-    expect(connect).not.toContain('GitHub ↗');
-    expect(connect).not.toContain('connect-version-link');
+  it('shows GitHub profile and repo links and swaps the version pill for an update pill', () => {
     expect(connect).toContain('href="https://github.com/OneWildViktor"');
-    expect(connect).not.toContain('href="https://github.com/OneWildViktor/VSR"');
+    expect(connect).toContain('href="https://github.com/OneWildViktor/VSR"');
     expect(connect).toContain('aria-label="OneWildViktor on GitHub"');
+    expect(connect).toContain('id="connect-version-link"');
+    expect(connect).toContain('GitHub ↗');
     const about = readFileSync(new URL('../src/about.ts', import.meta.url), 'utf8');
     expect(about).toContain('href="https://github.com/OneWildViktor"');
     expect(about).toContain('aria-label="OneWildViktor on GitHub"');
@@ -69,9 +69,10 @@ describe('start screen', () => {
     expect(connect).toContain('id="connect-version"');
     expect(connect).toContain('id="app-update-btn"');
     expect(connect).toContain('class="version-link update-pill"');
-    expect(connect.indexOf('id="connect-version"')).toBeLessThan(connect.indexOf('</header>'));
-    expect(connect.indexOf('hero-title')).toBeLessThan(connect.indexOf('id="connect-version"'));
-    expect(connect.indexOf('id="connect-version"')).toBeLessThan(connect.indexOf('<div class="card-body">'));
+    expect(connectScript).toContain("querySelector<HTMLAnchorElement>('#connect-version-link')");
+    expect(connect.indexOf('id="connect-version-link"')).toBeLessThan(connect.indexOf('</header>'));
+    expect(connect.indexOf('hero-title')).toBeLessThan(connect.indexOf('id="connect-version-link"'));
+    expect(connect.indexOf('id="connect-version-link"')).toBeLessThan(connect.indexOf('<div class="card-body">'));
   });
 
   it('reuses the in-app update handler without the old login dialog', () => {
@@ -81,7 +82,7 @@ describe('start screen', () => {
     expect(connectScript).toContain('void initAppUpdateHandler();');
     expect(connectScript).not.toContain('showUpdatePopup');
     expect(connectScript).not.toContain('applyConnectUpdate');
-    expect(appUpdate).toContain("document.querySelector<HTMLElement>('#connect-version')");
+    expect(appUpdate).toContain("document.querySelector<HTMLElement>('#connect-version-link')");
   });
 });
 
