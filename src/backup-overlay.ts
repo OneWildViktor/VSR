@@ -561,6 +561,10 @@ function initBackupOverlayContent(
             <button type="button" class="btn ghost" id="drive-connect-btn">${icons.cloud}<span>Connect Google Drive</span></button>
             <p class="backup-action-hint">Turn off local-only mode and sign in with Google.</p>
           </div>
+          <div class="backup-action">
+            <button type="button" class="btn ghost" id="drive-leave-local-btn"><span>Leave local only</span></button>
+            <p class="backup-action-hint">Return to the start screen to choose Google Drive, local only or trial mode.</p>
+          </div>
         </div>`;
       return;
     }
@@ -634,6 +638,13 @@ function initBackupOverlayContent(
     const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button');
     if (!button) return;
     const action = button.id;
+    if (action === 'drive-leave-local-btn') {
+      button.disabled = true;
+      clearBackupActionError();
+      clearOfflineMode();
+      window.location.replace('./connect.html?choose=1');
+      return;
+    }
     if (action === 'drive-connect-btn') {
       button.disabled = true;
       clearBackupActionError();

@@ -2,6 +2,17 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.13-beta] - 2026-12-31
+
+### Added
+
+- Added **Leave local only** in Backups & data to return to the start screen.
+
+### Changed
+
+- Simplified the Get started screen with short subtexts under each option, removed the intro line and renamed the Google option to **Login with Google**.
+- Moved the Google Drive backup restore prompt and password form into their own dialogs instead of extending the start screen.
+
 ## [4.13.12-beta] - 2026-12-31
 
 ### Fixed

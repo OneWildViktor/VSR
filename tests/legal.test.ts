@@ -54,7 +54,7 @@ describe('legal pages', () => {
     expect(connect).toContain('connect-drive-btn');
     expect(connect).toContain('Try the app first');
     expect(connect).toContain('Use on this device only');
-    expect(connect).toContain('Automatic backups are off');
+    expect(connect).toContain('This device only, no automatic backups.');
     expect(connect).not.toContain('fully offline');
     expect(connect).toContain('connect-drive-btn');
     expect(connect).toContain('./privacy.html');
@@ -63,7 +63,7 @@ describe('legal pages', () => {
     expect(connect).toContain('Start fresh (delete old Google Drive backup)');
     expect(connect).toContain('Keep this device’s data');
     const connectScript = readFileSync(new URL('../src/connect.ts', import.meta.url), 'utf8');
-    expect(connectScript).toContain('Connect Google Drive');
+    expect(connectScript).toContain('Login with Google');
     expect(connectScript).toContain('enableOfflineMode');
   });
 

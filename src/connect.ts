@@ -28,14 +28,17 @@ import { APP_RELEASE } from './version';
 // A normal connect or app start must not inherit a stale tutorial session flag.
 clearTutorialMode();
 
+const CONNECT_LABEL = 'Login with Google';
+
 const button = document.querySelector<HTMLButtonElement>('#connect-drive-btn')!;
 const label = document.querySelector<HTMLSpanElement>('#connect-drive-label')!;
 const status = document.querySelector<HTMLParagraphElement>('#connect-status')!;
+const restoreDialog = document.querySelector<HTMLDialogElement>('#restore-dialog')!;
 const restoreForm = document.querySelector<HTMLFormElement>('#restore-form')!;
 const restoreInput = document.querySelector<HTMLInputElement>('#restore-password')!;
 const restoreError = document.querySelector<HTMLParagraphElement>('#restore-error')!;
 const restoreSubmit = document.querySelector<HTMLButtonElement>('#restore-submit')!;
-const restoreChoice = document.querySelector<HTMLElement>('#restore-choice')!;
+const restoreChoiceDialog = document.querySelector<HTMLDialogElement>('#restore-choice-dialog')!;
 const keepLocalBtn = document.querySelector<HTMLButtonElement>('#keep-local-btn')!;
 const replaceDriveBtn = document.querySelector<HTMLButtonElement>('#replace-drive-btn')!;
 const otherAccountBtn = document.querySelector<HTMLButtonElement>('#restore-other-account-btn')!;
@@ -51,6 +54,11 @@ let openingTimer: number | undefined;
 let connectServiceWorker: ServiceWorkerRegistration | null = null;
 let applyingUpdate = false;
 
+function resetConnectButton(): void {
+  button.disabled = false;
+  label.textContent = CONNECT_LABEL;
+}
+
 function setStatus(message: string): void {
   status.textContent = message;
   status.classList.remove('is-error');
@@ -59,8 +67,7 @@ function setStatus(message: string): void {
 function showError(message: string): void {
   status.textContent = message;
   status.classList.add('is-error');
-  button.disabled = false;
-  label.textContent = 'Connect Google Drive';
+  resetConnectButton();
 }
 
 function showWorking(message: string, labelText = 'Opening Google…'): void {
@@ -75,6 +82,29 @@ function showRestoreError(message: string): void {
   restoreSubmit.disabled = false;
   restoreInput.focus();
   restoreInput.select();
+}
+
+function closeRestoreDialogs(): void {
+  if (restoreDialog.open) restoreDialog.close();
+  if (restoreChoiceDialog.open) restoreChoiceDialog.close();
+}
+
+function openRestoreDialog(): void {
+  if (restoreChoiceDialog.open) restoreChoiceDialog.close();
+  if (!restoreDialog.open) restoreDialog.showModal();
+  requestAnimationFrame(() => {
+    if (!restoreDialog.open) return;
+    restoreInput.focus();
+    restoreInput.select();
+  });
+}
+
+function openRestoreChoiceDialog(): void {
+  if (restoreDialog.open) restoreDialog.close();
+  if (!restoreChoiceDialog.open) restoreChoiceDialog.showModal();
+  requestAnimationFrame(() => {
+    if (restoreChoiceDialog.open) keepLocalBtn.focus();
+  });
 }
 
 function goToApp(delay = 0): void {
@@ -149,8 +179,7 @@ async function applyRestoredBackup(imported: ImportedBackup): Promise<void> {
   await replaceDatabaseData(imported.data, imported.receipts);
   clearPendingAutoBackup();
   markOnboardingSeen();
-  restoreForm.hidden = true;
-  restoreChoice.hidden = true;
+  closeRestoreDialogs();
   pendingBackup = null;
   setStatus('Backup restored — opening the app…');
   label.textContent = 'Opening app…';
@@ -181,10 +210,9 @@ async function beginRestore(backup: DriveBackupFile): Promise<void> {
     restoreError.textContent = '';
     restoreInput.value = '';
     restoreSubmit.disabled = false;
-    restoreForm.hidden = false;
     setStatus('Backup found — enter your encryption password to restore it.');
     label.textContent = 'Backup found';
-    restoreInput.focus();
+    openRestoreDialog();
     return;
   }
   setStatus('Backup found — restoring your data…');
@@ -204,12 +232,11 @@ async function restoreFromDrive(): Promise<void> {
     }
     if (localData) {
       pendingBackup = backup;
-      restoreForm.hidden = true;
-      restoreChoice.hidden = false;
       keepLocalBtn.disabled = false;
       replaceDriveBtn.disabled = false;
       setStatus('A Google Drive backup was found. Choose whether to keep this device’s data or restore it.');
       label.textContent = 'Backup found';
+      openRestoreChoiceDialog();
       return;
     }
     await beginRestore(backup);
@@ -230,8 +257,7 @@ async function checkConnection(): Promise<void> {
     goToApp();
     return;
   }
-  button.disabled = false;
-  label.textContent = 'Connect Google Drive';
+  resetConnectButton();
 }
 
 button.addEventListener('click', () => {
@@ -256,7 +282,7 @@ offlineStartBtn.addEventListener('click', () => {
 });
 
 keepLocalBtn.addEventListener('click', () => {
-  restoreChoice.hidden = true;
+  closeRestoreDialogs();
   pendingBackup = null;
   setStatus('Opening your local data…');
   label.textContent = 'Opening app…';
@@ -268,7 +294,7 @@ replaceDriveBtn.addEventListener('click', () => {
   if (!backup) return;
   keepLocalBtn.disabled = true;
   replaceDriveBtn.disabled = true;
-  restoreChoice.hidden = true;
+  closeRestoreDialogs();
   void beginRestore(backup).catch((error: unknown) => {
     showError(
       error instanceof Error ? error.message : 'Could not restore that Google Drive backup.',
@@ -319,7 +345,7 @@ startFreshBtn.addEventListener('click', () => {
       } catch {
         /* ignore blocked storage */
       }
-      restoreForm.hidden = true;
+      closeRestoreDialogs();
       pendingBackup = null;
       setStatus('Old backup deleted. Let’s set up your settings…');
       label.textContent = 'Setting up…';
@@ -376,8 +402,6 @@ function handleRedirectAuthResult(authStatus: string, detail: string, session: s
     void restoreFromDrive();
     return;
   }
-  button.disabled = false;
-  label.textContent = 'Connect Google Drive';
   showError(
     detail === 'access_denied'
       ? 'Google Drive access was cancelled.'
@@ -486,6 +510,13 @@ updatePopupBtn.addEventListener('click', () => {
 });
 updatePopupLater.addEventListener('click', hideUpdatePopup);
 
+restoreDialog.addEventListener('cancel', (event) => {
+  event.preventDefault();
+});
+restoreChoiceDialog.addEventListener('cancel', (event) => {
+  event.preventDefault();
+});
+
 refreshConnectServiceWorker();
 void checkLatestConnectVersion();
 
@@ -498,6 +529,15 @@ if (initialAuthStatus) {
     initialParams.get('detail') ?? '',
     initialParams.get('session') ?? initialHashParams.get('session') ?? '',
   );
+} else if (initialParams.get('choose') === '1') {
+  initialParams.delete('choose');
+  const query = initialParams.toString();
+  window.history.replaceState(
+    null,
+    '',
+    `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`,
+  );
+  resetConnectButton();
 } else {
   void checkConnection();
 }
