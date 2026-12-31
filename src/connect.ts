@@ -23,7 +23,7 @@ import { markOnboardingSeen } from './onboarding';
 import { clearOfflineMode, enableOfflineMode } from './offline-mode';
 import { initAppUpdateHandler } from './app-update';
 import { countWeeklyReports, emptyData, normalizeData } from './store';
-import { clearTutorialMode, startTutorial } from './tutorial-mode';
+import { clearTutorialMode } from './tutorial-mode';
 import { APP_RELEASE } from './version';
 
 // A normal connect or app start must not inherit a stale tutorial session flag.
@@ -44,7 +44,6 @@ const keepLocalBtn = document.querySelector<HTMLButtonElement>('#keep-local-btn'
 const replaceDriveBtn = document.querySelector<HTMLButtonElement>('#replace-drive-btn')!;
 const otherAccountBtn = document.querySelector<HTMLButtonElement>('#restore-other-account-btn')!;
 const startFreshBtn = document.querySelector<HTMLButtonElement>('#restore-start-fresh-btn')!;
-const tutorialStartBtn = document.querySelector<HTMLButtonElement>('#tutorial-start-btn')!;
 const offlineStartBtn = document.querySelector<HTMLButtonElement>('#offline-start-btn')!;
 const versionText = document.querySelector<HTMLSpanElement>('#connect-version')!;
 
@@ -264,11 +263,6 @@ button.addEventListener('click', () => {
   clearOfflineMode();
   showWorking('Sign in with Google to continue.', 'Redirecting to Google…');
   startGoogleDriveAuthRedirect();
-});
-
-tutorialStartBtn.addEventListener('click', () => {
-  clearOfflineMode();
-  startTutorial();
 });
 
 offlineStartBtn.addEventListener('click', () => {

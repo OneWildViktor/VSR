@@ -64,7 +64,7 @@ describe('legal pages', () => {
     expect(connect).toContain('Vik’s Store Report');
     expect(connect).not.toContain('<h1>Get started</h1>');
     expect(connect).toContain('connect-drive-btn');
-    expect(connect).toContain('Try the app first');
+    expect(connect).not.toContain('Try the app first');
     expect(connect).toContain('Local session only');
     expect(connect).not.toContain('fully offline');
     expect(connect).toContain('connect-drive-btn');

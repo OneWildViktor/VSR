@@ -2,6 +2,8 @@ import { addDays, startOfWeek, toISODate } from './dates';
 
 const TUTORIAL_STORAGE_KEY = 'vsr:tutorial:active';
 const TUTORIAL_QUERY_KEY = 'tutorial';
+/** Tutorial mode is kept for offline polish but disabled in production builds. */
+const TUTORIAL_ENABLED = !import.meta.env.PROD;
 
 let tutorialEditingUnlocked = false;
 
@@ -32,6 +34,7 @@ export function tutorialMissingDate(now = new Date()): string {
 }
 
 export function isTutorialMode(): boolean {
+  if (!TUTORIAL_ENABLED) return false;
   try {
     if (window.location.search) {
       const params = new URLSearchParams(window.location.search);
@@ -58,6 +61,7 @@ export function isTutorialMode(): boolean {
 }
 
 export function startTutorial(): void {
+  if (!TUTORIAL_ENABLED) return;
   try {
     sessionStorage.setItem(TUTORIAL_STORAGE_KEY, '1');
   } catch {

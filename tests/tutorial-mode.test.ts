@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { deleteReceipts, getReceipt, getReceipts, putReceipt } from '../src/database';
 import {
   clearTutorialMode,
@@ -46,6 +47,13 @@ afterEach(() => {
 });
 
 describe('tutorial mode flag', () => {
+  it('disables tutorial mode in production builds while keeping the source', () => {
+    const source = readFileSync(new URL('../src/tutorial-mode.ts', import.meta.url), 'utf8');
+    expect(source).toContain('const TUTORIAL_ENABLED = !import.meta.env.PROD;');
+    expect(source).toContain('if (!TUTORIAL_ENABLED) return false;');
+    expect(source).toContain('if (!TUTORIAL_ENABLED) return;');
+  });
+
   it('clears a stale session flag without navigating', () => {
     const { storage, assign } = stubBrowser();
     storage.setItem(TUTORIAL_STORAGE_KEY, '1');

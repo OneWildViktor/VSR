@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.29-beta] - 2026-12-31
+
+### Changed
+
+- Removed the tutorial option from the login screen and disabled tutorial mode in production builds; tutorial code and assets remain in the repo for future polish.
+
 ## [4.13.28-beta] - 2026-12-31
 
 ### Fixed

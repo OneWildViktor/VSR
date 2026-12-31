@@ -9,15 +9,21 @@ const mainScript = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf
 const driveBackup = readFileSync(new URL('../src/drive-backup.ts', import.meta.url), 'utf8');
 
 describe('start screen', () => {
-  it('drops the intro lede and only explains trial mode', () => {
+  it('drops the intro lede and shows only Google and local session options', () => {
     expect(connect).not.toContain('class="lede"');
     expect(connect).not.toContain('Back up automatically with your own Google Drive');
     expect(connect).not.toContain('The default way to use VSR is alongside your own Google Drive.');
+    expect(connectScript).toContain("const CONNECT_LABEL = 'Login with Google';");
     expect(connect).toContain('Local session only');
     expect(connect).not.toContain('Local storage only, no automatic backups.');
     expect(connect).not.toContain('Use on this device only');
-    expect(connect).toContain('A trial mode with sample data and a tutorial on how to use VSR.');
-    expect((connect.match(/class="option-hint"/g) ?? []).length).toBe(1);
+    expect(connect).not.toContain('Try the app first');
+    expect(connect).not.toContain('tutorial-start-btn');
+    expect(connect).not.toContain('A trial mode with sample data and a tutorial on how to use VSR.');
+    expect(connect).not.toContain('class="choice-divider"');
+    expect(connect).not.toContain('class="option-hint"');
+    expect(connectScript).not.toContain('startTutorial');
+    expect(connectScript).not.toContain('tutorial-start-btn');
   });
 
   it('shows backup restoration in its own dialogs instead of extending the start card', () => {
