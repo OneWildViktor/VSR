@@ -33,7 +33,8 @@ describe('start screen', () => {
   });
 
   it('keeps the encrypted backup password prompt short and title-free', () => {
-    expect(connect).toContain('This backup is encrypted. Enter its password to restore it.');
+    expect(connect).toContain('Please use your encryption password to restore this backup.');
+    expect(connect).not.toContain('This backup is encrypted. Enter its password to restore it.');
     expect(connect).toContain('aria-label="Encryption password"');
     expect(connect).not.toContain('Enter your encryption password');
     expect(connect).not.toContain('<label for="restore-password">');
@@ -91,6 +92,14 @@ describe('backups overlay', () => {
     expect(backupOverlay).toContain('Your data stays in local storage; automatic backups are off.');
     expect(backupOverlay).toContain('Deletes all local data. This cannot be undone.');
     expect(backupOverlay).toContain('Only affects future backups and PDFs.');
+  });
+
+  it('keeps Export/Import local-only and offers export from the Drive delete dialog', () => {
+    expect(backupOverlay).toContain('${offlineMode ? `<div class="backup-block backup-file-block">');
+    expect(backupOverlay).toContain(
+      "offlineMode ? '' : '<button type=\"button\" class=\"btn ghost\" id=\"clear-export-btn\">Export backup</button>'",
+    );
+    expect(backupOverlay).toContain("clearExportBtn?.addEventListener('click'");
   });
 
   it('returns to the login screen after clearing local-only data', () => {

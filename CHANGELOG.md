@@ -2,6 +2,13 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.18-beta] - 2026-12-31
+
+### Changed
+
+- Updated the backup restore password prompt to ask for the encryption password.
+- Removed Import/Export from Backups & data in Google Drive mode; Delete all data now offers an Export backup option instead. Local session mode keeps Export/Import.
+
 ## [4.13.17-beta] - 2026-12-31
 
 ### Changed

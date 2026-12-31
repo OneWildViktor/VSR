@@ -134,7 +134,7 @@ function backupOverlayContentHtml(ctx: AppContext): string {
         <p class="hint">Only affects future backups and PDFs.</p>
       </div>
 
-      <div class="backup-block backup-file-block">
+      ${offlineMode ? `<div class="backup-block backup-file-block">
         <h3>Backup file</h3>
         <div class="backup-actions">
           <div class="backup-action">
@@ -145,7 +145,7 @@ function backupOverlayContentHtml(ctx: AppContext): string {
           </div>
         </div>
         <input type="file" id="import-file" class="sr-only" accept=".zip,.json,application/zip,application/json" tabindex="-1" aria-hidden="true">
-      </div>
+      </div>` : ''}
 
       <div id="drive-card" class="backup-block" aria-label="Google Drive backups"></div>
 
@@ -240,6 +240,7 @@ function backupOverlayContentHtml(ctx: AppContext): string {
         </div>
         <p class="form-error" id="clear-error" role="alert" hidden></p>
         <div class="backup-dialog-actions">
+          ${offlineMode ? '' : '<button type="button" class="btn ghost" id="clear-export-btn">Export backup</button>'}
           <button type="button" class="btn ghost" id="clear-local-only" hidden>Delete local data only</button>
           <button type="button" class="btn ghost" id="clear-cancel">Cancel</button>
           <button type="submit" class="btn danger" id="clear-confirm">Delete all data</button>
@@ -314,7 +315,7 @@ function initBackupOverlayContent(
       passwordToggleBtn.textContent = 'Show';
       passwordToggleBtn.setAttribute('aria-label', 'Show encryption password');
       passwordToggleBtn.setAttribute('aria-pressed', 'false');
-      exportBtn.title = 'Encrypted with your saved encryption password';
+      if (exportBtn) exportBtn.title = 'Encrypted with your saved encryption password';
     } finally {
       if (updatePasswordBtn.isConnected) updatePasswordBtn.disabled = false;
     }
@@ -387,9 +388,9 @@ function initBackupOverlayContent(
     if (nextPassword) void saveEncryptionPassword(nextPassword);
   });
 
-  const exportBtn = root.querySelector<HTMLButtonElement>('#export-btn')!;
-  const importBtn = root.querySelector<HTMLButtonElement>('#import-btn')!;
-  const importFile = root.querySelector<HTMLInputElement>('#import-file')!;
+  const exportBtn = root.querySelector<HTMLButtonElement>('#export-btn');
+  const importBtn = root.querySelector<HTMLButtonElement>('#import-btn');
+  const importFile = root.querySelector<HTMLInputElement>('#import-file');
   const clearBtn = root.querySelector<HTMLButtonElement>('#clear-btn')!;
   const clearDisabledHint = root.querySelector<HTMLParagraphElement>('#clear-disabled-hint')!;
   const syncClearAvailability = (): void => {
@@ -416,6 +417,7 @@ function initBackupOverlayContent(
   const clearLocalOnly = root.querySelector<HTMLButtonElement>('#clear-local-only')!;
   const clearClose = root.querySelector<HTMLButtonElement>('#clear-close')!;
   const clearCancel = root.querySelector<HTMLButtonElement>('#clear-cancel')!;
+  const clearExportBtn = root.querySelector<HTMLButtonElement>('#clear-export-btn');
   const exportPasswordDialog = root.querySelector<HTMLDialogElement>('#export-password-dialog')!;
   const exportPasswordForm = root.querySelector<HTMLFormElement>('#export-password-form')!;
   const exportPasswordInput = root.querySelector<HTMLInputElement>('#export-password')!;
@@ -771,7 +773,7 @@ function initBackupOverlayContent(
     exportPasswordSubmit.disabled = exportPasswordInput.value.trim() === '';
   });
 
-  exportBtn.addEventListener('click', () => {
+  const requestExport = (): void => {
     if (ctx.data.settings.pdfPassword.trim() === '') {
       resetExportPasswordDialog();
       exportPasswordDialog.showModal();
@@ -779,7 +781,9 @@ function initBackupOverlayContent(
       return;
     }
     void exportBackup();
-  });
+  };
+
+  exportBtn?.addEventListener('click', requestExport);
 
   exportPasswordClose.addEventListener('click', closeExportPasswordDialog);
   exportPasswordCancel.addEventListener('click', closeExportPasswordDialog);
@@ -819,15 +823,15 @@ function initBackupOverlayContent(
       }
       passwordInput.value = password;
       passwordInput.placeholder = 'New encryption password';
-      exportBtn.title = 'Encrypted with your saved encryption password';
+      if (exportBtn) exportBtn.title = 'Encrypted with your saved encryption password';
       closeExportPasswordDialog();
       await exportBackup();
     })();
   });
 
-  importBtn.addEventListener('click', () => importFile.click());
+  importBtn?.addEventListener('click', () => importFile?.click());
 
-  importFile.addEventListener('change', async () => {
+  importFile?.addEventListener('change', async () => {
     const file = importFile.files?.[0];
     importFile.value = '';
     if (!file) return;
@@ -938,6 +942,10 @@ function initBackupOverlayContent(
 
   clearClose.addEventListener('click', closeClearDialog);
   clearCancel.addEventListener('click', closeClearDialog);
+  clearExportBtn?.addEventListener('click', () => {
+    closeClearDialog();
+    requestExport();
+  });
   clearDialog.addEventListener('click', (event) => {
     if (isDialogBackdropClick(clearDialog, event)) closeClearDialog();
   });
