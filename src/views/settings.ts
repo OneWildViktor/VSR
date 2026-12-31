@@ -101,12 +101,6 @@ export function renderSettings(root: HTMLElement, ctx: AppContext): void {
         <span class="hint">Changes save as you edit them.</span>
       </div>
     </form>
-
-    <footer class="legal-footer">
-      <a href="./privacy.html">Privacy Policy</a>
-      <span aria-hidden="true">·</span>
-      <a href="./terms.html">Terms of Service</a>
-    </footer>
   `;
 
   const form = root.querySelector<HTMLFormElement>('#settings-form')!;

@@ -2841,6 +2841,17 @@ textarea.report-textarea {
   user-select: none;
 }
 
+.site-footer a {
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.site-footer a:hover,
+.site-footer a:focus-visible {
+  color: var(--ink);
+}
+
 .save-state {
   flex: none;
   padding-top: 3px;

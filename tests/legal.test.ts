@@ -48,6 +48,16 @@ describe('legal pages', () => {
     expect(flat(privacy)).not.toContain('report-snapshots');
   });
 
+  it('links Privacy Policy and Terms of Service from the persistent site footer', () => {
+    const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    expect(index).toContain('class="site-footer"');
+    expect(index).toContain('href="./privacy.html"');
+    expect(index).toContain('href="./terms.html"');
+    expect(index).toContain('© 2026 OneWildViktor');
+    const settings = readFileSync(new URL('../src/views/settings.ts', import.meta.url), 'utf8');
+    expect(settings).not.toContain('legal-footer');
+  });
+
   it('ships the start screen with a local-only option and clear storage messaging', () => {
     const connect = readFileSync(new URL('../connect.html', import.meta.url), 'utf8');
     expect(connect).toContain('class="hero-title"');

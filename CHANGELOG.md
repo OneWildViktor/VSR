@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.22-beta] - 2026-12-31
+
+### Changed
+
+- Added Privacy Policy and Terms of Service links to the persistent footer shown on every app view, and removed the duplicate Settings footer.
+
 ## [4.13.21-beta] - 2026-12-31
 
 ### Fixed
