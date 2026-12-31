@@ -37,38 +37,29 @@
       }
 
       .boot-logo {
-        width: 62px;
-        height: 62px;
-        border-radius: 16px;
+        width: 88px;
+        height: 88px;
+        border-radius: 22px;
         box-shadow:
-          0 12px 24px -10px rgba(159, 51, 0, 0.5),
+          0 16px 32px -12px rgba(159, 51, 0, 0.5),
           inset 0 1px 0 rgba(255, 255, 255, 0.5);
+        animation: boot-pulse 1.5s ease-in-out infinite;
       }
 
-      .boot-title {
-        margin: 0;
-        font-size: 17px;
-        font-weight: 760;
-        letter-spacing: -0.02em;
-      }
-
-      .boot-spinner {
-        width: 22px;
-        height: 22px;
-        border: 2.5px solid rgba(217, 88, 36, 0.2);
-        border-top-color: #d95824;
-        border-radius: 50%;
-        animation: boot-spin 0.8s linear infinite;
-      }
-
-      @keyframes boot-spin {
-        to {
-          transform: rotate(360deg);
+      @keyframes boot-pulse {
+        0%,
+        100% {
+          transform: scale(1);
+          opacity: 1;
+        }
+        50% {
+          transform: scale(1.07);
+          opacity: 0.86;
         }
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .boot-spinner {
+        .boot-logo {
           animation: none;
         }
       }
@@ -78,8 +69,6 @@
     <div id="app">
       <div class="boot-screen" role="status" aria-live="polite" aria-label="Loading Vik’s Store Report">
         <img class="boot-logo" src="./favicon.svg" alt="" />
-        <p class="boot-title">Vik’s Store Report</p>
-        <span class="boot-spinner" aria-hidden="true"></span>
       </div>
     </div>
 

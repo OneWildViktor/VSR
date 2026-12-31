@@ -6,11 +6,12 @@ const mainScript = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf
 const appUpdate = readFileSync(new URL('../src/app-update.ts', import.meta.url), 'utf8');
 
 describe('app boot screen', () => {
-  it('shows an immediate branded loading screen before the app shell renders', () => {
+  it('shows an immediate pulsing app icon before the app shell renders', () => {
     expect(index).toContain('class="boot-screen"');
     expect(index).toContain('class="boot-logo"');
-    expect(index).toContain('class="boot-title"');
-    expect(index).toContain('class="boot-spinner"');
+    expect(index).toContain('boot-pulse');
+    expect(index).not.toContain('boot-spinner');
+    expect(index).not.toContain('boot-title');
     expect(index).toContain('Loading Vik’s Store Report');
   });
 

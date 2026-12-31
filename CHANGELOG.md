@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.25-beta] - 2026-12-31
+
+### Changed
+
+- Simplified the boot screen to a larger pulsing app icon, removing the spinner and title.
+
 ## [4.13.24-beta] - 2026-12-31
 
 ### Fixed
