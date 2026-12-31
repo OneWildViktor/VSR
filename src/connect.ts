@@ -103,7 +103,7 @@ function openRestoreChoiceDialog(): void {
   if (restoreDialog.open) restoreDialog.close();
   if (!restoreChoiceDialog.open) restoreChoiceDialog.showModal();
   requestAnimationFrame(() => {
-    if (restoreChoiceDialog.open) keepLocalBtn.focus();
+    if (restoreChoiceDialog.open) restoreChoiceDialog.focus();
   });
 }
 

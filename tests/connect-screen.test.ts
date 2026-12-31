@@ -10,7 +10,9 @@ describe('start screen', () => {
     expect(connect).not.toContain('class="lede"');
     expect(connect).not.toContain('Back up automatically with your own Google Drive');
     expect(connect).toContain('The default way to use VSR is alongside your own Google Drive.');
-    expect(connect).toContain('This device only, no automatic backups.');
+    expect(connect).toContain('Use local storage only');
+    expect(connect).toContain('Local storage only, no automatic backups.');
+    expect(connect).not.toContain('Use on this device only');
     expect(connect).toContain('A trial mode with sample data and a tutorial on how to use VSR.');
   });
 
@@ -21,8 +23,38 @@ describe('start screen', () => {
     expect(connectScript).toContain('restoreChoiceDialog.showModal()');
   });
 
-  it('lets local-only mode return to the start screen', () => {
-    expect(backupOverlay).toContain('id="drive-leave-local-btn"');
+  it('styles both backup choice actions with equal weight', () => {
+    expect(connect).toMatch(/class="btn secondary" id="keep-local-btn"/);
+    expect(connect).toMatch(/class="btn secondary" id="replace-drive-btn"/);
+    expect(connect).toContain('id="restore-choice-dialog" aria-labelledby="restore-choice-title" tabindex="-1"');
+    expect(connectScript).toContain('restoreChoiceDialog.focus()');
+  });
+
+  it('keeps the encrypted backup password prompt short and title-free', () => {
+    expect(connect).toContain('This backup is encrypted. Enter its password to restore it.');
+    expect(connect).toContain('aria-label="Encryption password"');
+    expect(connect).not.toContain('Enter your encryption password');
+    expect(connect).not.toContain('<label for="restore-password">');
+  });
+});
+
+describe('local-only overlay', () => {
+  it('shows backup and data actions without an Advanced section', () => {
+    expect(backupOverlay).toContain('backupDetailBlocks');
+    expect(backupOverlay).toContain(
+      '${offlineMode ? backupDetailBlocks : `<details class="advanced-settings backup-advanced">',
+    );
+    expect(backupOverlay).toContain('Stored only in local storage. Automatic backups are off.');
+    expect(backupOverlay).toContain('data stays in local storage');
+  });
+
+  it('removes the redundant Leave local only action', () => {
+    expect(backupOverlay).not.toContain('drive-leave-local-btn');
+    expect(backupOverlay).not.toContain('Leave local only');
+  });
+
+  it('returns to the login screen after clearing local-only data', () => {
+    expect(backupOverlay).toContain('clearOfflineMode();');
     expect(backupOverlay).toContain("window.location.replace('./connect.html?choose=1')");
     expect(connectScript).toContain("initialParams.get('choose') === '1'");
   });

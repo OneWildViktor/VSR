@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
     <meta name="theme-color" content="#1e1a19" />
-    <meta name="description" content="Start Vik’s Store Report with Google Drive backups or on this device only." />
+    <meta name="description" content="Start Vik’s Store Report with Google Drive backups or local storage only." />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
     <title>Get started · Vik’s Store Report</title>
@@ -206,6 +206,10 @@
         backdrop-filter: blur(3px);
       }
 
+      .restore-dialog:focus {
+        outline: none;
+      }
+
       .restore-card {
         display: flex;
         flex-direction: column;
@@ -234,12 +238,6 @@
         flex-direction: column;
         gap: 6px;
         margin-bottom: 12px;
-      }
-
-      .field label {
-        color: var(--ink-2);
-        font-size: 12.5px;
-        font-weight: 700;
       }
 
       .field input {
@@ -444,8 +442,8 @@
           </div>
           <p class="status" id="connect-status" role="status" aria-live="polite"></p>
           <div class="option">
-            <button type="button" class="btn option-btn" id="offline-start-btn">Use on this device only</button>
-            <p class="option-hint">This device only, no automatic backups.</p>
+            <button type="button" class="btn option-btn" id="offline-start-btn">Use local storage only</button>
+            <p class="option-hint">Local storage only, no automatic backups.</p>
           </div>
           <div class="choice-divider" aria-hidden="true">or</div>
           <div class="option">
@@ -462,14 +460,11 @@
       </main>
     </div>
 
-    <dialog class="restore-dialog" id="restore-dialog" aria-labelledby="restore-title">
+    <dialog class="restore-dialog" id="restore-dialog" aria-label="Encrypted backup">
       <form class="restore-card" id="restore-form" novalidate>
-        <p class="eyebrow">Encrypted backup</p>
-        <h2 id="restore-title">Enter your encryption password</h2>
-        <p class="muted">Enter the encryption password that was set when this backup was exported.</p>
+        <p class="muted">This backup is encrypted. Enter its password to restore it.</p>
         <div class="field">
-          <label for="restore-password">Encryption password</label>
-          <input id="restore-password" type="password" maxlength="256" autocomplete="off" spellcheck="false" autocapitalize="off">
+          <input id="restore-password" type="password" maxlength="256" autocomplete="off" spellcheck="false" autocapitalize="off" aria-label="Encryption password">
         </div>
         <p class="field-error" id="restore-error" role="alert" hidden></p>
         <button type="submit" class="btn" id="restore-submit">Restore backup</button>
@@ -480,13 +475,13 @@
       </form>
     </dialog>
 
-    <dialog class="restore-dialog" id="restore-choice-dialog" aria-labelledby="restore-choice-title">
+    <dialog class="restore-dialog" id="restore-choice-dialog" aria-labelledby="restore-choice-title" tabindex="-1">
       <section class="restore-card">
         <p class="eyebrow">Google Drive backup</p>
         <h2 id="restore-choice-title">Backup found</h2>
         <p class="muted">This device already has data. Keep it, or replace it with the backup from your Google Drive.</p>
         <div class="choice-actions">
-          <button type="button" class="btn" id="keep-local-btn">Keep this device’s data</button>
+          <button type="button" class="btn secondary" id="keep-local-btn">Keep this device’s data</button>
           <button type="button" class="btn secondary" id="replace-drive-btn">Restore Google Drive backup</button>
         </div>
       </section>

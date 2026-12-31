@@ -53,8 +53,8 @@ describe('legal pages', () => {
     expect(connect).toContain('Get started');
     expect(connect).toContain('connect-drive-btn');
     expect(connect).toContain('Try the app first');
-    expect(connect).toContain('Use on this device only');
-    expect(connect).toContain('This device only, no automatic backups.');
+    expect(connect).toContain('Use local storage only');
+    expect(connect).toContain('Local storage only, no automatic backups.');
     expect(connect).not.toContain('fully offline');
     expect(connect).toContain('connect-drive-btn');
     expect(connect).toContain('./privacy.html');

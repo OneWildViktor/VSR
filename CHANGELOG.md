@@ -2,6 +2,15 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.14-beta] - 2026-12-31
+
+### Changed
+
+- Renamed the local option to **Use local storage only** and updated local-only wording to refer to local storage.
+- Made both backup restore choices equal in weight and simplified the encrypted backup password dialog.
+- Removed **Leave local only** and the Advanced collapsible from local-only mode so Connect Google Drive, encryption password, export/import and Delete all data are shown directly.
+- **Delete all data** in local-only mode now returns to the start screen.
+
 ## [4.13.13-beta] - 2026-12-31
 
 ### Added

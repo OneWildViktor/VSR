@@ -110,31 +110,7 @@ function backupOverlayContentHtml(ctx: AppContext): string {
   const canClearDataNow = canClearData(ctx, offlineMode);
   const refundCount = entries.reduce((sum, entry) => sum + entry.refunds.length, 0);
   const hasSavedPassword = settings.pdfPassword.trim().length > 0;
-
-  return `
-    <section class="card data-card backups-card" aria-label="Backups and data">
-      <div class="card-head with-icon">
-        <span class="icon-tile" aria-hidden="true">${icons.cloud}</span>
-        <div>
-          <h2 id="backups-overlay-title">Backups &amp; data</h2>
-          <p class="muted">${offlineMode ? 'Stored only on this device. Automatic backups are off.' : 'Stored on this device and automatically backed up to your Google Drive.'}</p>
-        </div>
-      </div>
-
-      <p class="hint">You have <strong>${entryCount}</strong> ${entryCount === 1 ? 'day' : 'days'}, <strong>${weeklyReportCount}</strong> ${weeklyReportCount === 1 ? 'week' : 'weeks'} and <strong>${refundCount}</strong> ${refundCount === 1 ? 'event' : 'events'} logged. Backups are encrypted with your encryption password.</p>
-
-      <p class="form-error backup-action-error" id="backup-action-error" role="alert" hidden></p>
-
-      <div id="drive-card" class="backup-block" aria-label="Google Drive backups"></div>
-
-      <details class="advanced-settings backup-advanced">
-        <summary>
-          <span class="advanced-summary-copy">
-            <span class="advanced-summary-title">Advanced</span>
-          </span>
-          <span class="advanced-chevron" aria-hidden="true">${icons.chevronDown}</span>
-        </summary>
-        <div class="advanced-settings-body">
+  const backupDetailBlocks = `
           <div class="backup-block backup-encryption-block">
             <h3>Encryption password</h3>
             <div class="encryption-update-row">
@@ -168,12 +144,37 @@ function backupOverlayContentHtml(ctx: AppContext): string {
           </div>
           <div class="backup-block backup-block-danger">
             <h3>Delete everything</h3>
-            <p class="backup-block-hint">${offlineMode ? 'Deletes all data on this device. Automatic backups are off. This cannot be undone.' : 'Deletes all data on this device and every backup in your Google Drive. This cannot be undone.'}</p>
+            <p class="backup-block-hint">${offlineMode ? 'Deletes all data in local storage. Automatic backups are off. This cannot be undone.' : 'Deletes all data on this device and every backup in your Google Drive. This cannot be undone.'}</p>
             <button type="button" class="btn danger" id="clear-btn"${canClearDataNow ? '' : ' disabled aria-describedby="clear-disabled-hint"'} title="${canClearDataNow ? 'Delete all data' : 'Nothing to clear yet'}">${icons.trash}<span>Delete all data</span></button>
             <p class="hint" id="clear-disabled-hint"${canClearDataNow ? ' hidden' : ''}>Delete all data becomes available once you have saved settings or logged a daily summary or weekly report.</p>
-          </div>
+          </div>`;
+
+  return `
+    <section class="card data-card backups-card" aria-label="Backups and data">
+      <div class="card-head with-icon">
+        <span class="icon-tile" aria-hidden="true">${icons.cloud}</span>
+        <div>
+          <h2 id="backups-overlay-title">Backups &amp; data</h2>
+          <p class="muted">${offlineMode ? 'Stored only in local storage. Automatic backups are off.' : 'Stored on this device and automatically backed up to your Google Drive.'}</p>
         </div>
-      </details>
+      </div>
+
+      <p class="hint">You have <strong>${entryCount}</strong> ${entryCount === 1 ? 'day' : 'days'}, <strong>${weeklyReportCount}</strong> ${weeklyReportCount === 1 ? 'week' : 'weeks'} and <strong>${refundCount}</strong> ${refundCount === 1 ? 'event' : 'events'} logged. Backups are encrypted with your encryption password.</p>
+
+      <p class="form-error backup-action-error" id="backup-action-error" role="alert" hidden></p>
+
+      <div id="drive-card" class="backup-block" aria-label="Google Drive backups"></div>
+
+      ${offlineMode ? backupDetailBlocks : `<details class="advanced-settings backup-advanced">
+        <summary>
+          <span class="advanced-summary-copy">
+            <span class="advanced-summary-title">Advanced</span>
+          </span>
+          <span class="advanced-chevron" aria-hidden="true">${icons.chevronDown}</span>
+        </summary>
+        <div class="advanced-settings-body">${backupDetailBlocks}
+        </div>
+      </details>`}
     </section>
 
     <footer class="legal-footer">
@@ -252,7 +253,7 @@ function backupOverlayContentHtml(ctx: AppContext): string {
           </div>
           <button type="button" class="icon-btn" id="clear-close" aria-label="Cancel clearing data" title="Cancel">${icons.x}</button>
         </div>
-        <p class="muted">${offlineMode ? 'Delete every daily summary, receipt photo, attached image, weekly report note and all settings from this device? Automatic backups are off. This can’t be undone. Export a backup first if you might need it.' : 'Delete every daily summary, receipt photo, attached image, weekly report note and all settings from the database, and remove the app’s backups from your Google Drive? This can’t be undone. Export a backup first if you might need it.'}</p>
+        <p class="muted">${offlineMode ? 'Delete every daily summary, receipt photo, attached image, weekly report note and all settings from local storage? Automatic backups are off. This can’t be undone. Export a backup first if you might need it.' : 'Delete every daily summary, receipt photo, attached image, weekly report note and all settings from the database, and remove the app’s backups from your Google Drive? This can’t be undone. Export a backup first if you might need it.'}</p>
         <div class="field" id="clear-password-field" hidden>
           <label for="clear-password">Enter your encryption password to confirm</label>
           <input class="input" id="clear-password" type="password" maxlength="256" autocomplete="current-password" spellcheck="false" autocapitalize="off">
@@ -555,15 +556,11 @@ function initBackupOverlayContent(
     if (!driveCard.isConnected) return;
     if (offlineMode) {
       driveCard.innerHTML = `<h3>Local only</h3>
-        <p class="backup-block-hint">Automatic backups are off — data stays on this device. Export a backup file below to keep a copy, or connect Google Drive for automatic encrypted backups.</p>
+        <p class="backup-block-hint">Automatic backups are off — data stays in local storage. Export a backup file below to keep a copy, or connect Google Drive for automatic encrypted backups.</p>
         <div class="backup-actions">
           <div class="backup-action">
             <button type="button" class="btn ghost" id="drive-connect-btn">${icons.cloud}<span>Connect Google Drive</span></button>
             <p class="backup-action-hint">Turn off local-only mode and sign in with Google.</p>
-          </div>
-          <div class="backup-action">
-            <button type="button" class="btn ghost" id="drive-leave-local-btn"><span>Leave local only</span></button>
-            <p class="backup-action-hint">Return to the start screen to choose Google Drive, local only or trial mode.</p>
           </div>
         </div>`;
       return;
@@ -638,13 +635,6 @@ function initBackupOverlayContent(
     const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button');
     if (!button) return;
     const action = button.id;
-    if (action === 'drive-leave-local-btn') {
-      button.disabled = true;
-      clearBackupActionError();
-      clearOfflineMode();
-      window.location.replace('./connect.html?choose=1');
-      return;
-    }
     if (action === 'drive-connect-btn') {
       button.disabled = true;
       clearBackupActionError();
@@ -1038,6 +1028,11 @@ function initBackupOverlayContent(
     }
     if (!driveDeleted) clearDriveBackupStateAfterDelete();
     closeClearDialog();
+    if (offlineMode) {
+      clearOfflineMode();
+      window.location.replace('./connect.html?choose=1');
+      return;
+    }
     ctx.render();
     refresh();
   };
