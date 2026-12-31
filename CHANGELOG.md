@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.21-beta] - 2026-12-31
+
+### Fixed
+
+- Connecting Google Drive from local session now immediately replaces the **Local only** pill with the backup status button, leaves local-only mode in place, and shows a **Connected to Google Drive** confirmation without refreshing.
+
 ## [4.13.20-beta] - 2026-12-31
 
 ### Changed

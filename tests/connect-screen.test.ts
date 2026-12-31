@@ -5,6 +5,7 @@ const connect = readFileSync(new URL('../connect.html', import.meta.url), 'utf8'
 const connectScript = readFileSync(new URL('../src/connect.ts', import.meta.url), 'utf8');
 const backupOverlay = readFileSync(new URL('../src/backup-overlay.ts', import.meta.url), 'utf8');
 const appUpdate = readFileSync(new URL('../src/app-update.ts', import.meta.url), 'utf8');
+const mainScript = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
 
 describe('start screen', () => {
   it('drops the intro lede and only explains trial mode', () => {
@@ -113,5 +114,12 @@ describe('backups overlay', () => {
     expect(backupOverlay).toContain('await connectDriveBackup();');
     expect(backupOverlay).toContain('clearOfflineMode();');
     expect(backupOverlay).toContain('refresh();');
+    expect(backupOverlay).toContain(
+      "window.dispatchEvent(new CustomEvent('vsr-local-drive-connected'))",
+    );
+    expect(mainScript).toContain("window.addEventListener('vsr-local-drive-connected'");
+    expect(mainScript).toContain('function activateRegularModeFromLocal()');
+    expect(mainScript).toContain('localOnlyBtn.outerHTML =');
+    expect(mainScript).toContain("showConnectionStatus('Connected to Google Drive')");
   });
 });

@@ -98,7 +98,7 @@ const ui: UiState = {
 
 const appEl = document.querySelector<HTMLDivElement>('#app')!;
 const tutorialMode = isTutorialMode();
-const offlineMode = isOfflineMode();
+let offlineMode = isOfflineMode();
 
 document.addEventListener(
   'beforeinput',
@@ -561,6 +561,28 @@ function initDriveConflictDialog(): void {
   setDriveConflictHandler(showConflictDialog);
 }
 
+function activateRegularModeFromLocal(): void {
+  if (!offlineMode || tutorialMode) return;
+  offlineMode = false;
+  document.body.classList.remove('offline-mode');
+  const localOnlyBtn = appEl.querySelector<HTMLButtonElement>('#offline-mode-btn');
+  if (localOnlyBtn) {
+    localOnlyBtn.outerHTML = `<button type="button" class="backup-status-btn" id="backup-status-btn" data-tone="idle" title="Backup status" aria-label="Backup status. Open backup settings."><span class="backup-status-icon" aria-hidden="true"></span></button>`;
+  }
+  if (!appEl.querySelector('#drive-conflict-dialog')) {
+    appEl.insertAdjacentHTML('beforeend', driveConflictDialogHtml());
+  }
+  initBackupStatusButton(appEl);
+  initDriveConflictDialog();
+  void initDriveBackup();
+  void acquireCrossDeviceAccess();
+  showConnectionStatus('Connected to Google Drive');
+}
+
+window.addEventListener('vsr-local-drive-connected', () => {
+  activateRegularModeFromLocal();
+});
+
 function buildShell(): void {
   const topbarControls = getTopbarControls({
     tutorial: tutorialMode,
@@ -796,13 +818,13 @@ function showConnectionOffline(message: string): void {
   progress.style.animation = '';
 }
 
-function showConnectionReconnected(): void {
+function showConnectionStatus(message: string): void {
   const banner = document.querySelector<HTMLDivElement>('#connection-status');
   const text = document.querySelector<HTMLSpanElement>('#connection-status-text');
   const progress = document.querySelector<HTMLSpanElement>('.connection-status-progress');
   if (!banner || !text || !progress) return;
   clearConnectionStatusTimer();
-  text.textContent = 'Reconnected';
+  text.textContent = message;
   banner.dataset.state = 'reconnected';
   banner.hidden = false;
   progress.style.animation = 'none';
@@ -812,6 +834,10 @@ function showConnectionReconnected(): void {
     connectionStatusTimer = undefined;
     banner.hidden = true;
   }, 2000);
+}
+
+function showConnectionReconnected(): void {
+  showConnectionStatus('Reconnected');
 }
 
 window.addEventListener('hashchange', () => {

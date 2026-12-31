@@ -656,6 +656,7 @@ function initBackupOverlayContent(
             return;
           }
           clearOfflineMode();
+          window.dispatchEvent(new CustomEvent('vsr-local-drive-connected'));
           let backupError = '';
           try {
             if (ctx.data.settings.pdfPassword.trim() !== '' && hasLocalContent()) {
