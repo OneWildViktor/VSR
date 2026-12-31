@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.19-beta] - 2026-12-31
+
+### Fixed
+
+- Connecting Google Drive from local session mode now uses the in-app sign-in flow, uploads local data, and refreshes Backups & data without showing the regular login page.
+
 ## [4.13.18-beta] - 2026-12-31
 
 ### Changed

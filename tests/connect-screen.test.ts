@@ -107,4 +107,11 @@ describe('backups overlay', () => {
     expect(backupOverlay).toContain("window.location.replace('./connect.html?choose=1')");
     expect(connectScript).toContain("initialParams.get('choose') === '1'");
   });
+
+  it('connects Google Drive from local mode inside the app', () => {
+    expect(backupOverlay).not.toContain('startGoogleDriveAuthRedirect');
+    expect(backupOverlay).toContain('await connectDriveBackup();');
+    expect(backupOverlay).toContain('clearOfflineMode();');
+    expect(backupOverlay).toContain('refresh();');
+  });
 });

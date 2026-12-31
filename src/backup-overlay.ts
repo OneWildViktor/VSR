@@ -31,7 +31,6 @@ import { DRIVE_BACKUP_FOLDER } from './drive-config';
 import {
   deleteGoogleDriveBackups,
   hasKnownDriveConnection,
-  startGoogleDriveAuthRedirect,
   type DrivePresence,
 } from './google-drive';
 import { clearOfflineMode, isOfflineMode } from './offline-mode';
@@ -613,8 +612,35 @@ function initBackupOverlayContent(
       button.disabled = true;
       clearBackupActionError();
       if (offlineMode) {
-        clearOfflineMode();
-        startGoogleDriveAuthRedirect();
+        void (async () => {
+          try {
+            await connectDriveBackup();
+          } catch (error) {
+            showBackupActionError(
+              error instanceof Error ? error.message : 'Could not connect Google Drive.',
+            );
+            if (button.isConnected) button.disabled = false;
+            return;
+          }
+          clearOfflineMode();
+          let backupError = '';
+          try {
+            if (ctx.data.settings.pdfPassword.trim() !== '' && hasLocalContent()) {
+              await backupToDriveNow();
+            }
+          } catch (error) {
+            backupError =
+              error instanceof Error ? error.message : 'Could not back up to Google Drive.';
+          }
+          refresh();
+          if (backupError) {
+            const errorEl = document.querySelector<HTMLParagraphElement>('#backup-action-error');
+            if (errorEl) {
+              errorEl.textContent = backupError;
+              errorEl.hidden = false;
+            }
+          }
+        })();
         return;
       }
       void (async () => {
