@@ -209,13 +209,13 @@
       <article class="card">
         <p class="eyebrow">Legal</p>
         <h1>Privacy Policy</h1>
-        <p class="updated">Effective date: 30 December 2026</p>
+        <p class="updated">Effective date: 31 December 2026</p>
 
         <p class="intro">
           Vik’s Store Report keeps your working data on your device. You can optionally connect your own
-          Google Drive to back it up automatically, or use the App on this device only with automatic backups
-          off. I do not run a server that stores your app data; your Google Drive is your own storage when you
-          choose to use it.
+          Google Drive to back it up automatically and save generated PDF reports there, or use the App on
+          this device only with automatic backups and Drive report saving off. I do not run a server that
+          stores your app data; your Google Drive is your own storage when you choose to use it.
         </p>
 
         <h2>1. Who is responsible for the app</h2>
@@ -235,9 +235,10 @@
           <li>G4S collection details, receipt photos and other images you attach to refunds or reports.</li>
         </ul>
         <p>
-          This information is stored on your device. If you connect Google Drive, it is also backed up in
-          encrypted form to your own Google Drive. In local-only mode it stays only on your device and is not
-          sent to Google Drive. I do not receive a copy of it, and the App does not send it to me.
+          This information is stored on your device. If you connect Google Drive, your working data is also
+          backed up in encrypted form to your own Google Drive, and generated report PDFs are saved to Google
+          Drive as described in section 4. In local-only mode it stays only on your device and is not sent to
+          Google Drive. I do not receive a copy of it, and the App does not send it to me.
         </p>
         <p>
           The local working copy on your device is not encrypted at rest by the App; it is protected by your
@@ -252,30 +253,36 @@
           not sell, rent or share your app data. There is no developer-operated account system or database.
         </p>
 
-        <h2>4. Google Drive backups (optional)</h2>
+        <h2>4. Google Drive backups and saved reports (optional)</h2>
         <p>
-          Google Drive backup is optional. In local-only mode the App does not connect to Google Drive and
-          automatic backups are off. If you connect your own Google Drive account, the App automatically
-          stores encrypted backup files there and restores them when you use the App on a device. Backups are
-          saved in a folder in your own Google Drive.
+          Google Drive is optional. In local-only mode the App does not connect to Google Drive and automatic
+          backups and Drive report saving are off. If you connect your own Google Drive account, the App
+          automatically stores encrypted backups in a folder called <strong>VSR Backups</strong> and restores
+          them when you use the App on a device. It also automatically saves generated PDF reports in a
+          <strong>Saved reports</strong> folder inside VSR Backups.
         </p>
         <ul>
           <li>
             The App requests only the
             <code>https://www.googleapis.com/auth/drive.file</code> scope. This lets the App create and access
-            only the backup files and folder it creates, or files you explicitly choose to open with it. It does
-            not give the App access to your other Google Drive files.
+            only the backup files, saved report PDFs and folders it creates, or files you explicitly choose to
+            open with it. It does not give the App access to your other Google Drive files.
           </li>
           <li>
-            Backups are encrypted with your encryption password using AES-256 before they are uploaded. I do
-            not receive your backup files, your encryption password or your Google account credentials.
-            Choose a strong encryption password that you do not reuse elsewhere, because there is no password
-            reset and encrypted backups could be attacked offline.
+            Automatic backup archives are encrypted with your encryption password using AES-256 before they
+            are uploaded. Generated report PDFs are encrypted with your encryption password when you choose
+            <strong>Encrypt PDF</strong>; if you choose <strong>No encryption</strong>, the PDF is downloaded,
+            or saved to Google Drive, without encryption. I do not receive your backup files, report PDFs,
+            encryption password or Google account credentials. Choose a strong encryption password that you
+            do not reuse elsewhere, because there is no password reset and encrypted files could be attacked
+            offline.
           </li>
           <li>
-            Automatic backups overwrite a single automatic backup file. Generating a report triggers an
-            immediate backup that overwrites the same automatic backup file. The generated PDF is saved to
-            your device and is not uploaded to Google Drive.
+            Automatic backups overwrite a single automatic backup file. Saved report PDFs use a date-based
+            filename for each report week and are replaced if you regenerate that report. If a backup upload
+            is pending, generating a report uploads that backup first; if no backup is pending, no additional
+            pre-report backup is made. A generated PDF can be downloaded to your device and, when Google Drive
+            is connected, is also automatically uploaded to <strong>Saved reports</strong>.
           </li>
           <li>
             Google OAuth is handled by a small token-broker Worker hosted on Cloudflare at
@@ -283,7 +290,9 @@
             the Google refresh token in Cloudflare KV under a hashed session identifier, linked to a host-only
             HttpOnly session cookie for the Worker. Sessions expire after at most one year. The App receives
             only short-lived Google access tokens in browser memory and uses them to call Google Drive directly.
-            The Worker does not store your App data, backups, receipts or encryption password.
+            The App also stores its current Worker session identifier in browser local storage so it can
+            authenticate requests to the Worker. The Worker does not store your App data, backups, report PDFs,
+            receipts or encryption password.
           </li>
           <li>
             To recognise when the same Google account is connected on more than one device and keep one
@@ -292,10 +301,11 @@
             Session presence and a short-lived active-device lock are coordinated in a Cloudflare Durable
             Object keyed by that hash. The browser generates and stores a random device identifier, and the
             Worker stores it with hashed session identifiers and lock timestamps for this coordination.
-            While the App is open it keeps a WebSocket connection to that Durable Object for real-time lock
-            updates; only lease state is sent over it, never App data or backups. This is used only to show a
-            multi-device notice and lock other devices until you switch. The Worker does not retrieve or store
-            your Google name or email address.
+            Device presence records are pruned after 30 days of inactivity. While the App is open it keeps a
+            WebSocket connection to that Durable Object for real-time lock updates; only lease state is sent
+            over it, never App data, backups or report PDFs. This is used only to show a multi-device notice
+            and lock other devices until you switch. The Worker does not retrieve or store your Google name or
+            email address.
           </li>
           <li>
             The App does not request your Google profile or email address. Google authentication is handled by
@@ -306,8 +316,8 @@
             You can log out of Google Drive in the App, which removes the local copy of your data from this
             device and asks the Worker to delete this device’s stored token session. Logging out on one device
             does not revoke the App’s access for your other devices. You can revoke the App’s access for all
-            devices through your Google Account permissions page, and you can delete backup files directly in
-            Google Drive.
+            devices through your Google Account permissions page, and you can delete the VSR Backups folder,
+            automatic backup or saved reports directly in Google Drive.
           </li>
         </ul>
         <div class="note">
@@ -321,8 +331,8 @@
         <h2>5. Cookies and browser storage</h2>
         <p>
           The App uses browser local storage and IndexedDB on your device to store your working copy, settings,
-          connection state and whether local-only mode is enabled. These are not cookies and are necessary for
-          the App to work.
+          connection state, a random device identifier, a Google Drive session identifier and whether
+          local-only mode is enabled. These are not cookies and are necessary for the App to work.
         </p>
         <p>
           When you connect Google Drive, the token-broker Worker at
@@ -344,33 +354,44 @@
           during Google sign-in, governed by
           <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google’s Privacy Policy</a>.
           You can clear these cookies and local storage through your browser settings or by logging out in the
-          App. Clearing them does not delete backups stored in Google Drive.
+          App. Clearing them does not delete backups or saved reports stored in Google Drive.
         </p>
 
         <h2>6. Data retention and deletion</h2>
         <ul>
           <li>
             Data on your device remains there until you delete it in the App, clear the App’s/browser’s storage,
-            or uninstall the App. Clearing app data does not delete backup files you saved elsewhere.
+            uninstall the App, or it is removed by automatic attachment expiry below. Clearing app data does
+            not delete backup files or saved reports in Google Drive.
           </li>
           <li>
-            Backups you export or save to Google Drive remain in your chosen location until you delete them.
+            Images attached to daily entries and G4S collections that are 14 weeks or older are automatically
+            deleted from local storage when the App loads or when a backup is restored. The summary, refund,
+            G4S or other associated data is kept, and the attachment is shown only as an expired placeholder.
+            Older exported or Google Drive backups may still contain those images until they are overwritten
+            or deleted.
+          </li>
+          <li>
+            Backups you export or save to Google Drive and saved report PDFs remain in your chosen location
+            until you delete them or the App replaces them.
           </li>
           <li>
             Using Delete all data in the App deletes the local database. When Google Drive is connected, it
-            also removes the App’s backup files and folders from your Google Drive; in local-only mode there
-            are no Google Drive backups to remove. If Google Drive cannot be reached, the App offers Delete
-            local data only, which deletes the local copy while leaving the encrypted backup in your Google Drive.
+            also removes the <strong>VSR Backups</strong> folder from your Google Drive, including the automatic
+            backup and <strong>Saved reports</strong>; in local-only mode there are no Google Drive backups or
+            saved reports to remove. If Google Drive cannot be reached, the App offers Delete local data only,
+            which deletes the local copy while leaving the automatic backup and saved reports in your Google
+            Drive.
           </li>
           <li>
             Logging out of Google Drive removes the local copy of your data from this device while leaving the
-            encrypted backup in your Google Drive.
+            automatic backup and saved reports in your Google Drive.
           </li>
           <li>
             Clearing your browser or app storage, or uninstalling the App, removes the local copy and session
-            cookie from your device but does not delete backups in your Google Drive or delete the Worker
-            session. Use Log out before clearing storage to remove this device’s data and Worker session, or
-            revoke access in your Google Account to disconnect the App everywhere.
+            cookie from your device but does not delete backups or saved reports in your Google Drive or delete
+            the Worker session. Use Log out before clearing storage to remove this device’s data and Worker
+            session, or revoke access in your Google Account to disconnect the App everywhere.
           </li>
           <li>
             Because I do not hold a copy of your data on my own servers, there is no server copy for me to
@@ -382,8 +403,10 @@
         <ul>
           <li>Keep your device and screen lock secure, and keep your encryption password somewhere safe.</li>
           <li>
-            Backup files are encrypted with your encryption password. There is no encryption password reset,
-            and I cannot recover your encryption password or decrypt a backup for you.
+            Automatic backup archives and encrypted report PDFs are protected with your encryption password.
+            Report PDFs saved with <strong>No encryption</strong> are not encrypted. There is no encryption
+            password reset, and I cannot recover your encryption password or decrypt an encrypted backup or
+            report for you.
           </li>
           <li>
             Storage providers may still see file metadata such as filenames, sizes and timestamps even when the

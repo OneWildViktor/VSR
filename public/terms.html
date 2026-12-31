@@ -201,7 +201,7 @@
       <article class="card">
         <p class="eyebrow">Legal</p>
         <h1>Terms of Service</h1>
-        <p class="updated">Effective date: 30 December 2026</p>
+        <p class="updated">Effective date: 31 December 2026</p>
 
         <p class="intro">
           These Terms of Service (“Terms”) govern your use of Vik’s Store Report (the “App”), operated by Viktor
@@ -212,8 +212,8 @@
         <p>
           Vik’s Store Report is a reporting app for recording daily shop summaries, refunds, weekly
           report notes and PDF reports. Working data is kept on your device. You can use the App on this device
-          only, or optionally connect your own Google Drive to back it up automatically. It is provided in beta
-          and may change as it is developed.
+          only, or optionally connect your own Google Drive to back it up automatically and save generated PDF
+          reports to Google Drive. It is provided in beta and may change as it is developed.
         </p>
         <p>
           The App is free and open source under the MIT License (see <code>LICENSE</code>). Commercial use is
@@ -228,49 +228,72 @@
 
         <h2>2. Your data and backups</h2>
         <ul>
-          <li>Your store data is stored locally on your device. If you connect Google Drive, it is also backed up to your own Google Drive; in local-only mode it stays only on your device and automatic backups are off. You are responsible for keeping your device and Google Account secure.</li>
+          <li>Your store data is stored locally on your device. If you connect Google Drive, it is also backed up to your own Google Drive and generated report PDFs are saved there; in local-only mode it stays only on your device and automatic backups and Drive report saving are off. You are responsible for keeping your device and Google Account secure.</li>
           <li>
             Encryption passwords cannot be reset or recovered. If you lose your encryption password, you may
             not be able to open encrypted backups or PDFs.
           </li>
           <li>
+            Images attached to daily entries and G4S collections that are 14 weeks or older are automatically
+            deleted from local storage when the App loads or a backup is restored. The associated summary,
+            refund, G4S or other data is kept and the attachment is shown only as an expired placeholder.
+            Older exported or Google Drive backups may still contain those images until they are overwritten
+            or deleted.
+          </li>
+          <li>
             Deleting all data in the App removes the local database and, when Google Drive is connected, the
-            App’s backup files and folders from Google Drive, and cannot be undone. In local-only mode there
-            are no Google Drive backups to remove. If Google Drive cannot be reached, you may choose Delete
-            local data only, which deletes the local copy while leaving the encrypted backup in Google Drive.
+            <strong>VSR Backups</strong> folder from Google Drive, including the automatic backup and
+            <strong>Saved reports</strong>. This cannot be undone. In local-only mode there are no Google Drive
+            backups or saved reports to remove. If Google Drive cannot be reached, you may choose Delete local
+            data only, which deletes the local copy while leaving the automatic backup and saved reports in
+            Google Drive.
           </li>
-          <li>Logging out of Google Drive removes the local copy of your data from this device while leaving the encrypted backup in Google Drive.</li>
+          <li>Logging out of Google Drive removes the local copy of your data from this device while leaving the automatic backup and saved reports in Google Drive.</li>
           <li>
-            Clearing browser or app storage, or uninstalling the App, does not delete backups in Google Drive
-            or delete the Worker session. Use Log out first to remove this device’s data and Worker session,
-            or revoke access in your Google Account to disconnect the App everywhere.
+            Clearing browser or app storage, or uninstalling the App, does not delete backups or saved reports
+            in Google Drive or delete the Worker session. Use Log out first to remove this device’s data and
+            Worker session, or revoke access in your Google Account to disconnect the App everywhere.
           </li>
           <li>
-            The App may export encrypted backup files. You choose where to save them. I do not store a copy of
-            your backups or data and cannot recover lost data for you.
+            The App may export encrypted backup files. You choose where to save exported backups. I do not
+            store a copy of your backups or data and cannot recover lost data for you.
           </li>
           <li>Keep your device, backups and encryption password safe, and check that backups open successfully when you need them.</li>
         </ul>
 
-        <h2>3. Google Drive backups (optional)</h2>
+        <h2>3. Google Drive backups and saved reports (optional)</h2>
         <ul>
           <li>
             Google Drive is optional. You can use the App in local-only mode without connecting Google Drive,
             in which case automatic backups and cross-device features are off and your data stays on this
             device. If you connect Google Drive, you authorise the App to create, read and manage only the
-            backup files it creates in your Google Drive using the <code>drive.file</code> permission.
+            backup files, saved report PDFs and folders it creates in your Google Drive using the
+            <code>drive.file</code> permission. Backups and reports are stored in a <strong>VSR Backups</strong>
+            folder, with saved PDFs in a <strong>Saved reports</strong> folder inside it.
           </li>
           <li>
-            Automatic backups overwrite a single automatic backup file. Generating a report triggers an
-            immediate backup that overwrites that same automatic backup file. Do not rely on Google Drive as
-            your only copy of important records.
+            Automatic backups overwrite a single automatic backup file. Saved report PDFs use a date-based
+            filename for each report week and are replaced if you regenerate that report. If a backup upload
+            is pending, generating a report uploads that backup first; if no backup is pending, no additional
+            pre-report backup is made. A generated PDF can be downloaded to your device and, when Google Drive
+            is connected, is also automatically uploaded to <strong>Saved reports</strong>. Do not rely on
+            Google Drive as your only copy of important records.
+          </li>
+          <li>
+            Report PDFs are encrypted with your encryption password when you choose <strong>Encrypt PDF</strong>;
+            if you choose <strong>No encryption</strong>, the PDF is downloaded or saved to Google Drive
+            without encryption.
           </li>
           <li>
             Google OAuth tokens are handled by a Cloudflare Worker token broker and stored in Cloudflare KV,
-            linked to a host-only HttpOnly browser session that expires after at most one year. Only OAuth
-            credentials are stored there; your App data remains in local storage and your Google Drive. Logging
-            out in the App deletes this device’s stored token session without revoking access on your other
-            devices. Revoke access in your Google Account to disconnect the App everywhere.
+            linked to a host-only HttpOnly browser session that expires after at most one year. To coordinate
+            multi-device presence and the active-device lock, Cloudflare also stores a one-way hash of your
+            Google Drive account identifier, a random browser device identifier, hashed session identifiers
+            and short-lived lock timestamps in a Durable Object; device presence records are pruned after 30
+            days of inactivity. The Worker does not store your App data or report PDFs; those remain in local
+            storage, your downloads and your Google Drive. Logging out in the App deletes this device’s stored
+            token session without revoking access on your other devices. Revoke access in your Google Account
+            to disconnect the App everywhere.
           </li>
           <li>
             Your use of Google Drive and Cloudflare is also governed by their respective terms and policies.

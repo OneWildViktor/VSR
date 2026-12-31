@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.11-beta] - 2026-12-31
+
+### Changed
+
+- Updated the Privacy Policy and Terms of Service for Google Drive saved reports, automatic 14-week attachment expiry, folder names, pending pre-report backups, local session storage and multi-device coordination.
+
 ## [4.13.10-beta] - 2026-12-30
 
 ### Changed

@@ -13,15 +13,15 @@ describe('legal pages', () => {
   it('ships the privacy policy with Google Limited Use disclosure and contact details', () => {
     const privacy = readPublicFile('privacy.html');
     expect(privacy).toContain('Privacy Policy');
-    expect(privacy).toContain('30 December 2026');
+    expect(privacy).toContain('31 December 2026');
     expect(privacy).toContain('viktor@onewildviktor.uk');
     expect(privacy).toContain('drive.file');
     expect(privacy).toContain('Google API Services User Data Policy');
     expect(privacy).toContain('Limited Use requirements');
     expect(flat(privacy)).toContain('You can optionally connect your own Google Drive');
-    expect(flat(privacy)).toContain('use the App on this device only with automatic backups off');
-    expect(privacy).toContain('Google Drive backup is optional');
-    expect(privacy).toContain('automatic backups are off');
+    expect(flat(privacy)).toContain('automatic backups and Drive report saving off');
+    expect(privacy).toContain('Google Drive is optional');
+    expect(flat(privacy)).toContain('automatic backups and Drive report saving are off');
     expect(privacy).not.toContain('fully offline');
     expect(privacy).not.toContain('Connecting Google Drive is required to use the App');
     expect(privacy).not.toContain('local-first reporting app');
@@ -40,6 +40,11 @@ describe('legal pages', () => {
     expect(flat(privacy)).toContain('WebSocket connection');
     expect(flat(privacy)).toContain('random device identifier');
     expect(flat(privacy)).toContain('strictly necessary');
+    expect(flat(privacy)).toContain('VSR Backups');
+    expect(flat(privacy)).toContain('Saved reports');
+    expect(flat(privacy)).toContain('14 weeks or older are automatically deleted');
+    expect(flat(privacy)).toContain('No encryption');
+    expect(flat(privacy)).not.toContain('is not uploaded to Google Drive');
     expect(flat(privacy)).not.toContain('report-snapshots');
   });
 
@@ -78,7 +83,7 @@ describe('legal pages', () => {
   it('ships the terms of service with governing law and backup responsibilities', () => {
     const terms = readPublicFile('terms.html');
     expect(terms).toContain('Terms of Service');
-    expect(terms).toContain('30 December 2026');
+    expect(terms).toContain('31 December 2026');
     expect(terms).toContain('viktor@onewildviktor.uk');
     expect(terms).toContain('England and Wales');
     expect(terms).toContain('cannot be reset or recovered');
@@ -89,9 +94,14 @@ describe('legal pages', () => {
     expect(terms).toContain('local-only mode');
     expect(terms).not.toContain('fully offline');
     expect(flat(terms)).toContain('automatic backup file');
-    expect(flat(terms)).toContain('backup files and folders from Google Drive');
+    expect(flat(terms)).toContain('VSR Backups');
+    expect(flat(terms)).toContain('Saved reports');
     expect(flat(terms)).toContain('Delete local data only');
     expect(flat(terms)).toContain('Clearing browser or app storage');
+    expect(flat(terms)).toContain('VSR Backups');
+    expect(flat(terms)).toContain('Saved reports');
+    expect(flat(terms)).toContain('14 weeks or older are automatically deleted');
+    expect(flat(terms)).toContain('No encryption');
     expect(flat(terms)).not.toContain('report-snapshots');
   });
 });
