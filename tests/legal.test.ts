@@ -56,6 +56,8 @@ describe('legal pages', () => {
     expect(index).toContain('© 2026 OneWildViktor');
     const settings = readFileSync(new URL('../src/views/settings.ts', import.meta.url), 'utf8');
     expect(settings).not.toContain('legal-footer');
+    const backupOverlay = readFileSync(new URL('../src/backup-overlay.ts', import.meta.url), 'utf8');
+    expect(backupOverlay).not.toContain('legal-footer');
   });
 
   it('ships the start screen with a local-only option and clear storage messaging', () => {

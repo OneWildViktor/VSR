@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.30-beta] - 2026-12-31
+
+### Changed
+
+- Removed the duplicate Privacy Policy and Terms of Service footer from the Backups & data overlay; legal links remain in the persistent site footer and on the login page.
+
 ## [4.13.29-beta] - 2026-12-31
 
 ### Changed

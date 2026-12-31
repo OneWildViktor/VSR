@@ -192,12 +192,6 @@ function backupOverlayContentHtml(ctx: AppContext): string {
       </div>
     </section>
 
-    <footer class="legal-footer">
-      <a href="./privacy.html">Privacy Policy</a>
-      <span aria-hidden="true">·</span>
-      <a href="./terms.html">Terms of Service</a>
-    </footer>
-
     <dialog class="backup-dialog" id="import-password-dialog" aria-labelledby="import-password-title">
       <form class="backup-dialog-card" id="import-password-form" novalidate>
         <div class="backup-dialog-head">

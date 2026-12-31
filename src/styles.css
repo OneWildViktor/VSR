@@ -5581,27 +5581,6 @@ body.modal-open {
   justify-content: space-between;
 }
 
-.legal-footer {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  margin: 20px 0 8px;
-  color: var(--muted);
-  font-size: 12.5px;
-}
-
-.legal-footer a {
-  color: var(--muted);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.legal-footer a:hover {
-  color: var(--ink);
-}
-
 .settings-save-status .save-state {
   padding-top: 0;
 }
