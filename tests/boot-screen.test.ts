@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const mainScript = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
 const appUpdate = readFileSync(new URL('../src/app-update.ts', import.meta.url), 'utf8');
+const styles = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+const connect = readFileSync(new URL('../connect.html', import.meta.url), 'utf8');
 
 describe('app boot screen', () => {
   it('shows an immediate pulsing app icon before the app shell renders', () => {
@@ -13,6 +15,17 @@ describe('app boot screen', () => {
     expect(index).not.toContain('boot-spinner');
     expect(index).not.toContain('boot-title');
     expect(index).toContain('Loading Vik’s Store Report');
+  });
+
+  it('shows the pulsing app icon and bottom loading bar for updates', () => {
+    expect(appUpdate).toContain('update-animation-logo');
+    expect(appUpdate).toContain('update-animation-bar');
+    expect(appUpdate).not.toContain('update-animation-spinner');
+    expect(appUpdate).not.toContain('update-version');
+    expect(styles).toContain('.update-animation-logo');
+    expect(styles).toContain('.update-animation-bar');
+    expect(connect).toContain('.update-animation-logo');
+    expect(connect).toContain('.update-animation-bar');
   });
 
   it('shows the pending update animation before bootstrap finishes', () => {

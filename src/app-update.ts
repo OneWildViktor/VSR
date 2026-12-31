@@ -1,4 +1,3 @@
-import { esc } from './dom';
 import { icons } from './icons';
 import { isOfflineMode } from './offline-mode';
 import {
@@ -75,7 +74,7 @@ function clearPendingUpdate(): void {
   }
 }
 
-function showUpdateAnimation(pending: PendingUpdate): void {
+function showUpdateAnimation(): void {
   if (document.querySelector('#update-animation')) return;
   const root = document.createElement('div');
   root.id = 'update-animation';
@@ -83,21 +82,9 @@ function showUpdateAnimation(pending: PendingUpdate): void {
   root.setAttribute('role', 'status');
   root.setAttribute('aria-live', 'polite');
   root.innerHTML = `
-    <div class="update-animation-card">
-      <div class="update-animation-icon" aria-hidden="true">
-        <span class="update-animation-spinner">${icons.refresh}</span>
-        <span class="update-animation-check">${icons.check}</span>
-      </div>
-      <div class="update-animation-copy">
-        <p class="update-animation-title">Updating app</p>
-        <p class="update-animation-versions">
-          <span class="update-version update-version-from">${esc(pending.from)}</span>
-          <span class="update-version-arrow" aria-hidden="true">→</span>
-          <span class="update-version update-version-to">${esc(pending.to)}</span>
-        </p>
-      </div>
-      <div class="update-animation-bar" aria-hidden="true"><span></span></div>
-    </div>
+    <img class="update-animation-logo" src="./favicon.svg" alt="" />
+    <div class="update-animation-bar" aria-hidden="true"><span></span></div>
+    <p class="update-animation-title">Updating app</p>
   `;
   document.body.appendChild(root);
   const title = root.querySelector<HTMLParagraphElement>('.update-animation-title');
@@ -234,7 +221,7 @@ function startUpdateWatchers(): void {
 export function showPendingUpdateAnimation(): void {
   if (isTutorialMode()) return;
   const pendingUpdate = readPendingUpdate();
-  if (pendingUpdate) showUpdateAnimation(pendingUpdate);
+  if (pendingUpdate) showUpdateAnimation();
 }
 
 export async function initAppUpdateHandler(): Promise<void> {

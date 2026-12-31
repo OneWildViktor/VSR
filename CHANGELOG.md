@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.26-beta] - 2026-12-31
+
+### Changed
+
+- Update feedback now reuses the pulsing app icon with a thin loading bar at the bottom, replacing the update card, spinner and version pills.
+
 ## [4.13.25-beta] - 2026-12-31
 
 ### Changed
