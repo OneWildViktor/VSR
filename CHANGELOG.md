@@ -2,6 +2,13 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.31-beta] - 2026-12-31
+
+### Changed
+
+- Login GitHub icon now links to the OneWildViktor developer profile.
+- Added a GitHub developer-profile link to the About dialog footer, keeping the existing version/GitHub repo pill unchanged.
+
 ## [4.13.30-beta] - 2026-12-31
 
 ### Changed

@@ -21,6 +21,7 @@ export function aboutDialogHtml(): string {
         </div>
         <div class="about-socials">
           <a class="about-social about-home" href="https://onewildviktor.uk/" target="_blank" rel="noopener noreferrer" aria-label="onewildviktor.uk" title="onewildviktor.uk">${icons.siteMark}</a>
+          <a class="about-social" href="https://github.com/OneWildViktor" target="_blank" rel="noopener noreferrer" aria-label="OneWildViktor on GitHub" title="GitHub">${icons.github}</a>
           <a class="about-social" href="https://x.com/onewildviktor" target="_blank" rel="noopener noreferrer" aria-label="onewildviktor on X" title="X">${icons.xSocial}</a>
         </div>
       </div>

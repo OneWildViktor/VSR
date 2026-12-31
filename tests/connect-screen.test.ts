@@ -59,7 +59,13 @@ describe('start screen', () => {
   it('shows a GitHub icon and swaps the version pill for an update pill', () => {
     expect(connect).not.toContain('GitHub ↗');
     expect(connect).not.toContain('connect-version-link');
-    expect(connect).toContain('aria-label="GitHub repository"');
+    expect(connect).toContain('href="https://github.com/OneWildViktor"');
+    expect(connect).not.toContain('href="https://github.com/OneWildViktor/VSR"');
+    expect(connect).toContain('aria-label="OneWildViktor on GitHub"');
+    const about = readFileSync(new URL('../src/about.ts', import.meta.url), 'utf8');
+    expect(about).toContain('href="https://github.com/OneWildViktor"');
+    expect(about).toContain('aria-label="OneWildViktor on GitHub"');
+    expect(about).toContain('href="https://github.com/OneWildViktor/VSR"');
     expect(connect).toContain('id="connect-version"');
     expect(connect).toContain('id="app-update-btn"');
     expect(connect).toContain('class="version-link update-pill"');
