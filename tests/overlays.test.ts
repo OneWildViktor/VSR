@@ -5,7 +5,7 @@ const driveProgress = readFileSync(new URL('../src/drive-progress.ts', import.me
 const setupWizard = readFileSync(new URL('../src/setup-wizard.ts', import.meta.url), 'utf8');
 const preview = readFileSync(new URL('../src/views/preview.ts', import.meta.url), 'utf8');
 const confirmSource = readFileSync(new URL('../src/confirm.ts', import.meta.url), 'utf8');
-const glassTheme = readFileSync(new URL('../src/glass-theme.css', import.meta.url), 'utf8');
+const styles = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
 const connectHtml = readFileSync(new URL('../connect.html', import.meta.url), 'utf8');
 const mainScript = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
 const backupOverlay = readFileSync(new URL('../src/backup-overlay.ts', import.meta.url), 'utf8');
@@ -32,8 +32,8 @@ describe('consistent overlays', () => {
   it('replaces native browser confirm prompts with the shared glass dialog', () => {
     expect(confirmSource).toContain('export function confirmAction');
     expect(confirmSource).toContain('backup-dialog confirm-dialog');
-    expect(glassTheme).toContain('.confirm-dialog');
-    expect(glassTheme).toContain('.btn.confirm-danger');
+    expect(styles).toContain('.confirm-dialog');
+    expect(styles).toContain('.btn.confirm-danger');
     for (const source of [mainScript, backupOverlay, daily, weekly, connectScript]) {
       expect(source).not.toContain('window.confirm');
     }
@@ -45,8 +45,8 @@ describe('consistent overlays', () => {
   });
 
   it('keeps transient toasts on the neutral glass surface', () => {
-    expect(glassTheme).toContain('.connection-status::before');
-    expect(glassTheme).toContain(".connection-status[data-state='offline']");
-    expect(glassTheme).toContain(".connection-status[data-state='reconnected']");
+    expect(styles).toContain('.connection-status::before');
+    expect(styles).toContain(".connection-status[data-state='offline']");
+    expect(styles).toContain(".connection-status[data-state='reconnected']");
   });
 });

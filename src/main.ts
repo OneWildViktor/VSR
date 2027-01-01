@@ -1,4 +1,3 @@
-import './styles.css';
 import type { AppContext, Tab, UiState } from './app';
 import { aboutDialogHtml, initAboutDialog } from './about';
 import {
@@ -65,7 +64,7 @@ import { renderPreview } from './views/preview';
 import { renderSettings } from './views/settings';
 import { getTopbarControls } from './topbar-controls';
 import { renderWeekly } from './views/weekly';
-import './glass-theme.css';
+import './styles.css';
 
 const TABS: Tab[] = ['daily', 'weekly', 'preview', 'settings'];
 const TAB_LABELS: Record<Tab, string> = {

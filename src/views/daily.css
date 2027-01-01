@@ -241,23 +241,12 @@
   max-height: min(90dvh, 920px);
   margin: auto;
   padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 30px 80px -24px rgba(0, 0, 0, 0.55);
   overflow: hidden;
 }
 
 .refund-dialog[open] {
   display: flex;
   flex-direction: column;
-}
-
-.refund-dialog::backdrop {
-  background: rgba(18, 14, 13, 0.7);
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
 }
 
 .refund-dialog-card {
@@ -310,7 +299,6 @@
   flex: none;
   padding: 11px 18px;
   border-top: 1px solid var(--line);
-  background: var(--surface-2);
 }
 
 .refund-dialog-foot .btn.ghost.danger-text {
