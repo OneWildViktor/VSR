@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.15.0-beta] - 2027-01-01
+
+### Changed
+
+- Redesigned the weekly PDF report to match the app’s modern neutral look: light cover with the app icon, Instrument Sans typography, white bordered cards, charcoal featured total, light table headers, sentence-case labels and refined spacing/palette.
+
 ## [4.14.4-beta] - 2027-01-01
 
 ### Changed

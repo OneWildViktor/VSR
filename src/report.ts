@@ -1,7 +1,6 @@
 import {
   PDFDocument,
   PDFString,
-  StandardFonts,
   rgb,
   type PDFDict,
   type PDFFont,
@@ -9,6 +8,10 @@ import {
   type PDFPage,
   type RGB,
 } from '@cantoo/pdf-lib';
+// Static weights derived from public/fonts/instrument-sans-latin-wght-normal.woff2
+// for PDF embedding (Instrument Sans, SIL Open Font License; see public/fonts/OFL-LICENSE.txt).
+import instrumentSansRegularData from './assets/report/InstrumentSans-Regular.ttf?inline';
+import instrumentSansSemiBoldData from './assets/report/InstrumentSans-SemiBold.ttf?inline';
 import { toISODate } from './dates';
 import {
   formatPdfCompactMoney,
@@ -57,29 +60,25 @@ function hex(value: string): RGB {
 }
 
 const C = {
-  // Wenzel's bold black and orange: Wenzel's Orange (#ff5100) + Bakers Charcoal
-  ink: hex('#1f1a19'),
-  inkSoft: hex('#342e2c'),
-  text: hex('#2b2624'),
-  muted: hex('#5e5652'),
-  faint: hex('#7f7671'),
-  line: hex('#e6ded8'),
-  lineSoft: hex('#f2ebe6'),
-  panel: hex('#fbf8f5'),
+  ink: hex('#1c1817'),
+  inkSoft: hex('#3a3432'),
+  text: hex('#2f2a27'),
+  muted: hex('#5f5854'),
+  faint: hex('#817873'),
+  line: hex('#e8e6e3'),
+  lineSoft: hex('#f2f1ef'),
+  panel: hex('#f7f7f6'),
   white: hex('#ffffff'),
-  brand: hex('#dc5a25'),
-  brandBright: hex('#ec8a56'),
-  brandSoft: hex('#fcf0e8'),
-  brandText: hex('#a93600'),
-  gold: hex('#e58a55'),
-  goldDark: hex('#a93600'),
-  goldSoft: hex('#fcf0e8'),
+  brand: hex('#d95824'),
+  brandBright: hex('#ef8e5a'),
+  brandSoft: hex('#fdf0e8'),
+  brandText: hex('#9f3300'),
+  gold: hex('#df8854'),
   positive: hex('#1e7a45'),
-  positiveSoft: hex('#e7f4ec'),
   danger: hex('#b42318'),
-  headerMuted: hex('#cbbdb5'),
-  headerAccent: hex('#ff8a4c'),
-  headerLight: hex('#f4ebe5'),
+  warn: hex('#8a4b08'),
+  warnSoft: hex('#fdf4e3'),
+  onDarkMuted: hex('#c9bfb8'),
   platformDeliveroo: hex('#00ccbc'),
   platformUberEats: hex('#06c167'),
   platformJustEat: hex('#ff8000'),
@@ -88,7 +87,31 @@ const C = {
 interface Fonts {
   regular: PDFFont;
   bold: PDFFont;
-  italic: PDFFont;
+}
+
+function decodeDataUrl(dataUrl: string): Uint8Array {
+  const comma = dataUrl.indexOf(',');
+  const header = dataUrl.slice(0, comma);
+  const payload = dataUrl.slice(comma + 1);
+  if (!header.includes(';base64')) {
+    return new TextEncoder().encode(decodeURIComponent(payload));
+  }
+  const binary = atob(payload);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return bytes;
+}
+
+let cachedReportFontBytes: { regular: Uint8Array; bold: Uint8Array } | null = null;
+
+function reportFontBytes(): { regular: Uint8Array; bold: Uint8Array } {
+  cachedReportFontBytes ??= {
+    regular: decodeDataUrl(instrumentSansRegularData),
+    bold: decodeDataUrl(instrumentSansSemiBoldData),
+  };
+  return cachedReportFontBytes;
 }
 
 const WINANSI_EXTRAS = new Set('€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ');
@@ -264,7 +287,7 @@ function refundStatusColor(status: PlatformRefund['status']): RGB {
     case 'unable-to-dispute':
       return C.ink;
     default:
-      return C.goldDark;
+      return C.brandText;
   }
 }
 
@@ -369,6 +392,40 @@ function topRoundRect(
 
 function hLine(page: PDFPage, x1: number, x2: number, top: number, thickness: number, color: RGB): void {
   page.drawRectangle({ x: x1, y: PAGE_H - top - thickness, width: x2 - x1, height: thickness, color });
+}
+
+/** Draw the compact vector version of the VSR app icon used on report covers. */
+function drawAppMark(page: PDFPage, x: number, top: number, size: number): void {
+  topRoundRect(page, x, top, size, size, size * 0.3, C.brand);
+  const glyphSize = size * 0.525;
+  const origin = (size - glyphSize) / 2;
+  const unit = glyphSize / 24;
+  const stroke = 2 * unit;
+  const radius = stroke / 2;
+  const line = (gridX: number, gridTop: number, gridHeight: number): void => {
+    topRoundRect(
+      page,
+      x + origin + (gridX - 1) * unit,
+      top + origin + (gridTop - 1) * unit,
+      stroke,
+      gridHeight * unit,
+      radius,
+      C.ink,
+    );
+  };
+  line(3, 3, 20);
+  topRoundRect(
+    page,
+    x + origin + 2 * unit,
+    top + origin + 20 * unit,
+    20 * unit,
+    stroke,
+    radius,
+    C.ink,
+  );
+  line(8, 12, 7);
+  line(13, 8, 11);
+  line(18, 14, 5);
 }
 
 function dataUrlToBytes(dataUrl: string): { bytes: Uint8Array; mime: string } | null {
@@ -511,10 +568,12 @@ export async function buildWeeklyReportPdf(
   doc.setCreationDate(now);
   doc.setModificationDate(now);
 
+  const { default: fontkit } = await import('@cantoo/fontkit');
+  doc.registerFontkit(fontkit);
+  const fontBytes = reportFontBytes();
   const fonts: Fonts = {
-    regular: await doc.embedFont(StandardFonts.Helvetica),
-    bold: await doc.embedFont(StandardFonts.HelveticaBold),
-    italic: await doc.embedFont(StandardFonts.HelveticaOblique),
+    regular: await doc.embedFont(fontBytes.regular, { subset: true }),
+    bold: await doc.embedFont(fontBytes.bold, { subset: true }),
   };
 
   // Embed receipts and attached images up front (embedding is async; drawing is synchronous).
@@ -579,7 +638,7 @@ export async function buildWeeklyReportPdf(
     });
     if (isProvisional) {
       const weekWidth = textWidth(weekLabel, fonts.regular, 7.6);
-      drawText(target, 'PROVISIONAL REPORT', {
+      drawText(target, 'Provisional report', {
         x: PAGE_W - MARGIN - weekWidth - 14,
         baseline: 30,
         size: 6.9,
@@ -608,17 +667,17 @@ export async function buildWeeklyReportPdf(
   ): number => {
     page.drawRectangle({
       x: MARGIN,
-      y: PAGE_H - yTop - 12,
-      width: 3,
-      height: 11,
+      y: PAGE_H - yTop - 11.5,
+      width: 2.5,
+      height: 10.5,
       color: C.brand,
-      rx: 1.5,
-      ry: 1.5,
+      rx: 1.25,
+      ry: 1.25,
     });
     drawText(page, title, {
-      x: MARGIN + 10,
-      baseline: yTop + 10.6,
-      size: 11,
+      x: MARGIN + 9.5,
+      baseline: yTop + 10.4,
+      size: 11.2,
       font: fonts.bold,
       color: C.ink,
     });
@@ -626,7 +685,7 @@ export async function buildWeeklyReportPdf(
       const legendWidth = drawText(page, legend.label, {
         x: PAGE_W - MARGIN,
         baseline: yTop + 10.2,
-        size: 7.6,
+        size: 7.8,
         font: fonts.regular,
         color: C.muted,
         align: 'right',
@@ -635,8 +694,8 @@ export async function buildWeeklyReportPdf(
         page.drawEllipse({
           x: PAGE_W - MARGIN - legendWidth - 8,
           y: PAGE_H - (yTop + 7.5),
-          xScale: 2.3,
-          yScale: 2.3,
+          xScale: 2.20,
+          yScale: 2.20,
           color: legend.color,
         });
       }
@@ -681,104 +740,109 @@ export async function buildWeeklyReportPdf(
         x: MARGIN,
         baseline: top + 9.8,
         size: 9.4,
-        font: fonts.italic,
+        font: fonts.regular,
         color: C.faint,
       });
       top += 16;
     }
   };
 
-  page.drawRectangle({ x: 0, y: PAGE_H - 118, width: PAGE_W, height: 118, color: C.ink });
+  // Light cover: white page with a soft warm glow in the corner, matching the app cards.
   page.drawEllipse({
-    x: PAGE_W + 10,
-    y: PAGE_H + 12,
-    xScale: 190,
-    yScale: 115,
-    color: C.brandBright,
-    opacity: 0.17,
-  });
-  page.drawEllipse({
-    x: PAGE_W - 88,
+    x: PAGE_W + 24,
     y: PAGE_H + 8,
-    xScale: 110,
-    yScale: 82,
-    color: C.gold,
-    opacity: 0.13,
+    xScale: 195,
+    yScale: 118,
+    color: C.brandBright,
+    opacity: 0.09,
   });
-  topRect(page, 0, 118, PAGE_W, 3.5, C.brand);
-  topRect(page, 0, 118, 72, 3.5, C.gold);
+  page.drawEllipse({
+    x: PAGE_W - 86,
+    y: PAGE_H + 4,
+    xScale: 105,
+    yScale: 78,
+    color: C.gold,
+    opacity: 0.06,
+  });
 
-  drawText(page, 'WEEKLY STORE REPORT', {
-    x: MARGIN,
-    baseline: 36,
-    size: 8,
+  const markSize = 22;
+  drawAppMark(page, MARGIN, 20, markSize);
+  const kicker = 'Weekly store report';
+  const kickerX = MARGIN + markSize + 8;
+  drawText(page, kicker, {
+    x: kickerX,
+    baseline: 35.4,
+    size: 8.1,
     font: fonts.bold,
-    color: C.headerAccent,
+    color: C.brandText,
   });
   if (isProvisional) {
-    const kickerWidth = textWidth('WEEKLY STORE REPORT', fonts.bold, 8);
-    const badgeX = MARGIN + kickerWidth + 11;
-    topRoundRect(page, badgeX, 26.5, 96, 14.5, 7, C.brand);
-    drawText(page, 'PROVISIONAL REPORT', {
-      x: badgeX + 48,
-      baseline: 36.6,
-      size: 6.7,
+    const kickerWidth = textWidth(kicker, fonts.bold, 8.1);
+    const badgeText = 'Provisional report';
+    const badgeW = textWidth(badgeText, fonts.bold, 7) + 16;
+    const badgeX = kickerX + kickerWidth + 10;
+    topRoundRect(page, badgeX, 25, badgeW, 14.5, 7.25, C.brandSoft, C.brand, 0.65);
+    drawText(page, badgeText, {
+      x: badgeX + badgeW / 2,
+      baseline: 34.9,
+      size: 7,
       font: fonts.bold,
-      color: C.ink,
+      color: C.brandText,
       align: 'center',
     });
   }
-  const storeSize = fitTextSize(storeName, fonts.bold, 22, 335, 13);
-  drawText(page, truncateToWidth(storeName, fonts.bold, storeSize, 335), {
+  const storeSize = fitTextSize(storeName, fonts.bold, 24, 338, 14);
+  drawText(page, truncateToWidth(storeName, fonts.bold, storeSize, 338), {
     x: MARGIN,
     baseline: 68,
     size: storeSize,
     font: fonts.bold,
-    color: C.white,
+    color: C.ink,
   });
   drawText(page, weekLabel, {
     x: MARGIN,
     baseline: 89,
-    size: 10.5,
+    size: 10.4,
     font: fonts.regular,
-    color: C.headerLight,
+    color: C.muted,
   });
 
   const rightX = PAGE_W - MARGIN;
   const managerLabel = managerName || '—';
-  const managerSize = fitTextSize(managerLabel, fonts.bold, 11.5, 170, 8.5);
-  drawText(page, 'PREPARED BY', {
+  const managerSize = fitTextSize(managerLabel, fonts.bold, 11.2, 170, 8.5);
+  drawText(page, 'Prepared by', {
     x: rightX,
-    baseline: 34,
-    size: 7.5,
+    baseline: 31,
+    size: 7.3,
     font: fonts.bold,
-    color: C.headerMuted,
+    color: C.muted,
     align: 'right',
   });
   drawText(page, truncateToWidth(managerLabel, fonts.bold, managerSize, 170), {
     x: rightX,
-    baseline: 51,
+    baseline: 48,
     size: managerSize,
     font: fonts.bold,
-    color: C.white,
+    color: C.ink,
     align: 'right',
   });
-  drawText(page, "Generated on:", {
+  drawText(page, 'Generated', {
     x: rightX,
-    baseline: 72,
-    size: 7.5,
+    baseline: 68,
+    size: 7.3,
     font: fonts.bold,
-    color: C.headerMuted,
+    color: C.muted,
     align: 'right',
   });
   drawText(page, formatPdfGenerated(now), {
     x: rightX,
-    baseline: 87,
-    size: 9.2,
+    baseline: 85,
+    size: 9,
     font: fonts.regular,
-    color: C.headerLight,
+    color: C.inkSoft,
     align: 'right',
   });
+  hLine(page, MARGIN, PAGE_W - MARGIN, 116, 0.6, C.line);
 
   const kpiLabelTop = showcase ? 172 : 140;
   if (showcase) {
@@ -786,33 +850,33 @@ export async function buildWeeklyReportPdf(
     const bannerHeight = 28;
     const bannerText =
       'This report has been generated with no data. As a showcase, all sections are visible.';
-    topRoundRect(page, MARGIN, bannerTop, CONTENT_W, bannerHeight, 7, C.brandSoft, C.brand, 0.75);
+    topRoundRect(page, MARGIN, bannerTop, CONTENT_W, bannerHeight, 10, C.brandSoft, C.brand, 0.65);
     drawText(page, bannerText, {
       x: MARGIN + 12,
       baseline: bannerTop + 17.5,
-      size: fitTextSize(bannerText, fonts.bold, 8.6, CONTENT_W - 24, 7.2),
+      size: fitTextSize(bannerText, fonts.bold, 8.5, CONTENT_W - 24, 7.2),
       font: fonts.bold,
       color: C.brandText,
     });
   }
   page.drawEllipse({
-    x: MARGIN + 3.2,
-    y: PAGE_H - (kpiLabelTop + 3.6),
-    xScale: 2.4,
-    yScale: 2.4,
-    color: C.gold,
+    x: MARGIN + 3,
+    y: PAGE_H - (kpiLabelTop + 3.8),
+    xScale: 2.2,
+    yScale: 2.2,
+    color: C.brand,
   });
-  drawText(page, 'PERFORMANCE OVERVIEW', {
-    x: MARGIN + 11,
+  drawText(page, 'Performance overview', {
+    x: MARGIN + 10,
     baseline: kpiLabelTop + 6.2,
-    size: 8,
+    size: 8.6,
     font: fonts.bold,
     color: C.muted,
   });
   drawText(page, `${summary.recordedDays} of 7 days recorded`, {
     x: PAGE_W - MARGIN,
     baseline: kpiLabelTop + 6.2,
-    size: 8,
+    size: 8.2,
     font: fonts.regular,
     color: C.faint,
     align: 'right',
@@ -830,18 +894,18 @@ export async function buildWeeklyReportPdf(
   const dash = (value: string): string => (hasData ? value : '—');
   const cards: KpiCard[] = [
     {
-      label: 'TOTAL WEEKLY TAKINGS',
+      label: 'Total weekly takings',
       value: summary.totalTakings !== null ? formatPdfMoney(summary.totalTakings, currency) : '—',
       featured: true,
     },
-    { label: 'REFUNDS', value: dash(formatPdfMoney(summary.totalRefunds, currency)) },
-    { label: 'TOTAL ORDERS', value: dash(formatPdfInt(summary.totalTransactions)) },
+    { label: 'Refunds', value: dash(formatPdfMoney(summary.totalRefunds, currency)) },
+    { label: 'Total orders', value: dash(formatPdfInt(summary.totalTransactions)) },
     {
       label: 'AOV',
       value: summary.averageOrderValue === null ? '—' : dash(formatPdfMoney(summary.averageOrderValue, currency)),
     },
     {
-      label: 'LABOUR HOURS',
+      label: 'Labour hours',
       value: summary.totalLaborHours === null ? '—' : dash(formatPdfHours(summary.totalLaborHours)),
       sideValue:
         summary.labourCostPct !== null
@@ -858,7 +922,7 @@ export async function buildWeeklyReportPdf(
               : C.muted,
     },
     {
-      label: 'SALES / LABOUR HOUR',
+      label: 'Sales / labour hour',
       value:
         summary.salesPerLaborHour === null
           ? '—'
@@ -879,17 +943,17 @@ export async function buildWeeklyReportPdf(
     const yTop = kpiTop + row * (cardH + kpiGapY);
 
     if (card.featured) {
-      topRoundRect(page, x, yTop, cardW, cardH, 8, C.ink);
+      topRoundRect(page, x, yTop, cardW, cardH, 11, C.ink);
     } else {
-      topRoundRect(page, x, yTop, cardW, cardH, 8, C.panel, C.line, 0.75);
+      topRoundRect(page, x, yTop, cardW, cardH, 11, C.white, C.line, 0.8);
     }
 
-    const labelColor = card.featured ? C.headerLight : C.muted;
+    const labelColor = card.featured ? C.onDarkMuted : C.muted;
     const valueColor = card.featured ? C.white : card.value === '—' ? C.faint : C.ink;
     drawText(page, card.label, {
       x: x + 13,
       baseline: yTop + 17,
-      size: fitTextSize(card.label, fonts.bold, 7.1, cardW - 26, 5.5),
+      size: fitTextSize(card.label, fonts.bold, 7.2, cardW - 26, 5.8),
       font: fonts.bold,
       color: labelColor,
     });
@@ -943,12 +1007,12 @@ export async function buildWeeklyReportPdf(
       align: 'left' | 'right';
     }
     const columns: Column[] = [
-      { label: 'DAY', width: 90, align: 'left' },
-      { label: 'TAKINGS', width: 110, align: 'right' },
+      { label: 'Day', width: 90, align: 'left' },
+      { label: 'Takings', width: 110, align: 'right' },
       { label: 'AOV', width: 100, align: 'right' },
-      { label: 'ORDERS', width: 75, align: 'right' },
-      { label: 'REFUNDS', width: 75, align: 'right' },
-      { label: 'LABOUR H', width: 65.28, align: 'right' },
+      { label: 'Orders', width: 75, align: 'right' },
+      { label: 'Refunds', width: 75, align: 'right' },
+      { label: 'Labour h', width: 65.28, align: 'right' },
     ];
     const edges: Array<{ x: number; width: number; align: 'left' | 'right' }> = [];
     let cursorX = MARGIN;
@@ -957,16 +1021,16 @@ export async function buildWeeklyReportPdf(
       cursorX += column.width;
     }
 
-    topRect(page, MARGIN, start, CONTENT_W, headerH, C.ink);
+    topRoundRect(page, MARGIN, start, CONTENT_W, headerH, 7, C.lineSoft, C.line, 0.75);
     columns.forEach((column, index) => {
       const edge = edges[index];
-      const size = fitTextSize(column.label, fonts.bold, 6.6, edge.width - 12, 5.2);
+      const size = fitTextSize(column.label, fonts.bold, 7.1, edge.width - 12, 5.6);
       drawText(page, column.label, {
         x: column.align === 'left' ? edge.x + 10 : edge.x + edge.width - 7,
-        baseline: start + 14.3,
+        baseline: start + 14.2,
         size,
         font: fonts.bold,
-        color: C.white,
+        color: C.muted,
         align: column.align === 'left' ? 'left' : 'right',
       });
     });
@@ -1018,19 +1082,19 @@ export async function buildWeeklyReportPdf(
     summary.days.forEach((day, index) => {
       const isBest =
         summary.bestDay !== null && hasData && summary.bestDay.date === day.date && day.entry !== null;
-      const fill = isBest ? C.goldSoft : index % 2 === 1 ? C.panel : undefined;
+      const fill = isBest ? C.brandSoft : index % 2 === 1 ? C.panel : undefined;
       const values = formatRow(day.date, day.entry);
       const baseBaseline = y + rowH / 2 + 8.2 * 0.35;
 
       if (isBest) {
-        topRect(page, MARGIN, y, 2.5, rowH, C.gold);
+        topRect(page, MARGIN, y, 2.5, rowH, C.brand);
         drawRow(y, rowH, values, { fill });
         drawText(page, values[0], {
           x: MARGIN + 10,
           baseline: baseBaseline,
           size: fitTextSize(values[0], fonts.bold, 8.2, columns[0].width - 18, 5.8),
           font: fonts.bold,
-          color: C.goldDark,
+          color: C.brandText,
         });
         drawText(page, values[1], {
           x: edges[1].x + edges[1].width - 7,
@@ -1057,7 +1121,7 @@ export async function buildWeeklyReportPdf(
     });
 
     const totals = [
-      'TOTAL',
+      'Total',
       dash(formatPdfMoney(summary.totalGross, currency)),
       summary.averageOrderValue === null ? '—' : dash(formatPdfMoney(summary.averageOrderValue, currency)),
       dash(formatPdfInt(summary.totalTransactions)),
@@ -1179,10 +1243,10 @@ export async function buildWeeklyReportPdf(
 
     if (hasCashRows) {
       const columns = [
-        { label: 'DAY', width: 100, align: 'left' as const },
-        { label: 'EXPECTED CASH', width: 140, align: 'right' as const },
-        { label: 'ACTUAL CASH', width: 140, align: 'right' as const },
-        { label: 'OVER / SHORT', width: 135.28, align: 'right' as const },
+        { label: 'Day', width: 100, align: 'left' as const },
+        { label: 'Expected cash', width: 140, align: 'right' as const },
+        { label: 'Actual cash', width: 140, align: 'right' as const },
+        { label: 'Over / short', width: 135.28, align: 'right' as const },
       ];
       const edges: Array<{ x: number; width: number; align: 'left' | 'right' }> = [];
       let cx = MARGIN;
@@ -1194,15 +1258,15 @@ export async function buildWeeklyReportPdf(
       const rowH = 20;
       const totalH = 22;
 
-      topRect(page, MARGIN, top, CONTENT_W, headerH, C.ink);
+      topRoundRect(page, MARGIN, top, CONTENT_W, headerH, 7, C.lineSoft, C.line, 0.75);
       columns.forEach((col, index) => {
         const edge = edges[index];
         drawText(page, col.label, {
           x: col.align === 'left' ? edge.x + 9 : edge.x + edge.width - 8,
-          baseline: top + 14.3,
-          size: fitTextSize(col.label, fonts.bold, 6.5, edge.width - 12, 5),
+          baseline: top + 14.2,
+          size: fitTextSize(col.label, fonts.bold, 7.1, edge.width - 12, 5.6),
           font: fonts.bold,
-          color: C.white,
+          color: C.muted,
           align: col.align,
         });
       });
@@ -1219,8 +1283,8 @@ export async function buildWeeklyReportPdf(
           entry.grossSales > 0 &&
           (expected === null || actual === null);
         if (missingReconciliation) {
-          topRect(page, MARGIN, top, CONTENT_W, rowH, C.goldSoft);
-          topRect(page, MARGIN, top, 2.5, rowH, C.brand);
+          topRect(page, MARGIN, top, CONTENT_W, rowH, C.warnSoft);
+          topRect(page, MARGIN, top, 2.5, rowH, C.warn);
         } else if (index % 2 === 1) {
           topRect(page, MARGIN, top, CONTENT_W, rowH, C.panel);
         }
@@ -1236,12 +1300,12 @@ export async function buildWeeklyReportPdf(
           },
           {
             text: expected === null ? '—' : formatPdfMoney(expected, currency),
-            color: expected === null ? (missingReconciliation ? C.brandText : C.faint) : C.text,
+            color: expected === null ? (missingReconciliation ? C.warn : C.faint) : C.text,
             align: 'right',
           },
           {
             text: actual === null ? '—' : formatPdfMoney(actual, currency),
-            color: actual === null ? (missingReconciliation ? C.brandText : C.faint) : C.text,
+            color: actual === null ? (missingReconciliation ? C.warn : C.faint) : C.text,
             align: 'right',
           },
           {
@@ -1271,7 +1335,7 @@ export async function buildWeeklyReportPdf(
       if (top + totalH > CONTENT_BOTTOM) addContinuationPage();
       topRect(page, MARGIN, top, CONTENT_W, totalH, C.lineSoft);
       const totals = [
-        'TOTAL',
+        'Total',
         summary.expectedCashTotal === null ? '—' : formatPdfMoney(summary.expectedCashTotal, currency),
         summary.actualCashTotal === null ? '—' : formatPdfMoney(summary.actualCashTotal, currency),
         missingCashDates.length > 0 ? '—' : formatSignedMoney(summary.cashVarianceTotal),
@@ -1305,8 +1369,8 @@ export async function buildWeeklyReportPdf(
             x: MARGIN + 4,
             baseline: top + 8.6,
             size: 8.2,
-            font: fonts.italic,
-            color: C.brandText,
+            font: fonts.regular,
+            color: C.warn,
           });
           top += 12.5;
         }
@@ -1317,7 +1381,7 @@ export async function buildWeeklyReportPdf(
         x: MARGIN,
         baseline: top + 9.8,
         size: 9.4,
-        font: fonts.italic,
+        font: fonts.regular,
         color: C.faint,
       });
       top += 16;
@@ -1327,9 +1391,9 @@ export async function buildWeeklyReportPdf(
     if (g4sEnabled || collection !== null) {
       top += hasCashRows || collection === null ? 12 : 0;
       if (collection === null) {
-        const stripH = 26;
+        const stripH = 27;
         if (top + stripH > CONTENT_BOTTOM) addContinuationPage();
-        topRoundRect(page, MARGIN, top, CONTENT_W, stripH, 6, C.panel, C.line, 0.6);
+        topRoundRect(page, MARGIN, top, CONTENT_W, stripH, 10, C.white, C.line, 0.8);
         drawText(page, 'G4S weekly collection', {
           x: MARGIN + 12,
           baseline: top + 16.5,
@@ -1349,7 +1413,7 @@ export async function buildWeeklyReportPdf(
       } else {
         const stripH = 50;
         if (top + stripH > CONTENT_BOTTOM) addContinuationPage();
-        topRoundRect(page, MARGIN, top, CONTENT_W, stripH, 8, C.panel, C.line, 0.75);
+        topRoundRect(page, MARGIN, top, CONTENT_W, stripH, 11, C.white, C.line, 0.8);
         const thumbSize = 38;
         const thumbX = PAGE_W - MARGIN - 10 - thumbSize;
         const thumbTop = top + (stripH - thumbSize) / 2;
@@ -1383,18 +1447,18 @@ export async function buildWeeklyReportPdf(
         } else {
           topRoundRect(page, thumbX, thumbTop, thumbSize, thumbSize, 5, C.white, C.line, 0.75);
           const label = collectionExpired ? '14 weeks+ deleted' : 'Receipt missing';
-          const msgSize = fitTextSize(label, fonts.italic, 5.4, thumbSize - 6, 4.4);
+          const msgSize = fitTextSize(label, fonts.regular, 5.4, thumbSize - 6, 4.4);
           drawText(page, label, {
             x: thumbX + thumbSize / 2,
             baseline: thumbTop + thumbSize / 2 + msgSize / 3,
             size: msgSize,
-            font: fonts.italic,
+            font: fonts.regular,
             color: C.muted,
             align: 'center',
           });
         }
         g4sReceiptLink = { page, ...thumbLinkRect };
-        drawText(page, 'G4S WEEKLY COLLECTION', {
+        drawText(page, 'G4S weekly collection', {
           x: MARGIN + 12,
           baseline: top + 14.5,
           size: 6.8,
@@ -1450,7 +1514,7 @@ export async function buildWeeklyReportPdf(
         const col = index % cols;
         const x = MARGIN + col * (cardW + gap);
         const y = gridTop + row * (cardH + gap);
-        topRoundRect(page, x, y, cardW, cardH, 8, C.panel, C.line, 0.75);
+        topRoundRect(page, x, y, cardW, cardH, 10, C.white, C.line, 0.8);
         const dateLabel = formatPdfDay(deposit.date);
         drawText(page, dateLabel, {
           x: x + 10,
@@ -1469,8 +1533,8 @@ export async function buildWeeklyReportPdf(
         });
       });
       top = gridTop + rows * cardH + (rows - 1) * gap + 10;
-      topRoundRect(page, MARGIN, top, CONTENT_W, totalRowH, 7, C.panel, C.line, 0.75);
-      drawText(page, 'TOTAL POST OFFICE DEPOSITS', {
+      topRoundRect(page, MARGIN, top, CONTENT_W, totalRowH, 10, C.panel, C.line, 0.8);
+      drawText(page, 'Total Post Office deposits', {
         x: MARGIN + 12,
         baseline: top + 16.8,
         size: 7.4,
@@ -1540,7 +1604,7 @@ export async function buildWeeklyReportPdf(
     const cmpH = 66;
     cardsCmp.forEach((card, index) => {
       const x = MARGIN + index * (cmpW + gap);
-      topRoundRect(page, x, top, cmpW, cmpH, 8, C.panel, C.line, 0.75);
+      topRoundRect(page, x, top, cmpW, cmpH, 11, C.white, C.line, 0.8);
       drawText(page, card.label, {
         x: x + 12,
         baseline: top + 15,
@@ -1634,7 +1698,7 @@ export async function buildWeeklyReportPdf(
     top += 22;
     ensureSpace(21 + panelHeight);
     top = sectionHeading('Week in review', top);
-    topRoundRect(page, MARGIN, top, CONTENT_W, panelHeight, 10, C.panel, C.line, 0.75);
+    topRoundRect(page, MARGIN, top, CONTENT_W, panelHeight, 12, C.panel, C.line, 0.8);
     let cursor = top + padTop;
     wrapped.forEach((lines, index) => {
       page.drawEllipse({
@@ -1682,7 +1746,7 @@ export async function buildWeeklyReportPdf(
       x: MARGIN,
       baseline: top + 9.8,
       size: 9.4,
-      font: fonts.italic,
+      font: fonts.regular,
       color: C.faint,
     });
     top += 16;
@@ -1732,7 +1796,7 @@ export async function buildWeeklyReportPdf(
         x: MARGIN,
         baseline: top + 9.8,
         size: 9.4,
-        font: fonts.italic,
+        font: fonts.regular,
         color: C.faint,
       });
       top += 16;
@@ -1762,7 +1826,7 @@ export async function buildWeeklyReportPdf(
       });
       top += 16;
       if (coverLines.length > 0) {
-        drawText(page, 'HOW THE SHIFT WAS COVERED', {
+        drawText(page, 'How the shift was covered', {
           x: MARGIN + 12,
           baseline: top + 7.2,
           size: 6.6,
@@ -1807,7 +1871,7 @@ export async function buildWeeklyReportPdf(
 
   if (notedDays.length > 0) {
     const noteLines = notedDays.map(({ date, entry: item }) => {
-      const parts = [formatPdfDay(date).toUpperCase()];
+      const parts = [formatPdfDay(date)];
       if (item.grossSales > 0) {
         parts.push(formatPdfMoney(item.grossSales, currency));
         const aov = item.transactions > 0 ? item.grossSales / item.transactions : null;
@@ -1858,7 +1922,7 @@ export async function buildWeeklyReportPdf(
       x: MARGIN,
       baseline: top + 9.8,
       size: 9.4,
-      font: fonts.italic,
+      font: fonts.regular,
       color: C.faint,
     });
     top += 16;
@@ -1869,20 +1933,20 @@ export async function buildWeeklyReportPdf(
     const headerH = 22;
 
     const drawMaintenanceHeader = (): void => {
-      topRect(page, MARGIN, top, CONTENT_W, headerH, C.ink);
-      drawText(page, 'TICKET NO.', {
+      topRoundRect(page, MARGIN, top, CONTENT_W, headerH, 7, C.lineSoft, C.line, 0.75);
+      drawText(page, 'Ticket no.', {
         x: MARGIN + 9,
         baseline: top + 13.8,
-        size: 6.6,
+        size: 7.1,
         font: fonts.bold,
-        color: C.white,
+        color: C.muted,
       });
-      drawText(page, 'DETAILS', {
+      drawText(page, 'Details', {
         x: detailsX + 9,
         baseline: top + 13.8,
-        size: 6.6,
+        size: 7.1,
         font: fonts.bold,
-        color: C.white,
+        color: C.muted,
       });
       top += headerH;
     };
@@ -1954,12 +2018,12 @@ export async function buildWeeklyReportPdf(
       visibleRefundTypes.forEach((type, index) => {
         const x = MARGIN + index * (summaryCardW + gap);
       const totals = summary.refunds.byType[type];
-      topRoundRect(page, x, top, summaryCardW, summaryCardH, 8, C.panel, C.line, 0.75);
-      const cardLabel = (type === 'store' ? 'Till' : REFUND_TYPE_LABELS[type]).toUpperCase();
+      topRoundRect(page, x, top, summaryCardW, summaryCardH, 10, C.white, C.line, 0.8);
+      const cardLabel = type === 'store' ? 'Till' : REFUND_TYPE_LABELS[type];
       const cardLabelOpts = {
         x: x + 11,
         baseline: top + 14,
-        size: fitTextSize(cardLabel, fonts.bold, 7, summaryCardW - 22, 5.4),
+        size: fitTextSize(cardLabel, fonts.bold, 7.4, summaryCardW - 22, 5.8),
         font: fonts.bold,
       };
       drawText(page, cardLabel, {
@@ -1990,10 +2054,10 @@ export async function buildWeeklyReportPdf(
 
     if (storeRefunds.length > 0) {
       const cols = [
-        { label: 'DAY', width: 78, align: 'left' as const },
-        { label: 'ORDER NO.', width: 136, align: 'left' as const },
-        { label: 'TYPE', width: 192, align: 'left' as const },
-        { label: 'AMOUNT', width: 109.28, align: 'right' as const },
+        { label: 'Day', width: 78, align: 'left' as const },
+        { label: 'Order no.', width: 136, align: 'left' as const },
+        { label: 'Type', width: 192, align: 'left' as const },
+        { label: 'Amount', width: 109.28, align: 'right' as const },
       ];
       const edges: Array<{ x: number; width: number; align: 'left' | 'right' }> = [];
       let cx = MARGIN;
@@ -2005,15 +2069,15 @@ export async function buildWeeklyReportPdf(
       const rowH = 20;
 
       const drawTillHeader = (): void => {
-        topRect(page, MARGIN, top, CONTENT_W, headerH, C.ink);
+        topRoundRect(page, MARGIN, top, CONTENT_W, headerH, 7, C.lineSoft, C.line, 0.75);
         cols.forEach((col, index) => {
           const edge = edges[index];
           drawText(page, col.label, {
             x: col.align === 'left' ? edge.x + 9 : edge.x + edge.width - 8,
             baseline: top + 13.8,
-            size: 6.6,
+            size: 7.1,
             font: fonts.bold,
-            color: C.white,
+            color: C.muted,
             align: col.align,
           });
         });
@@ -2179,11 +2243,11 @@ export async function buildWeeklyReportPdf(
 
     if (platformRefunds.length > 0) {
       const cols = [
-        { label: 'DAY', width: 78, align: 'left' as const },
-        { label: 'PLATFORM', width: 112, align: 'left' as const },
-        { label: 'ORDER NO.', width: 136, align: 'left' as const },
-        { label: 'STATUS', width: 80, align: 'left' as const },
-        { label: 'AMOUNT', width: 109.28, align: 'right' as const },
+        { label: 'Day', width: 78, align: 'left' as const },
+        { label: 'Platform', width: 112, align: 'left' as const },
+        { label: 'Order no.', width: 136, align: 'left' as const },
+        { label: 'Status', width: 80, align: 'left' as const },
+        { label: 'Amount', width: 109.28, align: 'right' as const },
       ];
       const edges: Array<{ x: number; width: number; align: 'left' | 'right' }> = [];
       let cx = MARGIN;
@@ -2195,15 +2259,15 @@ export async function buildWeeklyReportPdf(
       const rowH = 20;
 
       const drawPlatformHeader = (): void => {
-        topRect(page, MARGIN, top, CONTENT_W, headerH, C.ink);
+        topRoundRect(page, MARGIN, top, CONTENT_W, headerH, 7, C.lineSoft, C.line, 0.75);
         cols.forEach((col, index) => {
           const edge = edges[index];
           drawText(page, col.label, {
             x: col.align === 'left' ? edge.x + 9 : edge.x + edge.width - 8,
             baseline: top + 13.8,
-            size: 6.6,
+            size: 7.1,
             font: fonts.bold,
-            color: C.white,
+            color: C.muted,
             align: col.align,
           });
         });
@@ -2445,12 +2509,12 @@ export async function buildWeeklyReportPdf(
               borderWidth: 0.75,
             });
           } else {
-            topRoundRect(page, x, y, drawW, drawH, 6, C.panel, C.line, 0.75);
+            topRoundRect(page, x, y, drawW, drawH, 10, C.panel, C.line, 0.8);
             drawText(page, unavailableText, {
               x: x + drawW / 2,
               baseline: y + drawH / 2 + 3,
               size: Math.min(9, Math.max(6.5, drawW / 26)),
-              font: fonts.italic,
+              font: fonts.regular,
               color: C.muted,
               align: 'center',
             });
@@ -2468,12 +2532,12 @@ export async function buildWeeklyReportPdf(
       const boxH = 76;
       const x = MARGIN + 6 + (areaW - boxW) / 2;
       const y = areaTop + Math.max(0, (areaH - boxH) / 2);
-      topRoundRect(page, x, y, boxW, boxH, 8, C.panel, C.line, 0.75);
+      topRoundRect(page, x, y, boxW, boxH, 12, C.panel, C.line, 0.8);
       drawText(page, message, {
         x: x + boxW / 2,
         baseline: y + boxH / 2 + 3,
         size: 9,
-        font: fonts.italic,
+        font: fonts.regular,
         color: C.muted,
         align: 'center',
       });
@@ -2636,7 +2700,7 @@ export async function buildWeeklyReportPdf(
         x: MARGIN,
         baseline: top + 9.8,
         size: 9.4,
-        font: fonts.italic,
+        font: fonts.regular,
         color: C.faint,
       });
       top += 16;
@@ -2679,7 +2743,7 @@ export async function buildWeeklyReportPdf(
         x: MARGIN,
         baseline: top + 9.8,
         size: 9.4,
-        font: fonts.italic,
+        font: fonts.regular,
         color: C.faint,
       });
       top += 16;
@@ -2737,7 +2801,7 @@ export async function buildWeeklyReportPdf(
         x: MARGIN,
         baseline: top + 9.8,
         size: 9.4,
-        font: fonts.italic,
+        font: fonts.regular,
         color: C.faint,
       });
       top += 16;

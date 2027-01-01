@@ -81,6 +81,14 @@ describe('weekly report PDF', () => {
     expect(raw).not.toContain('/Encrypt');
   });
 
+  it('embeds Instrument Sans for the report typography', async () => {
+    const bytes = await buildWeeklyReportPdf(sampleData(), '2026-12-21', { encrypt: false });
+    const raw = Buffer.from(bytes).toString('latin1');
+    expect(raw).toContain('InstrumentSans-Regular');
+    expect(raw).toContain('InstrumentSans-SemiBold');
+    expect(raw).not.toContain('Helvetica');
+  });
+
   it('can build an unencrypted PDF even when an encryption password is saved', async () => {
     const data = sampleData();
     expect(data.settings.pdfPassword).not.toBe('');
@@ -133,7 +141,7 @@ describe('weekly report PDF', () => {
     expect(text).toContain('24.0%');
     expect(text).not.toContain('4,855.57');
     // G4S horizontal strip with date, amount.
-    expect(text).toContain('G4S WEEKLY COLLECTION');
+    expect(text).toContain('G4S weekly collection');
     expect(text).toContain('1,450.00');
     // Narrative order and structured sickness entries.
     const reasonsIndex = text.indexOf('Reasons for being up or down vs previous week');
@@ -145,17 +153,17 @@ describe('weekly report PDF', () => {
     expect(roadworksIndex).toBeGreaterThan(highlightsIndex);
     expect(sicknessIndex).toBeGreaterThan(roadworksIndex);
     expect(text).toContain('Jamie');
-    expect(text).toContain('HOW THE SHIFT WAS COVERED');
+    expect(text).toContain('How the shift was covered');
     expect(text).toContain('Covered by seasonal staff.');
     // Daily summary heading includes takings and AOV.
-    expect(text).toMatch(/MON 21 DEC\s+·\s+£4,820\.50\s+·\s+£25\.92 AOV/);
+    expect(text).toMatch(/Mon 21 Dec\s+·\s+£4,820\.50\s+·\s+£25\.92 AOV/);
     // Week in review includes section counts and the cash reconciliation has deposit cards.
     expect(text).toContain('Sickness: 1 absence.');
     expect(text).toContain('Outstanding maintenance: 2 tickets.');
     expect(text).toContain('Incidences: 2 recorded.');
     expect(text).toContain('Staff updates: 2 notes.');
     expect(text).toContain('Post Office Deposits');
-    expect(text).toContain('TOTAL POST OFFICE DEPOSITS');
+    expect(text).toContain('Total Post Office deposits');
     expect(text).toContain('Appendix: G4S weekly collection');
     expect(text).toContain('Appendix: Events receipts and attachments');
     expect(text).not.toContain('Event · Refund · Order TT-1042');
@@ -164,12 +172,12 @@ describe('weekly report PDF', () => {
     // Till event rows include order numbers, with platform refunds after till events.
     expect(text).toContain('TT-1042');
     expect(text).toContain('TT-1047');
-    expect(text).toContain('TILL');
+    expect(text).toContain('Till');
     expect(text).toContain('2 events');
     expect(text).toContain('Refund · Order TT-1042');
-    expect(text).toContain('DELIVEROO');
-    expect(text).toContain('UBER EATS');
-    expect(text).toContain('JUST EAT');
+    expect(text).toContain('Deliveroo');
+    expect(text).toContain('Uber Eats');
+    expect(text).toContain('Just Eat');
     expect(text).not.toContain('DELIVEROO REFUND');
     expect(text.indexOf('Refund · Order TT-1042')).toBeLessThan(
       text.indexOf('Platform refunds'),
@@ -201,7 +209,7 @@ describe('weekly report PDF', () => {
     expect(text).toContain('missing');
     expect(text).toContain('900.00');
     // No structured or legacy sickness content -> Sickness section omitted entirely.
-    expect(text).not.toContain('HOW THE SHIFT WAS COVERED');
+    expect(text).not.toContain('How the shift was covered');
     expect(text).not.toMatch(/\bSickness\b/);
   });
 
@@ -315,8 +323,8 @@ describe('weekly report PDF', () => {
         page.includes('Platform refund notes'),
     );
     expect(refundsPage).toBeTruthy();
-    expect(refundsPage).toContain('TYPE');
-    expect(refundsPage).toContain('ORDER NO.');
+    expect(refundsPage).toContain('Type');
+    expect(refundsPage).toContain('Order no.');
     expect(refundsPage).not.toContain('EVENT');
   });
 
@@ -329,12 +337,12 @@ describe('weekly report PDF', () => {
     const bytes = await buildWeeklyReportPdf(data, '2026-12-21', { receipts: receiptMap() });
     const text = extractPdfText(bytes);
     if (!text) return;
-    expect(text).toContain('TILL');
+    expect(text).toContain('Till');
     expect(text).toContain('2 events');
     expect(text).toContain('Refund · Order TT-1042');
-    expect(text).not.toContain('DELIVEROO');
-    expect(text).not.toContain('UBER EATS');
-    expect(text).not.toContain('JUST EAT');
+    expect(text).not.toContain('Deliveroo');
+    expect(text).not.toContain('Uber Eats');
+    expect(text).not.toContain('Just Eat');
     expect(text).not.toContain('Platform refunds');
   });
 
