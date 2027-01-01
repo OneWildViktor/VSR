@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.14.4-beta] - 2027-01-01
+
+### Changed
+
+- Unified the app icon across the login, boot/update, About, browser/PWA and in-app header surfaces around the top-bar design.
+
 ## [4.14.3-beta] - 2027-01-01
 
 ### Fixed

@@ -606,7 +606,7 @@ function buildShell(): void {
     <header class="topbar">
       <div class="topbar-inner">
         <div class="brand">
-          <span class="brand-mark" aria-hidden="true">${icons.report}</span>
+          <img class="brand-mark" src="./favicon.svg" alt="" aria-hidden="true">
           <span class="brand-copy">
             <span class="brand-name">${esc(APP_NAME)}${APP_RELEASE.endsWith('-beta') ? '<sup class="brand-beta">beta</sup>' : ''}</span>
           </span>

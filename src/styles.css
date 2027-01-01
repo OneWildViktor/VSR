@@ -265,19 +265,9 @@ a {
   flex: none;
   width: 40px;
   height: 40px;
-  display: grid;
-  place-items: center;
-  border-radius: 12px;
-  color: #241b17;
-  background: #e56a34;
-  box-shadow:
-    0 6px 14px -8px rgba(201, 67, 11, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22);
-}
-
-.brand-mark svg {
-  width: 21px;
-  height: 21px;
+  display: block;
+  border-radius: 30%;
+  box-shadow: 0 6px 14px -8px rgba(201, 67, 11, 0.38);
 }
 
 .brand-copy {
@@ -588,7 +578,7 @@ a {
 .update-animation-logo {
   width: 88px;
   height: 88px;
-  border-radius: 22px;
+  border-radius: 30%;
   box-shadow:
     0 16px 32px -12px rgba(159, 51, 0, 0.5),
     inset 0 1px 0 rgba(255, 255, 255, 0.5);
@@ -2910,7 +2900,7 @@ textarea.report-textarea {
 .about-logo {
   width: 62px;
   height: 62px;
-  border-radius: 16px;
+  border-radius: 30%;
   box-shadow:
     0 12px 24px -10px rgba(159, 51, 0, 0.5),
     inset 0 1px 0 rgba(255, 255, 255, 0.5);
@@ -5955,17 +5945,6 @@ h1,
   box-shadow: 0 8px 24px -22px rgba(18, 18, 20, 0.22);
   -webkit-backdrop-filter: blur(24px) saturate(1.25);
   backdrop-filter: blur(24px) saturate(1.25);
-}
-
-.brand-mark {
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 12px;
-  background:
-    radial-gradient(ellipse 68% 48% at 50% 0%, rgba(255, 255, 255, 0.28), transparent 72%),
-    linear-gradient(180deg, #d55219 0%, #c9430b 58%, #bd3c07 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.34),
-    0 6px 14px -8px rgba(201, 67, 11, 0.38);
 }
 
 .tabs {

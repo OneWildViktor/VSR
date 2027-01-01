@@ -50,6 +50,26 @@ describe('app glass theme', () => {
     expect(styles).toMatch(/\.about-dialog\s*\{[^}]*--ink:\s*#211b18;/s);
   });
 
+  it('uses the same app icon artwork across branding surfaces', () => {
+    const about = readFileSync(new URL('../src/about.ts', import.meta.url), 'utf8');
+    const appUpdate = readFileSync(new URL('../src/app-update.ts', import.meta.url), 'utf8');
+    const privacy = readFileSync(new URL('../public/privacy.html', import.meta.url), 'utf8');
+    const terms = readFileSync(new URL('../public/terms.html', import.meta.url), 'utf8');
+    const favicon = readFileSync(new URL('../public/favicon.svg', import.meta.url), 'utf8');
+    expect(mainScript).toContain(
+      '<img class="brand-mark" src="./favicon.svg" alt="" aria-hidden="true">',
+    );
+    expect(mainScript).not.toContain('<span class="brand-mark"');
+    for (const source of [about, appUpdate, privacy, terms]) {
+      expect(source).toContain('favicon.svg');
+    }
+    expect(styles).toMatch(/\.brand-mark\s*\{[^}]*border-radius:\s*30%;/s);
+    expect(styles).not.toMatch(/\.brand-mark\s*\{[^}]*background:/s);
+    expect(styles).not.toMatch(/\.brand-mark\s+svg/);
+    expect(favicon).toContain('stroke="#241b17"');
+    expect(favicon).toContain('stroke-width="2"');
+  });
+
   it('uses locally bundled Instrument Sans for app and login chrome', () => {
     expect(styles).toContain("'Instrument Sans'");
     expect(indexHtml).toContain("font-family: 'Instrument Sans'");
