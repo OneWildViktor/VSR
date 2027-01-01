@@ -228,8 +228,31 @@ h1,
 .kpi-label,
 .section-modal-eyebrow,
 .refund-log-day,
-.note-section-status {
+.note-section-status,
+.status-pill,
+.about-developer span,
+.comparison-label,
+.refund-chip-label,
+.recon-label,
+.po-deposit-date,
+.g4s-label,
+.g4s-trigger-label,
+.legacy-note-label,
+.tutorial-next-eyebrow,
+.tutorial-flow-eyebrow,
+.data-table tfoot td:first-child {
   font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+.about-dialog .about-developer span {
+  color: #81695c;
+}
+
+.refund-chip-label {
+  font-size: 11px;
+  color: var(--muted);
 }
 
 .dow,
@@ -272,7 +295,6 @@ h1,
   letter-spacing: -0.03em;
 }
 
-.button,
 .btn {
   font-weight: 600;
 }

@@ -53,9 +53,9 @@ describe('app glass theme', () => {
   it('uses locally bundled Instrument Sans for app and login chrome', () => {
     expect(glassTheme).toContain("'Instrument Sans'");
     expect(indexHtml).toContain("font-family: 'Instrument Sans'");
-    expect(indexHtml).toContain('./fonts/instrument-sans-latin-wght-normal.woff2');
+    expect(indexHtml).toContain('/fonts/instrument-sans-latin-wght-normal.woff2');
     expect(connectHtml).toContain("font-family: 'Instrument Sans'");
-    expect(connectHtml).toContain('./fonts/instrument-sans-latin-wght-normal.woff2');
+    expect(connectHtml).toContain('/fonts/instrument-sans-latin-wght-normal.woff2');
     expect(existsSync(new URL('../public/fonts/instrument-sans-latin-wght-normal.woff2', import.meta.url))).toBe(true);
     expect(existsSync(new URL('../public/fonts/instrument-sans-latin-ext-wght-normal.woff2', import.meta.url))).toBe(true);
     expect(existsSync(new URL('../public/fonts/OFL-LICENSE.txt', import.meta.url))).toBe(true);

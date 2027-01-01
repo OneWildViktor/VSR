@@ -13,7 +13,7 @@ export function applyTheme(preference: ThemePreference): void {
   root.dataset.theme = resolved;
   root.style.colorScheme = resolved;
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-  if (meta) meta.content = resolved === 'dark' ? '#12100f' : '#f5f3f0';
+  if (meta) meta.content = resolved === 'dark' ? '#111112' : '#ffffff';
 }
 
 /** Re-apply the theme when the device switches appearance while "system" is selected. */
