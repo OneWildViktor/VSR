@@ -826,19 +826,34 @@ async function handleCallback(request, env) {
   if (accountKey) session.accountKey = accountKey;
   const sessionId = randomToken(32);
   await writeSession(env, sessionId, session);
-  const target = new URL(redirectMode ? '/connect.html' : '/oauth-callback.html', origin);
-  if (redirectMode) target.searchParams.set('auth', 'connected');
-  else target.searchParams.set('status', 'connected');
-  // Never put the durable session token in a URL. The app exchanges this
-  // short-lived, single-use, origin-bound code for a host-only HttpOnly cookie
-  // on its own origin (production) or for a local-dev session (development).
+  const finalPath = redirectMode ? '/connect.html' : '/oauth-callback.html';
+  // Never put the durable session token in a URL. The app receives a
+  // short-lived, single-use, origin-bound code instead. Production navigates
+  // through the same-origin `/auth-api/session` bridge so the host-only cookie
+  // is set on the app's own domain during a first-party navigation; local dev
+  // exchanges the fragment code from JavaScript because it has no app route.
   const handoffCode = randomToken(24);
   await env.OAUTH_KV.put(
     `exchange:${await sha256(handoffCode)}`,
-    JSON.stringify({ sessionId, origin, createdAt: Date.now() }),
+    JSON.stringify({
+      sessionId,
+      origin,
+      createdAt: Date.now(),
+      finalPath,
+      redirectMode,
+    }),
     { expirationTtl: 120 },
   );
-  target.hash = `code=${encodeURIComponent(handoffCode)}`;
+  let target;
+  if (origin === appOrigin(env)) {
+    target = new URL(`${AUTH_API_PREFIX}/session`, origin);
+    target.searchParams.set('code', handoffCode);
+  } else {
+    target = new URL(finalPath, origin);
+    if (redirectMode) target.searchParams.set('auth', 'connected');
+    else target.searchParams.set('status', 'connected');
+    target.hash = `code=${encodeURIComponent(handoffCode)}`;
+  }
   const headers = new Headers({
     Location: target.toString(),
     'Cache-Control': 'no-store',
@@ -892,6 +907,57 @@ async function handleSessionExchange(request, env) {
     );
   }
   return json({ session: stored.sessionId }, 200, corsHeaders(request, env));
+}
+
+async function handleSessionNavigation(request, env) {
+  const url = new URL(request.url);
+  const code = url.searchParams.get('code') || '';
+  const errorRedirect = (detail) => {
+    const target = new URL('/connect.html', appOrigin(env));
+    target.searchParams.set('auth', 'error');
+    target.searchParams.set('detail', detail);
+    return new Response(null, {
+      status: 302,
+      headers: {
+        Location: target.toString(),
+        'Cache-Control': 'no-store',
+      },
+    });
+  };
+  if (!/^[A-Za-z0-9_-]{20,}$/.test(code)) return errorRedirect('invalid_code');
+  const key = `exchange:${await sha256(code)}`;
+  const stored = await env.OAUTH_KV.get(key, 'json');
+  await env.OAUTH_KV.delete(key);
+  if (
+    !stored ||
+    typeof stored !== 'object' ||
+    typeof stored.sessionId !== 'string' ||
+    stored.origin !== appOrigin(env) ||
+    !(await readSession(env, stored.sessionId))
+  ) {
+    return errorRedirect('invalid_code');
+  }
+  const finalPath =
+    stored.redirectMode === true
+      ? '/connect.html'
+      : stored.finalPath === '/oauth-callback.html'
+        ? '/oauth-callback.html'
+        : '/connect.html';
+  const target = new URL(finalPath, appOrigin(env));
+  if (target.pathname === '/connect.html') {
+    target.searchParams.set('auth', 'connected');
+  } else {
+    target.searchParams.set('status', 'connected');
+  }
+  target.searchParams.set('v', '2');
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: target.toString(),
+      'Cache-Control': 'no-store',
+      'Set-Cookie': buildCookie(request, env, SESSION_COOKIE, stored.sessionId, SESSION_MAX_AGE),
+    },
+  });
 }
 
 async function handleLegacyHandoff(request, env) {
@@ -1170,6 +1236,9 @@ export default {
       }
       if (pathname === '/session/handoff' && request.method === 'POST' && !appRoute) {
         return withCors(await handleLegacyHandoff(request, env), request, env);
+      }
+      if (pathname === '/session' && request.method === 'GET' && appRoute) {
+        return handleSessionNavigation(request, env);
       }
       if (pathname === '/session' && request.method === 'POST') {
         return handleSessionExchange(request, env);

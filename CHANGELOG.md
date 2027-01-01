@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.16.2-beta] - 2027-01-01
+
+### Fixed
+
+- Completed Google Drive sign-in through a same-origin navigation bridge so iPhone Safari/PWA stores the app-origin session cookie before returning to the login screen, instead of relying on a JavaScript fetch to set it during the OAuth redirect.
+
 ## [4.16.1-beta] - 2027-01-01
 
 ### Fixed

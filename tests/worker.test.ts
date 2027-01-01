@@ -260,12 +260,11 @@ describe('OAuth token broker worker', () => {
     expect(callback.status).toBe(302);
     const callbackLocation = new URL(callback.headers.get('Location') ?? '');
     expect(callbackLocation.origin).toBe('https://app.example.com');
-    expect(callbackLocation.pathname).toBe('/oauth-callback.html');
-    expect(callbackLocation.searchParams.get('status')).toBe('connected');
-    const callbackHash = new URLSearchParams(callbackLocation.hash.slice(1));
-    expect(callbackHash.get('code')).toBeTruthy();
-    expect(callbackHash.get('session')).toBeNull();
+    expect(callbackLocation.pathname).toBe('/auth-api/session');
+    const callbackCode = callbackLocation.searchParams.get('code') ?? '';
+    expect(callbackCode).toBeTruthy();
     expect(callbackLocation.searchParams.get('session')).toBeNull();
+    expect(callbackLocation.hash).toBe('');
     const sessionCookie = setCookieValues(callback).find((value) =>
       value.startsWith('vsr_drive_session='),
     );
@@ -280,16 +279,34 @@ describe('OAuth token broker worker', () => {
     expect(exchangePut?.options).toEqual({ expirationTtl: 120 });
     expect(env.OAUTH_KV.store.size).toBe(2);
     const exchange = await worker.fetch(
-      new Request('https://app.example.com/auth-api/session', {
-        method: 'POST',
-        headers: { Origin: 'https://app.example.com', 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: callbackHash.get('code') }),
-      }),
+      new Request(`https://app.example.com/auth-api/session?code=${encodeURIComponent(callbackCode)}`),
       env,
     );
-    expect(exchange.status).toBe(200);
-    await expect(exchange.json()).resolves.toEqual({ ok: true });
+    expect(exchange.status).toBe(302);
+    const appLocation = new URL(exchange.headers.get('Location') ?? '');
+    expect(appLocation.origin).toBe('https://app.example.com');
+    expect(appLocation.pathname).toBe('/oauth-callback.html');
+    expect(appLocation.searchParams.get('status')).toBe('connected');
+    const appCookie = setCookieValues(exchange).find((value) =>
+      value.startsWith('vsr_drive_session='),
+    );
+    expect(appCookie).toBeTruthy();
+    expect(appCookie).toMatch(/HttpOnly/i);
+    expect(appCookie).toMatch(/Secure/i);
+    expect(appCookie).toMatch(/SameSite=Lax/i);
+    expect(appCookie).not.toMatch(/;\s*Domain=/i);
     expect(env.OAUTH_KV.store.size).toBe(1);
+
+    const replayExchange = await worker.fetch(
+      new Request(`https://app.example.com/auth-api/session?code=${encodeURIComponent(callbackCode)}`),
+      env,
+    );
+    expect(replayExchange.status).toBe(302);
+    expect(new URL(replayExchange.headers.get('Location') ?? '').pathname).toBe('/connect.html');
+    expect(new URL(replayExchange.headers.get('Location') ?? '').searchParams.get('detail')).toBe(
+      'invalid_code',
+    );
+    expect(replayExchange.headers.get('Set-Cookie')).toBeNull();
 
     const cookie = cookiePair(sessionCookie ?? '');
     const status = await worker.fetch(
@@ -717,18 +734,35 @@ describe('OAuth token broker worker', () => {
       env,
     );
     expect(callback.status).toBe(302);
-    const location = new URL(callback.headers.get('Location') ?? '');
-    expect(location.origin).toBe('https://app.example.com');
-    expect(location.pathname).toBe('/connect.html');
-    expect(location.searchParams.get('auth')).toBe('connected');
-    const redirectHash = new URLSearchParams(location.hash.slice(1));
-    expect(redirectHash.get('code')).toBeTruthy();
-    expect(redirectHash.get('session')).toBeNull();
+    const bridge = new URL(callback.headers.get('Location') ?? '');
+    expect(bridge.origin).toBe('https://app.example.com');
+    expect(bridge.pathname).toBe('/auth-api/session');
+    const bridgeCode = bridge.searchParams.get('code') ?? '';
+    expect(bridgeCode).toBeTruthy();
+
     const sessionCookie = setCookieValues(callback).find((value) =>
       value.startsWith('vsr_drive_session='),
     );
     expect(sessionCookie).toBeTruthy();
     const cookie = cookiePair(sessionCookie ?? '');
+
+    const exchange = await worker.fetch(
+      new Request(`https://app.example.com/auth-api/session?code=${encodeURIComponent(bridgeCode)}`),
+      env,
+    );
+    expect(exchange.status).toBe(302);
+    const location = new URL(exchange.headers.get('Location') ?? '');
+    expect(location.origin).toBe('https://app.example.com');
+    expect(location.pathname).toBe('/connect.html');
+    expect(location.searchParams.get('auth')).toBe('connected');
+    expect(location.searchParams.get('v')).toBe('2');
+    expect(location.hash).toBe('');
+    const appCookie = setCookieValues(exchange).find((value) =>
+      value.startsWith('vsr_drive_session='),
+    );
+    expect(appCookie).toBeTruthy();
+    expect(appCookie).toMatch(/HttpOnly/i);
+    expect(appCookie).not.toMatch(/;\s*Domain=/i);
 
     const status = await worker.fetch(
       new Request('https://auth.example.com/status', {
@@ -1016,9 +1050,9 @@ describe('OAuth token broker worker', () => {
 
     const { response, cookie } = await connectViaPopup(env, 'fallback');
     expect(response.status).toBe(302);
-    expect(new URL(response.headers.get('Location') ?? '').searchParams.get('status')).toBe(
-      'connected',
-    );
+    const fallbackLocation = new URL(response.headers.get('Location') ?? '');
+    expect(fallbackLocation.pathname).toBe('/auth-api/session');
+    expect(fallbackLocation.searchParams.get('code')).toBeTruthy();
 
     const status = await worker.fetch(
       new Request('https://auth.example.com/status', {

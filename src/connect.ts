@@ -430,6 +430,7 @@ async function handleRedirectAuthResult(
   params.delete('detail');
   params.delete('session');
   params.delete('code');
+  params.delete('v');
   const query = params.toString();
   window.history.replaceState(
     null,
