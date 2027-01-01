@@ -5,6 +5,7 @@ const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const GOOGLE_DRIVE_ABOUT_URL = 'https://www.googleapis.com/drive/v3/about?fields=user(permissionId)';
 const DRIVE_FILE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const SESSION_COOKIE = 'vsr_drive_session';
+const AUTH_API_PREFIX = '/auth-api';
 const STATE_COOKIE = 'vsr_drive_state';
 const SESSION_MAX_AGE = 60 * 60 * 24 * 365;
 const STATE_MAX_AGE = 600;
@@ -95,6 +96,28 @@ function allowLocalDev(env) {
   return String(env.ALLOW_LOCAL_DEV || '').toLowerCase() === 'true';
 }
 
+function appOrigin(env) {
+  return String(env.APP_ORIGIN || '').trim().replace(/\/+$/, '');
+}
+
+function isAppRouteRequest(request, env) {
+  try {
+    const url = new URL(request.url);
+    return (
+      url.origin === appOrigin(env) &&
+      (url.pathname === AUTH_API_PREFIX || url.pathname.startsWith(`${AUTH_API_PREFIX}/`))
+    );
+  } catch {
+    return false;
+  }
+}
+
+function isSameOriginAppRequest(request, env) {
+  if (!isAppRouteRequest(request, env)) return false;
+  const site = (request.headers.get('Sec-Fetch-Site') || '').toLowerCase();
+  return !site || site === 'same-origin';
+}
+
 function allowedOrigins(env) {
   const localDev = allowLocalDev(env);
   const values = [env.APP_ORIGIN, ...(env.APP_ORIGINS || '').split(',')]
@@ -114,7 +137,8 @@ function allowedOrigins(env) {
 
 function isAllowedOrigin(request, env) {
   const origin = request.headers.get('Origin') || '';
-  return Boolean(origin && allowedOrigins(env).includes(origin));
+  if (origin) return allowedOrigins(env).includes(origin);
+  return isSameOriginAppRequest(request, env);
 }
 
 function corsHeaders(request, env) {
@@ -805,18 +829,16 @@ async function handleCallback(request, env) {
   const target = new URL(redirectMode ? '/connect.html' : '/oauth-callback.html', origin);
   if (redirectMode) target.searchParams.set('auth', 'connected');
   else target.searchParams.set('status', 'connected');
-  if (isLocalDevOrigin(origin)) {
-    // Local development runs on another site where the production cookie
-    // cannot authenticate fetch calls. Use a single-use origin-bound code
-    // instead of putting the durable session token in the URL.
-    const exchangeCode = randomToken(24);
-    await env.OAUTH_KV.put(
-      `exchange:${await sha256(exchangeCode)}`,
-      JSON.stringify({ sessionId, origin, createdAt: Date.now() }),
-      { expirationTtl: 120 },
-    );
-    target.hash = `code=${encodeURIComponent(exchangeCode)}`;
-  }
+  // Never put the durable session token in a URL. The app exchanges this
+  // short-lived, single-use, origin-bound code for a host-only HttpOnly cookie
+  // on its own origin (production) or for a local-dev session (development).
+  const handoffCode = randomToken(24);
+  await env.OAUTH_KV.put(
+    `exchange:${await sha256(handoffCode)}`,
+    JSON.stringify({ sessionId, origin, createdAt: Date.now() }),
+    { expirationTtl: 120 },
+  );
+  target.hash = `code=${encodeURIComponent(handoffCode)}`;
   const headers = new Headers({
     Location: target.toString(),
     'Cache-Control': 'no-store',
@@ -831,9 +853,12 @@ async function handleSessionExchange(request, env) {
     return json({ error: 'origin_not_allowed' }, 403, corsHeaders(request, env));
   }
   const origin = request.headers.get('Origin') || '';
-  if (!allowLocalDev(env) || !isLocalDevOrigin(origin)) {
+  const appRoute = isAppRouteRequest(request, env);
+  const localDev = allowLocalDev(env) && isLocalDevOrigin(origin);
+  if (!appRoute && !localDev) {
     return json({ error: 'not_supported' }, 403, corsHeaders(request, env));
   }
+  const expectedOrigin = appRoute ? new URL(request.url).origin : origin;
   let payload = null;
   try {
     payload = await request.json();
@@ -851,12 +876,50 @@ async function handleSessionExchange(request, env) {
     !stored ||
     typeof stored !== 'object' ||
     typeof stored.sessionId !== 'string' ||
-    stored.origin !== origin ||
+    stored.origin !== expectedOrigin ||
     !(await readSession(env, stored.sessionId))
   ) {
     return json({ error: 'invalid_code' }, 401, corsHeaders(request, env));
   }
+  if (appRoute) {
+    return json(
+      { ok: true },
+      200,
+      {
+        ...corsHeaders(request, env),
+        'Set-Cookie': buildCookie(request, env, SESSION_COOKIE, stored.sessionId, SESSION_MAX_AGE),
+      },
+    );
+  }
   return json({ session: stored.sessionId }, 200, corsHeaders(request, env));
+}
+
+async function handleLegacyHandoff(request, env) {
+  if (!isAllowedOrigin(request, env)) {
+    return json({ error: 'origin_not_allowed' }, 403, corsHeaders(request, env));
+  }
+  const origin = request.headers.get('Origin') || '';
+  if (origin !== appOrigin(env)) {
+    return json({ error: 'origin_not_allowed' }, 403, corsHeaders(request, env));
+  }
+  const resolved = await resolveSession(request, env);
+  if (!resolved) {
+    return json(
+      { error: 'not_connected' },
+      401,
+      {
+        ...corsHeaders(request, env),
+        'Set-Cookie': buildCookie(request, env, SESSION_COOKIE, '', 0),
+      },
+    );
+  }
+  const code = randomToken(24);
+  await env.OAUTH_KV.put(
+    `exchange:${await sha256(code)}`,
+    JSON.stringify({ sessionId: resolved.sessionId, origin, createdAt: Date.now() }),
+    { expirationTtl: 120 },
+  );
+  return json({ code }, 200, corsHeaders(request, env));
 }
 
 async function handleToken(request, env) {
@@ -1069,6 +1132,12 @@ async function handleLeaseSocket(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const appRoute = isAppRouteRequest(request, env);
+    let pathname = url.pathname;
+    if (appRoute) {
+      pathname = pathname.slice(AUTH_API_PREFIX.length) || '/';
+      if (!pathname.startsWith('/')) pathname = `/${pathname}`;
+    }
     if (request.method === 'OPTIONS') {
       return new Response(null, {
         status: 204,
@@ -1079,31 +1148,42 @@ export default {
       });
     }
     try {
-      if (url.pathname === '/health' && request.method === 'GET') {
+      if (appRoute && pathname === '/auth/start' && request.method === 'GET') {
+        const authOrigin = new URL(env.REDIRECT_URI).origin;
+        const target = new URL(`/auth/start${url.search}`, authOrigin);
+        return new Response(null, {
+          status: 302,
+          headers: { Location: target.toString(), 'Cache-Control': 'no-store' },
+        });
+      }
+      if (pathname === '/health' && request.method === 'GET') {
         return withCors(json({ ok: true }), request, env);
       }
-      if (url.pathname === '/auth/start' && request.method === 'GET') {
+      if (pathname === '/auth/start' && request.method === 'GET') {
         return handleStart(request, env);
       }
-      if (url.pathname === '/oauth/callback' && request.method === 'GET') {
+      if (pathname === '/oauth/callback' && request.method === 'GET') {
         return handleCallback(request, env);
       }
-      if (url.pathname === '/token' && request.method === 'GET') {
+      if (pathname === '/token' && request.method === 'GET') {
         return handleToken(request, env);
       }
-      if (url.pathname === '/session' && request.method === 'POST') {
+      if (pathname === '/session/handoff' && request.method === 'POST' && !appRoute) {
+        return withCors(await handleLegacyHandoff(request, env), request, env);
+      }
+      if (pathname === '/session' && request.method === 'POST') {
         return handleSessionExchange(request, env);
       }
-      if (url.pathname === '/status' && request.method === 'GET') {
+      if (pathname === '/status' && request.method === 'GET') {
         return withCors(await handleStatus(request, env), request, env);
       }
-      if (url.pathname === '/lease' && request.method === 'POST') {
+      if (pathname === '/lease' && request.method === 'POST') {
         return withCors(await handleLease(request, env), request, env);
       }
-      if (url.pathname === '/lease/socket' && request.method === 'GET') {
+      if (pathname === '/lease/socket' && request.method === 'GET') {
         return handleLeaseSocket(request, env);
       }
-      if (url.pathname === '/disconnect' && request.method === 'POST') {
+      if (pathname === '/disconnect' && request.method === 'POST') {
         return withCors(await handleDisconnect(request, env), request, env);
       }
       return withCors(json({ error: 'not_found' }, 404), request, env);

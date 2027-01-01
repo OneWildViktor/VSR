@@ -13,7 +13,7 @@ import {
 import {
   deleteGoogleDriveBackups,
   disconnectGoogleDrive,
-  exchangeLocalDevCode,
+  exchangeDriveSessionCode,
   hasKnownDriveConnection,
   startGoogleDriveAuthRedirect,
   verifyDriveAccess,
@@ -439,7 +439,7 @@ async function handleRedirectAuthResult(
   if (authStatus === 'connected') {
     if (code) {
       setStatus('Finishing Google Drive sign-in…');
-      const exchanged = await exchangeLocalDevCode(code);
+      const exchanged = await exchangeDriveSessionCode(code);
       if (!exchanged) {
         showError('Could not finish Google Drive sign-in. Try again.');
         return;

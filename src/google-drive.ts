@@ -1,4 +1,5 @@
 import {
+  DRIVE_AUTH_API_BASE,
   DRIVE_AUTH_BASE,
   DRIVE_AUTO_BACKUP_FILENAME,
   DRIVE_BACKUP_FOLDER,
@@ -196,7 +197,7 @@ async function workerRequest(path: string, init: RequestInit = {}): Promise<Resp
     const localSession = getLocalSession();
     if (localSession) headers.set('X-VSR-Session', localSession);
     headers.set('X-VSR-Device', getDeviceId());
-    return await fetch(`${DRIVE_AUTH_BASE}${path}`, {
+    return await fetch(`${DRIVE_AUTH_API_BASE}${path}`, {
       ...init,
       headers,
       credentials: 'include',
@@ -244,7 +245,7 @@ export function releaseDriveLeaseKeepalive(): void {
     const localSession = getLocalSession();
     if (localSession) headers.set('X-VSR-Session', localSession);
     headers.set('X-VSR-Device', getDeviceId());
-    void fetch(`${DRIVE_AUTH_BASE}/lease`, {
+    void fetch(`${DRIVE_AUTH_API_BASE}/lease`, {
       method: 'POST',
       headers,
       credentials: 'include',
@@ -308,9 +309,12 @@ export async function getDriveAuthStatus(): Promise<boolean> {
  * Confirm that the stored Google grant can still produce an access token.
  * This also removes an invalid session on the Worker and clears local markers.
  */
-export async function verifyDriveAccess(): Promise<DriveConnectionStatus> {
+async function verifyDriveAccessWithMigration(allowMigration: boolean): Promise<DriveConnectionStatus> {
   try {
-    const response = await workerRequest('/token');
+    let response = await workerRequest('/token');
+    if (response.status === 401 && allowMigration && (await migrateLegacyDriveSession())) {
+      response = await workerRequest('/token');
+    }
     if (response.status === 401) {
       cachedToken = null;
       cachedPresence = null;
@@ -332,6 +336,10 @@ export async function verifyDriveAccess(): Promise<DriveConnectionStatus> {
   }
 }
 
+export async function verifyDriveAccess(): Promise<DriveConnectionStatus> {
+  return verifyDriveAccessWithMigration(true);
+}
+
 export function startGoogleDriveAuthRedirect(): void {
   if (typeof window === 'undefined') throw new Error('Google Drive is only available in the browser.');
   const params = new URLSearchParams({
@@ -341,10 +349,10 @@ export function startGoogleDriveAuthRedirect(): void {
   window.location.assign(`${DRIVE_AUTH_BASE}/auth/start?${params.toString()}`);
 }
 
-export async function exchangeLocalDevCode(code: string): Promise<boolean> {
-  if (!code || !isLocalDevClient()) return false;
+export async function exchangeDriveSessionCode(code: string): Promise<boolean> {
+  if (!code) return false;
   try {
-    const response = await fetch(`${DRIVE_AUTH_BASE}/session`, {
+    const response = await fetch(`${DRIVE_AUTH_API_BASE}/session`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
@@ -352,10 +360,36 @@ export async function exchangeLocalDevCode(code: string): Promise<boolean> {
       body: JSON.stringify({ code }),
     });
     if (!response.ok) return false;
-    const data = (await response.json()) as { session?: unknown };
-    if (typeof data.session !== 'string' || !data.session) return false;
-    setLocalDriveSession(data.session);
-    return true;
+    const data = (await response.json()) as { ok?: unknown; session?: unknown };
+    if (isLocalDevClient()) {
+      if (typeof data.session !== 'string' || !data.session) return false;
+      setLocalDriveSession(data.session);
+      return true;
+    }
+    return data.ok === true;
+  } catch {
+    return false;
+  }
+}
+
+let legacyMigrationAttempted = false;
+
+async function migrateLegacyDriveSession(): Promise<boolean> {
+  if (legacyMigrationAttempted || isLocalDevClient()) return false;
+  if (DRIVE_AUTH_API_BASE === DRIVE_AUTH_BASE) return false;
+  legacyMigrationAttempted = true;
+  try {
+    const response = await fetch(`${DRIVE_AUTH_BASE}/session/handoff`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      cache: 'no-store',
+      body: '{}',
+    });
+    if (!response.ok) return false;
+    const data = (await response.json()) as { code?: unknown };
+    if (typeof data.code !== 'string' || !data.code) return false;
+    return await exchangeDriveSessionCode(data.code);
   } catch {
     return false;
   }
@@ -391,7 +425,7 @@ export async function connectGoogleDrive(): Promise<void> {
       if (!data || data.type !== 'vsr-drive-auth') return;
       if (data.ok) {
         if (typeof data.code === 'string' && data.code) {
-          void exchangeLocalDevCode(data.code).then((exchanged) => {
+          void exchangeDriveSessionCode(data.code).then((exchanged) => {
             finish(
               exchanged
                 ? undefined

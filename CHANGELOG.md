@@ -2,6 +2,13 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.16.1-beta] - 2027-01-01
+
+### Fixed
+
+- Fixed Google Drive sign-in on browsers that did not keep the cross-origin session cookie after the Google redirect, including iPhone Safari/PWA, by setting the host-only session cookie on the app’s own origin through a short-lived single-use handoff code.
+- Existing Google Drive sessions are migrated to the app-origin cookie automatically when the browser still has the previous sign-in cookie.
+
 ## [4.16.0-beta] - 2027-01-01
 
 ### Changed
