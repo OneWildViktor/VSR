@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.36-beta] - 2027-01-01
+
+### Changed
+
+- Login screen now uses the pulsing boot animation on its app icon, removes the version/update pill, and automatically applies available updates on load.
+
 ## [4.13.35-beta] - 2027-01-01
 
 ### Changed

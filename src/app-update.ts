@@ -22,6 +22,7 @@ let applyingUpdate = false;
 let registration: ServiceWorkerRegistration | undefined;
 let checkTimer: number | undefined;
 let watchersStarted = false;
+let autoApplyUpdates = false;
 
 export interface PendingUpdate {
   from: string;
@@ -118,10 +119,17 @@ function renderUpdateButton(): void {
   if (icon) icon.innerHTML = controls.updateIcon === 'spinner' ? icons.spinner : icons.download;
   const label = button.querySelector<HTMLSpanElement>('.app-update-label');
   if (label) label.textContent = controls.updateLabel;
-  const connectVersion = document.querySelector<HTMLElement>('#connect-version-link');
-  if (connectVersion) connectVersion.hidden = true;
   button.title = controls.updateTitle;
   button.setAttribute('aria-label', controls.updateAriaLabel);
+}
+
+function notifyUpdateAvailable(): void {
+  updateAvailable = true;
+  if (autoApplyUpdates) {
+    void applyAppUpdate();
+    return;
+  }
+  renderUpdateButton();
 }
 
 async function fetchLatestRelease(): Promise<string | null> {
@@ -141,8 +149,7 @@ async function detectVersionMismatch(): Promise<'different' | 'same' | 'unknown'
   if (result === 'unavailable') return 'unknown';
   latestRelease = latest;
   if (result === 'available') {
-    updateAvailable = true;
-    renderUpdateButton();
+    notifyUpdateAvailable();
     return 'different';
   }
   return 'same';
@@ -224,9 +231,12 @@ export function showPendingUpdateAnimation(): void {
   if (pendingUpdate) showUpdateAnimation();
 }
 
-export async function initAppUpdateHandler(): Promise<void> {
+export async function initAppUpdateHandler(
+  options: { autoApply?: boolean } = {},
+): Promise<void> {
   if (isTutorialMode()) return;
 
+  autoApplyUpdates = Boolean(options.autoApply);
   showPendingUpdateAnimation();
 
   document.querySelector<HTMLButtonElement>('#app-update-btn')?.addEventListener('click', () => {
@@ -251,15 +261,13 @@ export async function initAppUpdateHandler(): Promise<void> {
       immediate: true,
       onNeedRefresh() {
         swUpdateReady = true;
-        updateAvailable = true;
-        renderUpdateButton();
+        notifyUpdateAvailable();
       },
       onRegisteredSW(_swUrl, swRegistration) {
         registration = swRegistration;
         if (registration?.waiting) {
           swUpdateReady = true;
-          updateAvailable = true;
-          renderUpdateButton();
+          notifyUpdateAvailable();
         }
         void detectVersionMismatch();
       },

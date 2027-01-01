@@ -56,33 +56,35 @@ describe('start screen', () => {
     expect(connect.indexOf('</main>')).toBeLessThan(connect.indexOf('<footer class="legal-links">'));
   });
 
-  it('shows GitHub profile and repo links and swaps the version pill for an update pill', () => {
+  it('uses the pulsing boot icon on login and keeps the GitHub profile link', () => {
+    expect(connect).toContain('class="hero-logo"');
+    expect(connect).toContain('animation: boot-pulse 1.5s ease-in-out infinite;');
+    expect(connect).not.toContain('connect-version');
+    expect(connect).not.toContain('app-update-btn');
+    expect(connect).not.toContain('version-link');
+    expect(connect).not.toContain('GitHub ↗');
     expect(connect).toContain('href="https://github.com/OneWildViktor"');
-    expect(connect).toContain('href="https://github.com/OneWildViktor/VSR"');
+    expect(connect).not.toContain('href="https://github.com/OneWildViktor/VSR"');
     expect(connect).toContain('aria-label="OneWildViktor on GitHub"');
-    expect(connect).toContain('id="connect-version-link"');
-    expect(connect).toContain('GitHub ↗');
     const about = readFileSync(new URL('../src/about.ts', import.meta.url), 'utf8');
     expect(about).toContain('href="https://github.com/OneWildViktor"');
     expect(about).toContain('aria-label="OneWildViktor on GitHub"');
     expect(about).toContain('href="https://github.com/OneWildViktor/VSR"');
-    expect(connect).toContain('id="connect-version"');
-    expect(connect).toContain('id="app-update-btn"');
-    expect(connect).toContain('class="version-link update-pill"');
-    expect(connectScript).toContain("querySelector<HTMLAnchorElement>('#connect-version-link')");
-    expect(connect.indexOf('id="connect-version-link"')).toBeLessThan(connect.indexOf('</header>'));
-    expect(connect.indexOf('hero-title')).toBeLessThan(connect.indexOf('id="connect-version-link"'));
-    expect(connect.indexOf('id="connect-version-link"')).toBeLessThan(connect.indexOf('<div class="card-body">'));
+    expect(connectScript).not.toContain('APP_RELEASE');
+    expect(connectScript).not.toContain('connect-version');
+    expect(connectScript).toContain('void initAppUpdateHandler({ autoApply: true });');
   });
 
   it('reuses the in-app update handler without the old login dialog', () => {
     expect(connect).not.toContain('id="update-popup"');
     expect(connect).toContain('update-animation');
     expect(connectScript).toContain("import { initAppUpdateHandler } from './app-update'");
-    expect(connectScript).toContain('void initAppUpdateHandler();');
+    expect(connectScript).toContain('void initAppUpdateHandler({ autoApply: true });');
     expect(connectScript).not.toContain('showUpdatePopup');
     expect(connectScript).not.toContain('applyConnectUpdate');
-    expect(appUpdate).toContain("document.querySelector<HTMLElement>('#connect-version-link')");
+    expect(appUpdate).toContain('autoApply?: boolean');
+    expect(appUpdate).toContain('if (autoApplyUpdates)');
+    expect(appUpdate).not.toContain("'#connect-version-link'");
   });
 });
 

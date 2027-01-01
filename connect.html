@@ -89,12 +89,13 @@
       }
 
       .hero-logo {
-        width: 62px;
-        height: 62px;
-        border-radius: 16px;
+        width: 88px;
+        height: 88px;
+        border-radius: 22px;
         box-shadow:
-          0 12px 24px -10px rgba(159, 51, 0, 0.5),
+          0 16px 32px -12px rgba(159, 51, 0, 0.5),
           inset 0 1px 0 rgba(255, 255, 255, 0.5);
+        animation: boot-pulse 1.5s ease-in-out infinite;
       }
 
       .hero-kicker {
@@ -114,17 +115,6 @@
         font-weight: 800;
         letter-spacing: -0.035em;
         line-height: 1.15;
-      }
-
-      .hero-meta {
-        position: relative;
-        z-index: 1;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-wrap: wrap;
-        gap: 6px;
-        margin-top: 16px;
       }
 
       .eyebrow {
@@ -177,7 +167,6 @@
 
       .btn:focus-visible,
       .link-btn:focus-visible,
-      .version-link:focus-visible,
       .meta-social:focus-visible,
       .legal-links a:focus-visible {
         outline: 2px solid var(--brand);
@@ -410,61 +399,6 @@
         margin-left: auto;
       }
 
-      .version-link {
-        appearance: none;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        min-height: 26px;
-        padding: 5px 11px;
-        border: 1px solid rgba(159, 51, 0, 0.18);
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.7);
-        color: #8c350c;
-        font: inherit;
-        font-size: 11px;
-        font-weight: 750;
-        line-height: 1.4;
-        text-decoration: none;
-        white-space: nowrap;
-      }
-
-      .version-link.update-pill {
-        border-color: color-mix(in srgb, var(--brand) 48%, var(--line));
-        background: var(--brand-soft);
-        color: var(--brand-strong);
-        cursor: pointer;
-      }
-
-      .version-link:not(.update-pill):hover {
-        border-color: rgba(159, 51, 0, 0.32);
-        background: #ffffff;
-      }
-
-      .version-link .version-github {
-        color: #9b7b6d;
-        font-weight: 600;
-      }
-
-      .version-link.update-pill:hover:not(:disabled) {
-        border-color: var(--brand);
-        background: #fbe4d6;
-        color: var(--brand-strong);
-      }
-
-      .version-link.update-pill:disabled {
-        opacity: 0.65;
-        cursor: progress;
-      }
-
-      .update-pill .app-update-label {
-        font-size: 11px;
-        font-weight: 700;
-        line-height: 1.4;
-        white-space: nowrap;
-      }
-
       .meta-socials {
         display: flex;
         gap: 7px;
@@ -612,16 +546,6 @@
           gap: 6px;
         }
 
-        .version-link {
-          min-height: 24px;
-          padding: 4px 9px;
-          font-size: 10.5px;
-        }
-
-        .update-pill .app-update-label {
-          font-size: 10.5px;
-        }
-
         .meta-socials {
           gap: 5px;
         }
@@ -657,13 +581,6 @@
           <img class="hero-logo" src="./favicon.svg" alt="" />
           <p class="hero-kicker">Shop report generator</p>
           <h1 class="hero-title">Vik’s Store Report</h1>
-          <div class="hero-meta">
-            <a class="version-link" id="connect-version-link" href="https://github.com/OneWildViktor/VSR" target="_blank" rel="noopener noreferrer">
-              <span id="connect-version"></span>
-              <span class="version-github">GitHub ↗</span>
-            </a>
-            <button type="button" class="version-link update-pill" id="app-update-btn" hidden title="App Update — click to install" aria-label="App update available. Update now."><span class="app-update-label">Update available</span></button>
-          </div>
         </header>
 
         <div class="card-body">

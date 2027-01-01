@@ -24,7 +24,6 @@ import { clearOfflineMode, enableOfflineMode } from './offline-mode';
 import { initAppUpdateHandler } from './app-update';
 import { countWeeklyReports, emptyData, normalizeData } from './store';
 import { clearTutorialMode } from './tutorial-mode';
-import { APP_RELEASE } from './version';
 
 // A normal connect or app start must not inherit a stale tutorial session flag.
 clearTutorialMode();
@@ -45,11 +44,6 @@ const replaceDriveBtn = document.querySelector<HTMLButtonElement>('#replace-driv
 const otherAccountBtn = document.querySelector<HTMLButtonElement>('#restore-other-account-btn')!;
 const startFreshBtn = document.querySelector<HTMLButtonElement>('#restore-start-fresh-btn')!;
 const offlineStartBtn = document.querySelector<HTMLButtonElement>('#offline-start-btn')!;
-const versionText = document.querySelector<HTMLSpanElement>('#connect-version')!;
-const versionLink = document.querySelector<HTMLAnchorElement>('#connect-version-link')!;
-
-versionText.textContent = APP_RELEASE;
-versionLink.setAttribute('aria-label', `Version ${APP_RELEASE} — open GitHub repository`);
 
 let pendingBackup: DriveBackupFile | null = null;
 let openingTimer: number | undefined;
@@ -411,7 +405,7 @@ restoreChoiceDialog.addEventListener('cancel', (event) => {
   event.preventDefault();
 });
 
-void initAppUpdateHandler();
+void initAppUpdateHandler({ autoApply: true });
 
 const initialParams = new URLSearchParams(window.location.search);
 const initialHashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
