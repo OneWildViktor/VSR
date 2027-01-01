@@ -1039,17 +1039,26 @@ export async function buildWeeklyReportPdf(
       yTop: number,
       height: number,
       values: string[],
-      opts: { fill?: RGB; bold?: boolean; color?: RGB; fixedColor?: RGB },
+      opts: {
+        fill?: RGB;
+        bold?: boolean;
+        color?: RGB;
+        fixedColor?: RGB;
+        cellStyles?: Record<number, { bold?: boolean; color?: RGB }>;
+      },
     ): void => {
       if (opts.fill) topRect(page, MARGIN, yTop, CONTENT_W, height, opts.fill);
       hLine(page, MARGIN, PAGE_W - MARGIN, yTop + height - 0.6, 0.6, C.line);
-      const font = opts.bold ? fonts.bold : fonts.regular;
       const baseSize = opts.bold ? 8.4 : 8.2;
       const baseline = yTop + height / 2 + baseSize * 0.35;
       values.forEach((value, index) => {
         const column = columns[index];
         const edge = edges[index];
-        const color = opts.fixedColor ?? opts.color ?? (value === '—' ? C.faint : C.text);
+        const cellStyle = opts.cellStyles?.[index];
+        const isBold = opts.bold === true || cellStyle?.bold === true;
+        const font = isBold ? fonts.bold : fonts.regular;
+        const color =
+          opts.fixedColor ?? cellStyle?.color ?? opts.color ?? (value === '—' ? C.faint : C.text);
         const maxWidth = edge.width - (column.align === 'left' ? 18 : 15);
         const size = fitTextSize(value, font, baseSize, maxWidth, 5.8);
         drawText(page, value, {
@@ -1084,38 +1093,21 @@ export async function buildWeeklyReportPdf(
         summary.bestDay !== null && hasData && summary.bestDay.date === day.date && day.entry !== null;
       const fill = isBest ? C.brandSoft : index % 2 === 1 ? C.panel : undefined;
       const values = formatRow(day.date, day.entry);
-      const baseBaseline = y + rowH / 2 + 8.2 * 0.35;
-
       if (isBest) {
         topRect(page, MARGIN, y, 2.5, rowH, C.brand);
-        drawRow(y, rowH, values, { fill });
-        drawText(page, values[0], {
-          x: MARGIN + 10,
-          baseline: baseBaseline,
-          size: fitTextSize(values[0], fonts.bold, 8.2, columns[0].width - 18, 5.8),
-          font: fonts.bold,
-          color: C.brandText,
-        });
-        drawText(page, values[1], {
-          x: edges[1].x + edges[1].width - 7,
-          baseline: baseBaseline,
-          size: fitTextSize(values[1], fonts.bold, 8.2, edges[1].width - 15, 5.8),
-          font: fonts.bold,
-          color: C.ink,
-          align: 'right',
+        drawRow(y, rowH, values, {
+          fill,
+          cellStyles: {
+            0: { bold: true, color: C.brandText },
+            1: { bold: true, color: C.ink },
+          },
         });
       } else {
-        drawRow(y, rowH, values, { fill, color: day.entry === null ? C.faint : C.text });
-        if (day.entry !== null) {
-          drawText(page, values[1], {
-            x: edges[1].x + edges[1].width - 7,
-            baseline: baseBaseline,
-            size: fitTextSize(values[1], fonts.bold, 8.2, edges[1].width - 15, 5.8),
-            font: fonts.bold,
-            color: C.ink,
-            align: 'right',
-          });
-        }
+        drawRow(y, rowH, values, {
+          fill,
+          color: day.entry === null ? C.faint : C.text,
+          cellStyles: day.entry === null ? undefined : { 1: { bold: true, color: C.ink } },
+        });
       }
       y += rowH;
     });

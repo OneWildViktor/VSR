@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.15.1-beta] - 2027-01-01
+
+### Fixed
+
+- Removed duplicate text drawing in the report’s daily performance table so Takings values render cleanly without ghosting.
+
 ## [4.15.0-beta] - 2027-01-01
 
 ### Changed

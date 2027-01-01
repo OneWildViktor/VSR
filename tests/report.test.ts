@@ -81,6 +81,20 @@ describe('weekly report PDF', () => {
     expect(raw).not.toContain('/Encrypt');
   });
 
+  it('draws each daily table value once', async () => {
+    const data = sampleData();
+    data.settings.pdfPassword = '';
+    const text = extractPdfText(
+      await buildWeeklyReportPdf(data, '2026-12-21', { receipts: receiptMap() }),
+    );
+    if (!text) return;
+    const firstPage = text.split('\f')[0];
+    expect(firstPage.match(/£4,820\.50/g)).toHaveLength(1);
+    expect(firstPage.match(/£6,120\.80/g)).toHaveLength(1);
+    expect(firstPage.match(/£0\.00/g)).toHaveLength(1);
+    expect(firstPage.match(/Wed 23 Dec/g)).toHaveLength(1);
+  });
+
   it('embeds Instrument Sans for the report typography', async () => {
     const bytes = await buildWeeklyReportPdf(sampleData(), '2026-12-21', { encrypt: false });
     const raw = Buffer.from(bytes).toString('latin1');
