@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.14.3-beta] - 2027-01-01
+
+### Fixed
+
+- Kept the login title centered by positioning the **beta** badge outside the title’s layout width.
+
 ## [4.14.2-beta] - 2027-01-01
 
 ### Added

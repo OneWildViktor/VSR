@@ -54,8 +54,11 @@ describe('start screen', () => {
     expect(connect).toContain(
       '<h1 class="hero-title">Vik’s Store Report<sup class="hero-beta">beta</sup></h1>',
     );
+    const heroTitleRule = connect.match(/\.hero-title\s*\{[^}]*\}/s)?.[0] ?? '';
+    expect(heroTitleRule).toContain('position: relative');
     const heroBetaRule = connect.match(/\.hero-beta\s*\{[^}]*\}/s)?.[0] ?? '';
-    expect(heroBetaRule).toContain('vertical-align: super');
+    expect(heroBetaRule).toContain('position: absolute');
+    expect(heroBetaRule).toContain('left: 100%');
     expect(heroBetaRule).toContain('color: var(--brand-strong)');
     expect(connect).toContain('Shop report generator');
     expect(connect.indexOf('</main>')).toBeLessThan(connect.indexOf('<footer class="legal-links">'));
