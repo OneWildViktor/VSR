@@ -875,8 +875,22 @@ h1,
   border-top-color: var(--line);
 }
 
-/* About card matches the login card */
+/* About card matches the login card and stays light in every theme */
 .about-dialog {
+  color-scheme: light;
+  --line: rgba(24, 24, 27, 0.08);
+  --line-strong: rgba(24, 24, 27, 0.15);
+  --surface: #ffffff;
+  --surface-2: #f7f7f6;
+  --surface-3: #f1f1ef;
+  --ink: #211b18;
+  --ink-2: #3a3432;
+  --muted: #5f5854;
+  --faint: #817873;
+  --brand: #d95824;
+  --brand-strong: #9f3300;
+  --brand-soft: #fdf0e8;
+  --brand-ring: rgba(217, 88, 36, 0.2);
   border-color: rgba(255, 255, 255, 0.84);
   background:
     linear-gradient(155deg, rgba(255, 255, 255, 0.94), rgba(252, 252, 252, 0.9)),

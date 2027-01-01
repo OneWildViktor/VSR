@@ -35,6 +35,12 @@ describe('app glass theme', () => {
     expect(glassTheme).toContain('prefers-reduced-motion: reduce');
   });
 
+  it('keeps the About dialog on its light palette regardless of theme', () => {
+    expect(glassTheme).toMatch(/\.about-dialog\s*\{[^}]*color-scheme:\s*light;/s);
+    expect(glassTheme).toMatch(/\.about-dialog\s*\{[^}]*--surface:\s*#ffffff;/s);
+    expect(glassTheme).toMatch(/\.about-dialog\s*\{[^}]*--ink:\s*#211b18;/s);
+  });
+
   it('uses locally bundled Instrument Sans for app and login chrome', () => {
     expect(glassTheme).toContain("'Instrument Sans'");
     expect(indexHtml).toContain("font-family: 'Instrument Sans'");
