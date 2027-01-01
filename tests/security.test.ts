@@ -11,6 +11,7 @@ import {
   parseBackupFile,
 } from '../src/backup';
 import { esc } from '../src/dom';
+import { encryptionPasswordError } from '../src/password-policy';
 import { buildWeeklyReportPdf, sanitizePdfText } from '../src/report';
 import { normalizeData, normalizeReceiptRecord } from '../src/store';
 import { sampleData, sampleReceipts } from './helpers';
@@ -111,12 +112,18 @@ async function seedSession(
   );
 }
 
-function firstLocalDataOffset(bytes: Uint8Array): number {
+function localEntryDataOffset(bytes: Uint8Array, entryName: string): number {
+  const haystack = Buffer.from(bytes);
+  const nameIndex = haystack.indexOf(entryName);
+  if (nameIndex < 30) throw new Error('Entry not found in archive');
+  const localStart = nameIndex - 30;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  if (view.getUint32(0, true) !== 0x04034b50) throw new Error('Missing local file header');
-  const nameLength = view.getUint16(26, true);
-  const extraLength = view.getUint16(28, true);
-  return 30 + nameLength + extraLength;
+  if (view.getUint32(localStart, true) !== 0x04034b50) {
+    throw new Error('Missing local file header');
+  }
+  const nameLength = view.getUint16(localStart + 26, true);
+  const extraLength = view.getUint16(localStart + 28, true);
+  return localStart + 30 + nameLength + extraLength;
 }
 
 function sourceFiles(dir: string): string[] {
@@ -198,9 +205,11 @@ describe('backup confidentiality and archive safety', () => {
     );
 
     const tampered = bytes.slice();
-    // Flip a ciphertext byte after the ZIP AES salt/verifier prefix.
-    tampered[firstLocalDataOffset(bytes) + 24] ^= 0x01;
-    await expect(parseBackupFile(tampered, 'backup.zip', password)).rejects.toThrow();
+    // Flip a ciphertext byte after the 12-byte AES-GCM IV.
+    tampered[localEntryDataOffset(bytes, 'encrypted/backup.json') + 12 + 20] ^= 0x01;
+    await expect(parseBackupFile(tampered, 'backup.zip', password)).rejects.toThrow(
+      /incorrect/i,
+    );
 
     const restored = await parseBackupFile(bytes, 'backup.zip', password);
     expect(restored.data.settings.pdfPassword).toBe(password);
@@ -273,6 +282,39 @@ describe('source hardening checks', () => {
     }
   });
 
+  it('does not persist URL session tokens or embed inline scripts in the OAuth callback page', () => {
+    const html = readFileSync('public/oauth-callback.html', 'utf8');
+    expect(html).not.toMatch(/<script(?:\s[^>]*)?>[^<]/);
+    const callback = readFileSync('public/oauth-callback.js', 'utf8');
+    expect(callback).not.toContain('localStorage');
+    expect(callback).not.toMatch(/\.get\(['"]session['"]\)/);
+    expect(callback).toContain("hashParams.get('code')");
+    expect(callback).not.toMatch(/\.get\(['"]session['"]\)/);
+  });
+
+  it('rejects weak encryption passwords but accepts strong passphrases', () => {
+    for (const weak of [
+      '',
+      '   ',
+      '1234',
+      '123456789012',
+      'password',
+      'password1234',
+      'aaaaaaaaaaaa',
+      'abcabcabcabc',
+      '12345678',
+    ]) {
+      expect(encryptionPasswordError(weak), JSON.stringify(weak)).not.toBeNull();
+    }
+    for (const strong of [
+      'correct horse battery staple',
+      'Strong-Backup-Pass-42!',
+      'Viktor2027Store!',
+    ]) {
+      expect(encryptionPasswordError(strong), strong).toBeNull();
+    }
+  });
+
   it('marks every new-tab link with noopener', () => {
     const files = [
       'connect.html',
@@ -308,14 +350,26 @@ describe('OAuth broker security controls', () => {
       }),
       env,
     );
-    await expect(evilStatus.json()).resolves.toEqual({ connected: false });
+    expect(evilStatus.status).toBe(403);
+    await expect(evilStatus.json()).resolves.toEqual({ error: 'origin_not_allowed' });
     expect(evilStatus.headers.get('Access-Control-Allow-Origin')).toBeNull();
 
-    const allowedStatus = await worker.fetch(
+    const headerOnlyStatus = await worker.fetch(
       new Request('https://auth.example.com/status', {
         headers: {
           Origin: 'https://app.example.com',
           'X-VSR-Session': sessionId,
+        },
+      }),
+      env,
+    );
+    await expect(headerOnlyStatus.json()).resolves.toEqual({ connected: false });
+
+    const allowedStatus = await worker.fetch(
+      new Request('https://auth.example.com/status', {
+        headers: {
+          Cookie: `vsr_drive_session=${sessionId}`,
+          Origin: 'https://app.example.com',
         },
       }),
       env,

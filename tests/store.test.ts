@@ -1,5 +1,5 @@
 import { strFromU8, strToU8, zipSync } from 'fflate';
-import { Uint8ArrayReader, Uint8ArrayWriter, ZipReader } from '@zip.js/zip.js';
+import { Uint8ArrayReader, Uint8ArrayWriter, ZipReader, ZipWriter } from '@zip.js/zip.js';
 import { describe, expect, it } from 'vitest';
 import {
   BACKUP_APP_ID,
@@ -621,64 +621,85 @@ async function unzipEntries(
   }
 }
 
-async function zipEntryEncryption(bytes: Uint8Array): Promise<Record<string, boolean>> {
-  const reader = new ZipReader(new Uint8ArrayReader(bytes));
-  try {
-    const flags: Record<string, boolean> = {};
-    for (const entry of await reader.getEntries()) flags[entry.filename] = entry.encrypted;
-    return flags;
-  } finally {
-    await reader.close();
-  }
-}
-
 describe('backup archives', () => {
-  it('round-trips data and receipt images through an encrypted ZIP backup', async () => {
+  it('round-trips data and receipt images through an encrypted v5 ZIP backup', async () => {
     const data = sampleData();
     const receipts = sampleReceipts();
     const password = 'preview-pass-123';
     const bytes = await buildBackupArchive(data, receipts, new Date('2026-12-25T18:00:00.000Z'), password);
 
     expect(await backupNeedsPassword(bytes, 'viks-weekly-report-backup-2026-12-25.zip')).toBe(true);
-    const flags = await zipEntryEncryption(bytes);
-    expect(flags['backup.json']).toBe(true);
-    expect(flags['images/0001.png']).toBe(true);
-    expect(Object.values(flags).every(Boolean)).toBe(true);
+    const entries = await unzipEntries(bytes);
+    expect(Object.keys(entries)).toContain('manifest.json');
+    expect(Object.keys(entries)).toContain('encrypted/backup.json');
+    expect(Object.keys(entries).filter((name) => name.startsWith('encrypted/images/'))).toHaveLength(
+      receipts.length,
+    );
+    expect(Object.keys(entries).some((name) => name === 'backup.json')).toBe(false);
 
-    const entries = await unzipEntries(bytes, password);
-    expect(Object.keys(entries)).toContain('backup.json');
-    const manifest = JSON.parse(strFromU8(entries['backup.json'])) as {
+    const envelope = JSON.parse(strFromU8(entries['manifest.json'])) as {
       app: string;
       version: number;
       exportedAt: string;
-      data: { settings: { pdfPassword: string } };
-      receipts: Array<{ id: string; name: string; createdAt: string; mime: string; file: string }>;
+      encryption: { cipher: string; kdf: string; iterations: number; salt: string };
     };
-    expect(manifest.app).toBe(BACKUP_APP_ID);
-    expect(manifest.version).toBe(BACKUP_VERSION);
-    expect(manifest.version).toBe(4);
-    expect(manifest.exportedAt).toBe('2026-12-25T18:00:00.000Z');
-    expect(manifest.data.settings.pdfPassword).toBe('');
-    expect(manifest.receipts.map((receipt) => receipt.id)).toEqual([
-      'rcpt-sample-1',
-      'rcpt-sample-2',
-      'rcpt-sample-3',
-      'attach-sample-1',
-      'g4s-sample-1',
-    ]);
-    for (const entry of manifest.receipts) {
-      expect(entry.file).toMatch(/^images\/\d{4}\.(png|jpg|webp)$/);
-      expect(entries[entry.file]).toBeInstanceOf(Uint8Array);
-      expect(entries[entry.file].length).toBeGreaterThan(100);
-    }
-    const firstImage = entries[manifest.receipts[0].file];
-    // PNG signature proves the image is stored as binary image data, not as base64 text.
-    expect(Array.from(firstImage.slice(0, 4))).toEqual([0x89, 0x50, 0x4e, 0x47]);
+    expect(envelope.app).toBe(BACKUP_APP_ID);
+    expect(envelope.version).toBe(BACKUP_VERSION);
+    expect(envelope.version).toBe(5);
+    expect(envelope.exportedAt).toBe('2026-12-25T18:00:00.000Z');
+    expect(envelope.encryption).toMatchObject({
+      cipher: 'AES-256-GCM',
+      kdf: 'PBKDF2-HMAC-SHA256',
+    });
+    expect(envelope.encryption.iterations).toBeGreaterThanOrEqual(600_000);
+    expect(envelope.encryption.salt.length).toBeGreaterThan(20);
+
+    const raw = Buffer.from(bytes).toString('latin1');
+    expect(raw).not.toContain('Riverside Books & Coffee');
+    expect(raw).not.toContain(password);
+    expect(raw).not.toContain('rcpt-sample-1');
 
     const restored = await parseBackupFile(bytes, 'viks-weekly-report-backup-2026-12-25.zip', password);
     expect(restored.data).toEqual(data);
     expect(restored.data.settings.pdfPassword).toBe(password);
     expect(restored.receipts).toEqual(receipts);
+  });
+
+  it('uses a fresh salt and IV per backup and rejects weakened KDF headers', async () => {
+    const data = sampleData();
+    const password = 'correct horse battery staple 42!';
+    const now = new Date('2026-12-25T18:00:00.000Z');
+    const first = await buildBackupArchive(data, sampleReceipts(), now, password);
+    const second = await buildBackupArchive(data, sampleReceipts(), now, password);
+    const firstEntries = await unzipEntries(first);
+    const secondEntries = await unzipEntries(second);
+    const firstEnvelope = JSON.parse(strFromU8(firstEntries['manifest.json'])) as {
+      encryption: { salt: string };
+    };
+    const secondEnvelope = JSON.parse(strFromU8(secondEntries['manifest.json'])) as {
+      encryption: { salt: string };
+    };
+    expect(firstEnvelope.encryption.salt).not.toBe(secondEnvelope.encryption.salt);
+    for (const name of Object.keys(firstEntries).filter((entry) => entry.startsWith('encrypted/'))) {
+      expect(firstEntries[name], name).not.toEqual(secondEntries[name]);
+    }
+
+    const weakenedEntries: Record<string, Uint8Array> = {};
+    for (const [name, bytes] of Object.entries(firstEntries)) {
+      weakenedEntries[name] =
+        name === 'manifest.json'
+          ? strToU8(
+              JSON.stringify({
+                ...firstEnvelope,
+                encryption: { ...firstEnvelope.encryption, iterations: 1000 },
+              }),
+            )
+          : bytes;
+    }
+    const weakened = zipSync(weakenedEntries, { level: 0 });
+    await expect(parseBackupFile(weakened, 'backup.zip', password)).rejects.toThrow(
+      /unsupported encryption format/i,
+    );
   });
 
   it('refuses to export a backup without an encryption password', async () => {
@@ -733,15 +754,14 @@ describe('backup archives', () => {
       new Date('2026-12-25T18:00:00.000Z'),
       password,
     );
-    const entries = await unzipEntries(bytes, password);
-    const manifest = JSON.parse(strFromU8(entries['backup.json'])) as {
-      receipts: Array<{ id: string; file: string }>;
-    };
-    expect(manifest.receipts.map((receipt) => receipt.id)).toContain('unused-image');
-    expect(manifest.receipts.map((receipt) => receipt.id)).not.toContain('not-an-image');
+    const entries = await unzipEntries(bytes);
+    expect(Object.keys(entries).filter((name) => name.startsWith('encrypted/images/'))).toHaveLength(
+      sampleReceipts().length + 1,
+    );
 
     const restored = await parseBackupFile(bytes, 'backup.zip', password);
     expect(restored.receipts.map((receipt) => receipt.id)).toContain('unused-image');
+    expect(restored.receipts.map((receipt) => receipt.id)).not.toContain('not-an-image');
     expect(restored.receipts.find((receipt) => receipt.id === 'unused-image')?.dataUrl).toBe(
       'data:image/png;base64,AAAA',
     );
@@ -803,6 +823,31 @@ describe('backup archives', () => {
     const restored = await parseBackupFile(jsonBytes(legacyV2), 'old.json');
     expect(restored.data.entries['2026-12-21'].refunds).toHaveLength(2);
     expect(restored.receipts.map((receipt) => receipt.id)).toEqual(['rcpt-unknown']);
+  });
+
+  it('still imports legacy zip.js-encrypted v4 backup archives', async () => {
+    const data = sampleData();
+    const password = 'Archive-Pass-42';
+    const manifest = {
+      app: BACKUP_APP_ID,
+      version: 4,
+      exportedAt: '2026-12-25T18:00:00.000Z',
+      data: { ...data, settings: { ...data.settings, pdfPassword: '' } },
+      receipts: [],
+    };
+    const writer = new ZipWriter(new Uint8ArrayWriter());
+    await writer.add('backup.json', new Uint8ArrayReader(strToU8(JSON.stringify(manifest))), {
+      password,
+      encryptionStrength: 3,
+      level: 6,
+    });
+    const bytes = await writer.close();
+    expect(await backupNeedsPassword(bytes, 'legacy.zip')).toBe(true);
+    await expect(parseBackupFile(bytes, 'legacy.zip')).rejects.toThrow(/encrypted/i);
+    const restored = await parseBackupFile(bytes, 'legacy.zip', password);
+    expect(restored.data.settings.storeName).toBe(data.settings.storeName);
+    expect(restored.data.entries).toEqual(data.entries);
+    expect(restored.data.settings.pdfPassword).toBe(password);
   });
 
   it('still imports version 3 backup archives and migrates their weekly fields', async () => {

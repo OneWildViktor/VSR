@@ -80,6 +80,25 @@ let cachedToken: { token: string; expiresAt: number } | null = null;
 let cachedPresence: DrivePresence | null = null;
 let memorySession = '';
 
+function isLocalDevClient(): boolean {
+  return typeof window !== 'undefined' && window.location?.protocol === 'http:';
+}
+
+// Session tokens are no longer kept in browser storage on production origins;
+// remove any legacy value left behind by older builds.
+if (typeof window !== 'undefined' && !isLocalDevClient()) {
+  try {
+    localStorage.removeItem(LOCAL_SESSION_KEY);
+  } catch {
+    /* ignore blocked storage */
+  }
+  try {
+    sessionStorage.removeItem(LOCAL_SESSION_KEY);
+  } catch {
+    /* ignore blocked storage */
+  }
+}
+
 function driveErrorMessage(status: number): string {
   if (status === 401) {
     return 'Google Drive connection expired. Reconnect Google Drive from the backup menu.';
@@ -100,6 +119,7 @@ export function getCachedDrivePresence(): DrivePresence | null {
 }
 
 function getLocalSession(): string {
+  if (!isLocalDevClient()) return '';
   if (memorySession) return memorySession;
   try {
     const value = localStorage.getItem(LOCAL_SESSION_KEY);
@@ -119,7 +139,7 @@ export function getDriveLocalSession(): string {
 }
 
 export function setLocalDriveSession(session: string): void {
-  if (!session) return;
+  if (!session || !isLocalDevClient()) return;
   memorySession = session;
   try {
     localStorage.setItem(LOCAL_SESSION_KEY, session);
@@ -321,6 +341,26 @@ export function startGoogleDriveAuthRedirect(): void {
   window.location.assign(`${DRIVE_AUTH_BASE}/auth/start?${params.toString()}`);
 }
 
+export async function exchangeLocalDevCode(code: string): Promise<boolean> {
+  if (!code || !isLocalDevClient()) return false;
+  try {
+    const response = await fetch(`${DRIVE_AUTH_BASE}/session`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      cache: 'no-store',
+      body: JSON.stringify({ code }),
+    });
+    if (!response.ok) return false;
+    const data = (await response.json()) as { session?: unknown };
+    if (typeof data.session !== 'string' || !data.session) return false;
+    setLocalDriveSession(data.session);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function connectGoogleDrive(): Promise<void> {
   if (typeof window === 'undefined') throw new Error('Google Drive is only available in the browser.');
   const popup = window.open(
@@ -347,10 +387,19 @@ export async function connectGoogleDrive(): Promise<void> {
     };
     const onMessage = (event: MessageEvent): void => {
       if (event.origin !== window.location.origin) return;
-      const data = event.data as { type?: string; ok?: boolean; error?: string; session?: string } | null;
+      const data = event.data as { type?: string; ok?: boolean; error?: string; code?: string } | null;
       if (!data || data.type !== 'vsr-drive-auth') return;
       if (data.ok) {
-        if (data.session) setLocalDriveSession(data.session);
+        if (typeof data.code === 'string' && data.code) {
+          void exchangeLocalDevCode(data.code).then((exchanged) => {
+            finish(
+              exchanged
+                ? undefined
+                : new Error('Could not finish Google Drive sign-in. Please try again.'),
+            );
+          });
+          return;
+        }
         finish();
       } else {
         const detail = data.error === 'access_denied' ? 'Google Drive access was cancelled.' : '';

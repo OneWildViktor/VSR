@@ -3,6 +3,7 @@ import { todayISO } from './dates';
 import { esc, guardDialogBackdrop, isDialogBackdropClick } from './dom';
 import { confirmAction } from './confirm';
 import { icons } from './icons';
+import { encryptionPasswordError } from './password-policy';
 import {
   backupNeedsPassword,
   buildBackupArchive,
@@ -167,7 +168,7 @@ function backupOverlayContentHtml(ctx: AppContext): string {
           <button type="button" class="btn ghost small" id="update-password-btn">Update</button>
         </div>
         <p class="form-error" id="password-update-error" role="alert" hidden></p>
-        <p class="hint">Only affects future backups and PDFs.</p>
+        <p class="hint">Use at least 12 characters. Only affects future backups and PDFs.</p>
       </div>
 
       ${offlineMode ? `<div class="backup-block backup-file-block">
@@ -384,6 +385,15 @@ function initBackupOverlayContent(
       passwordUpdateError.hidden = false;
       return;
     }
+    const passwordError = encryptionPasswordError(nextPassword);
+    if (passwordError) {
+      passwordUpdateError.textContent = passwordError;
+      passwordUpdateError.hidden = false;
+      passwordInput.setAttribute('aria-invalid', 'true');
+      passwordInput.closest('.field')?.classList.add('has-error');
+      passwordInput.focus();
+      return;
+    }
     pendingPasswordUpdate = nextPassword;
     if (!passwordConfirmDialog.open) {
       passwordConfirmDialog.showModal();
@@ -563,13 +573,15 @@ function initBackupOverlayContent(
     importPasswordError.textContent = '';
   };
 
+  const MAX_BACKUP_FILE_BYTES = 25_000_000;
+
   const beginBackupImport = async (
     bytes: Uint8Array,
     filename: string,
     source?: Omit<RestoreConfirmationSource, 'filename'>,
     options: { skipConfirmation?: boolean } = {},
   ): Promise<void> => {
-    if (bytes.length > 200_000_000) {
+    if (bytes.length > 25_000_000) {
       throw new Error('That file is too large to be a backup from Vik’s Store Report.');
     }
     if (await backupNeedsPassword(bytes, filename)) {
@@ -949,7 +961,7 @@ function initBackupOverlayContent(
       console.error(error);
       const message = error instanceof Error ? error.message : '';
       showBackupActionError(
-        message.startsWith('The local database') || message.startsWith('Set an encryption password')
+        message.startsWith('The local database') || message.includes('encryption password')
           ? message
           : 'Could not export a backup on this device.',
       );
@@ -1011,6 +1023,13 @@ function initBackupOverlayContent(
       exportPasswordInput.focus();
       return;
     }
+    const passwordError = encryptionPasswordError(password);
+    if (passwordError) {
+      exportPasswordError.textContent = passwordError;
+      exportPasswordError.hidden = false;
+      exportPasswordInput.focus();
+      return;
+    }
     void (async () => {
       const previous = ctx.data.settings.pdfPassword;
       ctx.data.settings.pdfPassword = password;
@@ -1046,6 +1065,9 @@ function initBackupOverlayContent(
     );
     clearBackupActionError();
     try {
+      if (file.size > MAX_BACKUP_FILE_BYTES) {
+        throw new Error('That file is too large to be a backup from Vik’s Store Report.');
+      }
       await beginBackupImport(new Uint8Array(await file.arrayBuffer()), file.name);
     } catch (error) {
       showBackupActionError(

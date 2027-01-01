@@ -91,12 +91,8 @@ function isLocalDevOrigin(value) {
 }
 
 function allowLocalDev(env) {
-  const setting = String(env.ALLOW_LOCAL_DEV || '').toLowerCase();
-  if (setting === 'true') return true;
-  if (setting === 'false') return false;
-  return (env.APP_ORIGINS || '')
-    .split(',')
-    .some((value) => isLocalDevOrigin(value.trim()));
+  // Local development origins must be explicitly enabled; fail closed by default.
+  return String(env.ALLOW_LOCAL_DEV || '').toLowerCase() === 'true';
 }
 
 function allowedOrigins(env) {
@@ -107,8 +103,8 @@ function allowedOrigins(env) {
     .filter((value) => {
       try {
         const url = new URL(value);
-        if (url.protocol === 'https:') return true;
-        return localDev && isLocalDevOrigin(value);
+        if (isLocalDevOrigin(value)) return localDev;
+        return url.protocol === 'https:';
       } catch {
         return false;
       }
@@ -136,7 +132,10 @@ function corsHeaders(request, env) {
 
 function sessionIdsFromRequest(request, env) {
   const ids = [];
-  if (isAllowedOrigin(request, env)) {
+  const origin = request.headers.get('Origin') || '';
+  // Production uses the host-only HttpOnly cookie. Header sessions are only
+  // accepted from explicitly enabled local development origins.
+  if (isAllowedOrigin(request, env) && isLocalDevOrigin(origin)) {
     const headerSession = request.headers.get('X-VSR-Session');
     if (headerSession && /^[A-Za-z0-9_-]{20,}$/.test(headerSession)) ids.push(headerSession);
   }
@@ -166,8 +165,9 @@ function websocketSessionIdFromRequest(request) {
 }
 
 async function resolveWebSocketSession(request, env) {
+  const origin = request.headers.get('Origin') || '';
   const protocolSessionId = websocketSessionIdFromRequest(request);
-  if (protocolSessionId) {
+  if (protocolSessionId && isAllowedOrigin(request, env) && isLocalDevOrigin(origin)) {
     const session = await readSession(env, protocolSessionId);
     if (session) return { sessionId: protocolSessionId, session };
   }
@@ -182,11 +182,10 @@ function withCors(response, request, env) {
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
-function redirectToApp(request, env, status, detail = '', origin = env.APP_ORIGIN, session = '') {
+function redirectToApp(request, env, status, detail = '', origin = env.APP_ORIGIN) {
   const target = new URL('/oauth-callback.html', origin);
   target.searchParams.set('status', status);
   if (detail) target.searchParams.set('detail', detail);
-  if (session) target.searchParams.set('session', session);
   return new Response(null, {
     status: 302,
     headers: {
@@ -197,11 +196,10 @@ function redirectToApp(request, env, status, detail = '', origin = env.APP_ORIGI
   });
 }
 
-function redirectToConnect(request, env, origin, status, detail = '', session = '') {
+function redirectToConnect(request, env, origin, status, detail = '') {
   const target = new URL('/connect.html', origin);
   target.searchParams.set('auth', status);
   if (detail) target.searchParams.set('detail', detail);
-  if (session) target.searchParams.set('session', session);
   return new Response(null, {
     status: 302,
     headers: {
@@ -807,7 +805,18 @@ async function handleCallback(request, env) {
   const target = new URL(redirectMode ? '/connect.html' : '/oauth-callback.html', origin);
   if (redirectMode) target.searchParams.set('auth', 'connected');
   else target.searchParams.set('status', 'connected');
-  target.hash = `session=${encodeURIComponent(sessionId)}`;
+  if (isLocalDevOrigin(origin)) {
+    // Local development runs on another site where the production cookie
+    // cannot authenticate fetch calls. Use a single-use origin-bound code
+    // instead of putting the durable session token in the URL.
+    const exchangeCode = randomToken(24);
+    await env.OAUTH_KV.put(
+      `exchange:${await sha256(exchangeCode)}`,
+      JSON.stringify({ sessionId, origin, createdAt: Date.now() }),
+      { expirationTtl: 120 },
+    );
+    target.hash = `code=${encodeURIComponent(exchangeCode)}`;
+  }
   const headers = new Headers({
     Location: target.toString(),
     'Cache-Control': 'no-store',
@@ -817,7 +826,43 @@ async function handleCallback(request, env) {
   return new Response(null, { status: 302, headers });
 }
 
+async function handleSessionExchange(request, env) {
+  if (!isAllowedOrigin(request, env)) {
+    return json({ error: 'origin_not_allowed' }, 403, corsHeaders(request, env));
+  }
+  const origin = request.headers.get('Origin') || '';
+  if (!allowLocalDev(env) || !isLocalDevOrigin(origin)) {
+    return json({ error: 'not_supported' }, 403, corsHeaders(request, env));
+  }
+  let payload = null;
+  try {
+    payload = await request.json();
+  } catch {
+    payload = null;
+  }
+  const code = payload && typeof payload.code === 'string' ? payload.code : '';
+  if (!/^[A-Za-z0-9_-]{20,}$/.test(code)) {
+    return json({ error: 'invalid_code' }, 401, corsHeaders(request, env));
+  }
+  const key = `exchange:${await sha256(code)}`;
+  const stored = await env.OAUTH_KV.get(key, 'json');
+  await env.OAUTH_KV.delete(key);
+  if (
+    !stored ||
+    typeof stored !== 'object' ||
+    typeof stored.sessionId !== 'string' ||
+    stored.origin !== origin ||
+    !(await readSession(env, stored.sessionId))
+  ) {
+    return json({ error: 'invalid_code' }, 401, corsHeaders(request, env));
+  }
+  return json({ session: stored.sessionId }, 200, corsHeaders(request, env));
+}
+
 async function handleToken(request, env) {
+  if (!isAllowedOrigin(request, env)) {
+    return json({ error: 'origin_not_allowed' }, 403, corsHeaders(request, env));
+  }
   const resolved = await resolveSession(request, env);
   if (!resolved) {
     return json({ error: 'not_connected' }, 401, {
@@ -884,6 +929,9 @@ async function handleDisconnect(request, env) {
 }
 
 async function handleStatus(request, env) {
+  if (!isAllowedOrigin(request, env)) {
+    return json({ error: 'origin_not_allowed' }, 403, corsHeaders(request, env));
+  }
   const resolved = await resolveSession(request, env);
   if (!resolved) return json({ connected: false }, 200, corsHeaders(request, env));
   const { sessionId, session } = resolved;
@@ -1042,6 +1090,9 @@ export default {
       }
       if (url.pathname === '/token' && request.method === 'GET') {
         return handleToken(request, env);
+      }
+      if (url.pathname === '/session' && request.method === 'POST') {
+        return handleSessionExchange(request, env);
       }
       if (url.pathname === '/status' && request.method === 'GET') {
         return withCors(await handleStatus(request, env), request, env);

@@ -149,9 +149,12 @@ audit('live security audit', () => {
 
   it('does not accept a session token injected via the OAuth callback URL', async () => {
     const html = await (await fetchPage('/oauth-callback.html')).text();
-    const inlineScript = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
-      .map((match) => match[1])
-      .find((script) => script.includes('localStorage'));
+    const scriptPath = /<script[^>]*src=["']\.?\/([^"']*oauth-callback[^"']*)["']/.exec(html)?.[1];
+    const inlineScript = scriptPath
+      ? await (await fetchPage(`/${scriptPath}`)).text()
+      : [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
+          .map((match) => match[1])
+          .find((script) => script.includes('localStorage'));
     expect(inlineScript).toBeTruthy();
 
     const stored = new Map<string, string>();
@@ -224,19 +227,18 @@ audit('live security audit', () => {
   });
 
   it('uses a cracking-resistant password KDF for backups', () => {
-    const source = readFileSync(
-      new URL(
-        '../node_modules/@zip.js/zip.js/lib/core/streams/aes-crypto-stream.js',
-        import.meta.url,
-      ),
-      'utf8',
+    const source = readFileSync(new URL('../src/backup.ts', import.meta.url), 'utf8');
+    const iterations = Number(
+      /export const BACKUP_KDF_ITERATIONS = ([\d_]+);/.exec(source)?.[1].replace(/_/g, ''),
     );
-    const iterations = Number(/const PBKDF2_ITERATIONS = (\d+);/.exec(source)?.[1]);
-    const hash = /const HASH_FUNCTION = "([^"]+)"/.exec(source)?.[1];
     expect.soft(iterations, 'backup PBKDF2 iteration count is too low').toBeGreaterThanOrEqual(
       600_000,
     );
-    expect.soft(hash, 'backup PBKDF2 uses a weak legacy hash').not.toBe('SHA-1');
+    expect.soft(source).toContain("const BACKUP_KDF_NAME = 'PBKDF2-HMAC-SHA256';");
+    expect.soft(source).toContain("const BACKUP_KDF_HASH = 'SHA-256';");
+    expect.soft(source, 'new backups must not use zip.js password encryption').not.toContain(
+      'encryptionStrength',
+    );
   });
 
   it(

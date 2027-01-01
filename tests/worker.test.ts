@@ -262,7 +262,8 @@ describe('OAuth token broker worker', () => {
     expect(callbackLocation.origin).toBe('https://app.example.com');
     expect(callbackLocation.pathname).toBe('/oauth-callback.html');
     expect(callbackLocation.searchParams.get('status')).toBe('connected');
-    expect(new URLSearchParams(callbackLocation.hash.slice(1)).get('session')).toBeTruthy();
+    expect(callbackLocation.hash).toBe('');
+    expect(callbackLocation.searchParams.get('session')).toBeNull();
     const sessionCookie = setCookieValues(callback).find((value) =>
       value.startsWith('vsr_drive_session='),
     );
@@ -350,8 +351,17 @@ describe('OAuth token broker worker', () => {
       }),
       env,
     );
-    await expect(status.json()).resolves.toEqual({ connected: false });
+    expect(status.status).toBe(403);
+    await expect(status.json()).resolves.toEqual({ error: 'origin_not_allowed' });
     expect(status.headers.get('Access-Control-Allow-Origin')).toBeNull();
+
+    const productionHeader = await worker.fetch(
+      new Request('https://auth.example.com/status', {
+        headers: { 'X-VSR-Session': 'a'.repeat(32), Origin: 'https://app.example.com' },
+      }),
+      env,
+    );
+    await expect(productionHeader.json()).resolves.toEqual({ connected: false });
 
     const preflight = await worker.fetch(
       new Request('https://auth.example.com/token', {
@@ -361,6 +371,79 @@ describe('OAuth token broker worker', () => {
       env,
     );
     expect(preflight.headers.get('Access-Control-Allow-Origin')).toBeNull();
+  });
+
+  it('fails closed for local origins unless ALLOW_LOCAL_DEV is explicitly true', async () => {
+    const env = {
+      ...makeEnv(),
+      ALLOW_LOCAL_DEV: '',
+      APP_ORIGINS:
+        'http://localhost:5173,https://localhost:5173,http://127.0.0.1:4173,http://192.168.3.5:5173',
+    };
+    for (const origin of [
+      'http://localhost:5173',
+      'https://localhost:5173',
+      'http://127.0.0.1:4173',
+      'http://192.168.3.5:5173',
+    ]) {
+      const status = await worker.fetch(
+        new Request('https://auth.example.com/status', { headers: { Origin: origin } }),
+        env,
+      );
+      expect(status.status, origin).toBe(403);
+      expect(status.headers.get('Access-Control-Allow-Origin'), origin).toBeNull();
+
+      const preflight = await worker.fetch(
+        new Request('https://auth.example.com/status', {
+          method: 'OPTIONS',
+          headers: { Origin: origin },
+        }),
+        env,
+      );
+      expect(preflight.headers.get('Access-Control-Allow-Origin'), origin).toBeNull();
+    }
+  });
+
+  it('binds local development exchange codes to one origin and consumes them once', async () => {
+    const env = { ...makeEnv(), ALLOW_LOCAL_DEV: 'true' };
+    const sessionId = 'local-exchange-session-1234567890';
+    await env.OAUTH_KV.put(
+      `session:${createHash('sha256').update(sessionId).digest('hex')}`,
+      JSON.stringify({ refreshToken: 'local-refresh', createdAt: new Date().toISOString() }),
+      { expirationTtl: 60 },
+    );
+    const seedCode = async (code: string, origin: string): Promise<void> => {
+      await env.OAUTH_KV.put(
+        `exchange:${createHash('sha256').update(code).digest('hex')}`,
+        JSON.stringify({ sessionId, origin, createdAt: Date.now() }),
+        { expirationTtl: 120 },
+      );
+    };
+    const exchange = (code: string, origin: string): Promise<Response> =>
+      worker.fetch(
+        new Request('https://auth.example.com/session', {
+          method: 'POST',
+          headers: { Origin: origin, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code }),
+        }),
+        env,
+      );
+
+    const firstCode = 'local-exchange-code-1234567890abcdef';
+    await seedCode(firstCode, 'http://localhost:5173');
+    const wrongOrigin = await exchange(firstCode, 'http://127.0.0.1:5173');
+    expect(wrongOrigin.status).toBe(401);
+    const consumed = await exchange(firstCode, 'http://localhost:5173');
+    expect(consumed.status).toBe(401);
+
+    const secondCode = 'local-exchange-code-second-1234567890';
+    await seedCode(secondCode, 'http://localhost:5173');
+    const accepted = await exchange(secondCode, 'http://localhost:5173');
+    expect(accepted.status).toBe(200);
+    await expect(accepted.json()).resolves.toEqual({ session: sessionId });
+
+    const replay = await exchange(secondCode, 'http://localhost:5173');
+    expect(replay.status).toBe(401);
   });
 
   it('supports local development with an origin-bound session header when enabled', async () => {
@@ -402,8 +485,31 @@ describe('OAuth token broker worker', () => {
     expect(location.origin).toBe('http://localhost:5173');
     expect(location.pathname).toBe('/oauth-callback.html');
     expect(location.searchParams.get('status')).toBe('connected');
-    const session = new URLSearchParams(location.hash.slice(1)).get('session') ?? '';
+    expect(new URLSearchParams(location.hash.slice(1)).get('session')).toBeNull();
+    const code = new URLSearchParams(location.hash.slice(1)).get('code') ?? '';
+    expect(code).not.toBe('');
+
+    const exchange = await worker.fetch(
+      new Request('https://auth.example.com/session', {
+        method: 'POST',
+        headers: { Origin: 'http://localhost:5173', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code }),
+      }),
+      env,
+    );
+    expect(exchange.status).toBe(200);
+    const session = ((await exchange.json()) as { session?: string }).session ?? '';
     expect(session).not.toBe('');
+
+    const replay = await worker.fetch(
+      new Request('https://auth.example.com/session', {
+        method: 'POST',
+        headers: { Origin: 'http://localhost:5173', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code }),
+      }),
+      env,
+    );
+    expect(replay.status).toBe(401);
 
     const status = await worker.fetch(
       new Request('https://auth.example.com/status', {
@@ -489,17 +595,17 @@ describe('OAuth token broker worker', () => {
     expect(location.origin).toBe('https://app.example.com');
     expect(location.pathname).toBe('/connect.html');
     expect(location.searchParams.get('auth')).toBe('connected');
-    const session = new URLSearchParams(location.hash.slice(1)).get('session') ?? '';
-    expect(session).not.toBe('');
+    expect(location.hash).toBe('');
     const sessionCookie = setCookieValues(callback).find((value) =>
       value.startsWith('vsr_drive_session='),
     );
     expect(sessionCookie).toBeTruthy();
+    const cookie = cookiePair(sessionCookie ?? '');
 
     const status = await worker.fetch(
       new Request('https://auth.example.com/status', {
         headers: {
-          'X-VSR-Session': session,
+          Cookie: cookie,
           'X-VSR-Device': DEVICE_A,
           Origin: 'https://app.example.com',
         },
@@ -516,11 +622,21 @@ describe('OAuth token broker worker', () => {
     expect(status.headers.get('Access-Control-Allow-Headers')).toContain('X-VSR-Session');
     expect(status.headers.get('Access-Control-Allow-Headers')).toContain('X-VSR-Device');
 
+    const headerOnly = await worker.fetch(
+      new Request('https://auth.example.com/status', {
+        headers: {
+          'X-VSR-Session': cookie.split('=')[1] ?? '',
+          Origin: 'https://app.example.com',
+        },
+      }),
+      env,
+    );
+    await expect(headerOnly.json()).resolves.toEqual({ connected: false });
+
     const token = await worker.fetch(
       new Request('https://auth.example.com/token', {
         headers: {
-          Cookie: 'vsr_drive_session=stale-cookie-session',
-          'X-VSR-Session': session,
+          Cookie: cookie,
           Origin: 'https://app.example.com',
         },
       }),
@@ -561,7 +677,12 @@ describe('OAuth token broker worker', () => {
       'https://app.example.com/oauth-callback.html?status=error&detail=invalid_state',
     );
 
-    const token = await worker.fetch(new Request('https://auth.example.com/token'), env);
+    const token = await worker.fetch(
+      new Request('https://auth.example.com/token', {
+        headers: { Origin: 'https://app.example.com' },
+      }),
+      env,
+    );
     expect(token.status).toBe(401);
     await expect(token.json()).resolves.toEqual({ error: 'not_connected' });
 
@@ -984,19 +1105,21 @@ describe('OAuth token broker worker', () => {
           Origin: 'https://app.example.com',
           Upgrade: 'websocket',
           Connection: 'Upgrade',
+          'Sec-WebSocket-Protocol': `vsr-session, ${sessionId}`,
         },
       }),
       env,
     );
     expect(noSession.status).toBe(401);
 
+    const cookie = `vsr_drive_session=${sessionId}`;
     const missingDevice = await worker.fetch(
       new Request('https://auth.example.com/lease/socket', {
         headers: {
+          Cookie: cookie,
           Origin: 'https://app.example.com',
           Upgrade: 'websocket',
           Connection: 'Upgrade',
-          'Sec-WebSocket-Protocol': `vsr-session, ${sessionId}`,
         },
       }),
       env,
@@ -1006,10 +1129,10 @@ describe('OAuth token broker worker', () => {
     const upgraded = await worker.fetch(
       new Request(`https://auth.example.com/lease/socket?device=${DEVICE_A}`, {
         headers: {
+          Cookie: cookie,
           Origin: 'https://app.example.com',
           Upgrade: 'websocket',
           Connection: 'Upgrade',
-          'Sec-WebSocket-Protocol': `vsr-session, ${sessionId}`,
         },
       }),
       env,
