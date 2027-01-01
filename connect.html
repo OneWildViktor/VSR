@@ -9,8 +9,24 @@
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
     <title>Vik’s Store Report</title>
     <style>
+      @font-face {
+        font-family: 'Instrument Sans';
+        font-style: normal;
+        font-weight: 400 700;
+        font-display: swap;
+        src: url('./fonts/instrument-sans-latin-wght-normal.woff2') format('woff2');
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+      }
+      @font-face {
+        font-family: 'Instrument Sans';
+        font-style: normal;
+        font-weight: 400 700;
+        font-display: swap;
+        src: url('./fonts/instrument-sans-latin-ext-wght-normal.woff2') format('woff2');
+        unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+      }
       :root {
-        --bg: #f5f3f0;
+        --bg: #ffffff;
         --surface: #ffffff;
         --surface-2: #faf8f6;
         --ink: #1c1817;
@@ -35,8 +51,8 @@
           0 32px 80px -34px rgba(123, 48, 13, 0.42),
           0 12px 28px -18px rgba(123, 48, 13, 0.24);
         --font:
-          ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-          'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+          'Instrument Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          'Segoe UI', Roboto, Arial, sans-serif;
       }
 
       *,
@@ -158,19 +174,18 @@
       .hero-kicker {
         margin: 15px 0 4px;
         color: #a53f12;
-        font-size: 10px;
-        font-weight: 800;
-        letter-spacing: 0.13em;
+        font-size: 11.5px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
         line-height: 1.4;
-        text-transform: uppercase;
       }
 
       .hero-title {
         margin: 0;
         color: #211b18;
-        font-size: 24px;
-        font-weight: 800;
-        letter-spacing: -0.035em;
+        font-size: 25px;
+        font-weight: 660;
+        letter-spacing: -0.03em;
         line-height: 1.15;
       }
 
@@ -211,12 +226,12 @@
         border: 1px solid rgba(255, 255, 255, 0.34);
         border-radius: 15px;
         background:
-          radial-gradient(ellipse 68% 48% at 50% 0%, rgba(255, 255, 255, 0.34), transparent 72%),
-          linear-gradient(180deg, #d55219 0%, #c9430b 58%, #bd3c07 100%);
+          radial-gradient(ellipse 68% 48% at 50% 0%, rgba(255, 255, 255, 0.28), transparent 72%),
+          linear-gradient(180deg, #c9430b 0%, #c0400a 58%, #b53a07 100%);
         color: #fff;
         font: inherit;
         font-size: 15px;
-        font-weight: 700;
+        font-weight: 600;
         cursor: pointer;
         box-shadow:
           inset 0 1px 0 rgba(255, 255, 255, 0.44),
@@ -231,8 +246,8 @@
 
       .btn:hover:not(:disabled) {
         background:
-          radial-gradient(ellipse 68% 48% at 50% 0%, rgba(255, 255, 255, 0.36), transparent 72%),
-          linear-gradient(180deg, #c84913 0%, #b83d07 58%, #ab3605 100%);
+          radial-gradient(ellipse 68% 48% at 50% 0%, rgba(255, 255, 255, 0.3), transparent 72%),
+          linear-gradient(180deg, #bd3f0a 0%, #b43a07 58%, #a83405 100%);
         transform: translateY(-1px);
         box-shadow:
           inset 0 1px 0 rgba(255, 255, 255, 0.46),
@@ -461,15 +476,14 @@
       .meta-developer span {
         color: #81695c;
         font-size: 9.5px;
-        font-weight: 750;
-        letter-spacing: 0.09em;
-        text-transform: uppercase;
+        font-weight: 600;
+        letter-spacing: 0.02em;
       }
 
       .meta-developer strong {
         color: #211b18;
         font-size: 13px;
-        font-weight: 750;
+        font-weight: 650;
       }
 
       .meta-links {

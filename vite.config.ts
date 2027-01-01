@@ -58,7 +58,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}'],
         // Tutorial chunks are lazy-loaded only when trial mode is entered.
         globIgnores: ['connect.html', 'oauth-callback.html', 'assets/tutorial-*.js'],
         navigateFallbackDenylist: [

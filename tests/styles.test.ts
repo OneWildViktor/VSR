@@ -1,9 +1,11 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const styles = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
 const glassTheme = readFileSync(new URL('../src/glass-theme.css', import.meta.url), 'utf8');
 const mainScript = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+const indexHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const connectHtml = readFileSync(new URL('../connect.html', import.meta.url), 'utf8');
 
 describe('focus styles', () => {
   it('keeps the main content container from showing a focus outline', () => {
@@ -31,5 +33,16 @@ describe('app glass theme', () => {
     expect(glassTheme).toContain(":root[data-theme='dark']");
     expect(glassTheme).toContain('prefers-reduced-transparency: reduce');
     expect(glassTheme).toContain('prefers-reduced-motion: reduce');
+  });
+
+  it('uses locally bundled Instrument Sans for app and login chrome', () => {
+    expect(glassTheme).toContain("'Instrument Sans'");
+    expect(indexHtml).toContain("font-family: 'Instrument Sans'");
+    expect(indexHtml).toContain('./fonts/instrument-sans-latin-wght-normal.woff2');
+    expect(connectHtml).toContain("font-family: 'Instrument Sans'");
+    expect(connectHtml).toContain('./fonts/instrument-sans-latin-wght-normal.woff2');
+    expect(existsSync(new URL('../public/fonts/instrument-sans-latin-wght-normal.woff2', import.meta.url))).toBe(true);
+    expect(existsSync(new URL('../public/fonts/instrument-sans-latin-ext-wght-normal.woff2', import.meta.url))).toBe(true);
+    expect(existsSync(new URL('../public/fonts/OFL-LICENSE.txt', import.meta.url))).toBe(true);
   });
 });
