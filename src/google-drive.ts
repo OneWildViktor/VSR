@@ -1,5 +1,4 @@
 import {
-  DRIVE_AUTH_API_BASE,
   DRIVE_AUTH_BASE,
   DRIVE_AUTO_BACKUP_FILENAME,
   DRIVE_BACKUP_FOLDER,
@@ -81,25 +80,6 @@ let cachedToken: { token: string; expiresAt: number } | null = null;
 let cachedPresence: DrivePresence | null = null;
 let memorySession = '';
 
-function isLocalDevClient(): boolean {
-  return typeof window !== 'undefined' && window.location?.protocol === 'http:';
-}
-
-// Session tokens are no longer kept in browser storage on production origins;
-// remove any legacy value left behind by older builds.
-if (typeof window !== 'undefined' && !isLocalDevClient()) {
-  try {
-    localStorage.removeItem(LOCAL_SESSION_KEY);
-  } catch {
-    /* ignore blocked storage */
-  }
-  try {
-    sessionStorage.removeItem(LOCAL_SESSION_KEY);
-  } catch {
-    /* ignore blocked storage */
-  }
-}
-
 function driveErrorMessage(status: number): string {
   if (status === 401) {
     return 'Google Drive connection expired. Reconnect Google Drive from the backup menu.';
@@ -120,7 +100,6 @@ export function getCachedDrivePresence(): DrivePresence | null {
 }
 
 function getLocalSession(): string {
-  if (!isLocalDevClient()) return '';
   if (memorySession) return memorySession;
   try {
     const value = localStorage.getItem(LOCAL_SESSION_KEY);
@@ -140,7 +119,7 @@ export function getDriveLocalSession(): string {
 }
 
 export function setLocalDriveSession(session: string): void {
-  if (!session || !isLocalDevClient()) return;
+  if (!session) return;
   memorySession = session;
   try {
     localStorage.setItem(LOCAL_SESSION_KEY, session);
@@ -197,7 +176,7 @@ async function workerRequest(path: string, init: RequestInit = {}): Promise<Resp
     const localSession = getLocalSession();
     if (localSession) headers.set('X-VSR-Session', localSession);
     headers.set('X-VSR-Device', getDeviceId());
-    return await fetch(`${DRIVE_AUTH_API_BASE}${path}`, {
+    return await fetch(`${DRIVE_AUTH_BASE}${path}`, {
       ...init,
       headers,
       credentials: 'include',
@@ -245,7 +224,7 @@ export function releaseDriveLeaseKeepalive(): void {
     const localSession = getLocalSession();
     if (localSession) headers.set('X-VSR-Session', localSession);
     headers.set('X-VSR-Device', getDeviceId());
-    void fetch(`${DRIVE_AUTH_API_BASE}/lease`, {
+    void fetch(`${DRIVE_AUTH_BASE}/lease`, {
       method: 'POST',
       headers,
       credentials: 'include',
@@ -309,12 +288,9 @@ export async function getDriveAuthStatus(): Promise<boolean> {
  * Confirm that the stored Google grant can still produce an access token.
  * This also removes an invalid session on the Worker and clears local markers.
  */
-async function verifyDriveAccessWithMigration(allowMigration: boolean): Promise<DriveConnectionStatus> {
+export async function verifyDriveAccess(): Promise<DriveConnectionStatus> {
   try {
-    let response = await workerRequest('/token');
-    if (response.status === 401 && allowMigration && (await migrateLegacyDriveSession())) {
-      response = await workerRequest('/token');
-    }
+    const response = await workerRequest('/token');
     if (response.status === 401) {
       cachedToken = null;
       cachedPresence = null;
@@ -336,10 +312,6 @@ async function verifyDriveAccessWithMigration(allowMigration: boolean): Promise<
   }
 }
 
-export async function verifyDriveAccess(): Promise<DriveConnectionStatus> {
-  return verifyDriveAccessWithMigration(true);
-}
-
 export function startGoogleDriveAuthRedirect(): void {
   if (typeof window === 'undefined') throw new Error('Google Drive is only available in the browser.');
   const params = new URLSearchParams({
@@ -347,52 +319,6 @@ export function startGoogleDriveAuthRedirect(): void {
     mode: 'redirect',
   });
   window.location.assign(`${DRIVE_AUTH_BASE}/auth/start?${params.toString()}`);
-}
-
-export async function exchangeDriveSessionCode(code: string): Promise<boolean> {
-  if (!code) return false;
-  try {
-    const response = await fetch(`${DRIVE_AUTH_API_BASE}/session`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      cache: 'no-store',
-      body: JSON.stringify({ code }),
-    });
-    if (!response.ok) return false;
-    const data = (await response.json()) as { ok?: unknown; session?: unknown };
-    if (isLocalDevClient()) {
-      if (typeof data.session !== 'string' || !data.session) return false;
-      setLocalDriveSession(data.session);
-      return true;
-    }
-    return data.ok === true;
-  } catch {
-    return false;
-  }
-}
-
-let legacyMigrationAttempted = false;
-
-async function migrateLegacyDriveSession(): Promise<boolean> {
-  if (legacyMigrationAttempted || isLocalDevClient()) return false;
-  if (DRIVE_AUTH_API_BASE === DRIVE_AUTH_BASE) return false;
-  legacyMigrationAttempted = true;
-  try {
-    const response = await fetch(`${DRIVE_AUTH_BASE}/session/handoff`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      cache: 'no-store',
-      body: '{}',
-    });
-    if (!response.ok) return false;
-    const data = (await response.json()) as { code?: unknown };
-    if (typeof data.code !== 'string' || !data.code) return false;
-    return await exchangeDriveSessionCode(data.code);
-  } catch {
-    return false;
-  }
 }
 
 export async function connectGoogleDrive(): Promise<void> {
@@ -421,19 +347,10 @@ export async function connectGoogleDrive(): Promise<void> {
     };
     const onMessage = (event: MessageEvent): void => {
       if (event.origin !== window.location.origin) return;
-      const data = event.data as { type?: string; ok?: boolean; error?: string; code?: string } | null;
+      const data = event.data as { type?: string; ok?: boolean; error?: string; session?: string } | null;
       if (!data || data.type !== 'vsr-drive-auth') return;
       if (data.ok) {
-        if (typeof data.code === 'string' && data.code) {
-          void exchangeDriveSessionCode(data.code).then((exchanged) => {
-            finish(
-              exchanged
-                ? undefined
-                : new Error('Could not finish Google Drive sign-in. Please try again.'),
-            );
-          });
-          return;
-        }
+        if (data.session) setLocalDriveSession(data.session);
         finish();
       } else {
         const detail = data.error === 'access_denied' ? 'Google Drive access was cancelled.' : '';

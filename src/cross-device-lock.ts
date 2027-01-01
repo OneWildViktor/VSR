@@ -1,4 +1,4 @@
-import { DRIVE_AUTH_API_BASE } from './drive-config';
+import { DRIVE_AUTH_BASE } from './drive-config';
 import { getDeviceId } from './device-id';
 import {
   getDriveLocalSession,
@@ -351,7 +351,7 @@ function openLeaseSocket(): boolean {
   lastSocketAttemptAt = Date.now();
   let ws: WebSocket;
   try {
-    const base = DRIVE_AUTH_API_BASE.replace(/^http/, 'ws');
+    const base = DRIVE_AUTH_BASE.replace(/^http/, 'ws');
     const url = `${base}/lease/socket?device=${encodeURIComponent(getDeviceId())}`;
     const localSession = getDriveLocalSession();
     ws = localSession

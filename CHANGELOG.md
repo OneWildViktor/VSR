@@ -2,33 +2,6 @@
 
 Notable updates to Vik’s Store Report.
 
-## [4.16.2-beta] - 2027-01-01
-
-### Fixed
-
-- Completed Google Drive sign-in through a same-origin navigation bridge so iPhone Safari/PWA stores the app-origin session cookie before returning to the login screen, instead of relying on a JavaScript fetch to set it during the OAuth redirect.
-
-## [4.16.1-beta] - 2027-01-01
-
-### Fixed
-
-- Fixed Google Drive sign-in on browsers that did not keep the cross-origin session cookie after the Google redirect, including iPhone Safari/PWA, by setting the host-only session cookie on the app’s own origin through a short-lived single-use handoff code.
-- Existing Google Drive sessions are migrated to the app-origin cookie automatically when the browser still has the previous sign-in cookie.
-
-## [4.16.0-beta] - 2027-01-01
-
-### Changed
-
-- Hardened Google Drive sign-in so durable session tokens are no longer placed in URLs or browser storage. Production uses a secure host-only cookie, while local development uses short-lived, single-use, origin-bound exchange codes.
-- Upgraded backups to an authenticated AES-256-GCM format with PBKDF2-HMAC-SHA256 (600,000 iterations); older backups remain readable.
-- Raised the minimum encryption password to 12 characters and rejected only-number, repeated and common passwords for new backups and PDFs.
-- Added browser security headers and tighter backup import size limits.
-
-### Security
-
-- Restricted Google Drive sign-in requests to approved origins and disabled local-development origins in production by default.
-- Removed inline scripts from the Google Drive sign-in callback page.
-
 ## [4.15.1-beta] - 2027-01-01
 
 ### Fixed

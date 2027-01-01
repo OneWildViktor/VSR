@@ -32,7 +32,6 @@ import {
   totalRefundAmount,
 } from './metrics';
 import { EXPIRED_ATTACHMENT_MESSAGE, isAttachmentExpired } from './retention';
-import { encryptionPasswordError } from './password-policy';
 import { isWeeklyReportEmpty, refundReceiptIds } from './store';
 import {
   APP_NAME,
@@ -464,8 +463,6 @@ export interface BuildReportOptions {
   receipts?: ReadonlyMap<string, ReceiptRecord> | Record<string, ReceiptRecord>;
   /** Set to false to generate this PDF without encryption even when a password is saved. */
   encrypt?: boolean;
-  /** Internal tutorial/demo mode may use its sample password. */
-  skipPasswordPolicy?: boolean;
 }
 
 function lookupReceipt(
@@ -493,10 +490,6 @@ export async function buildWeeklyReportPdf(
   options: BuildReportOptions = {},
 ): Promise<Uint8Array> {
   const password = options.encrypt === false ? '' : data.settings.pdfPassword.trim();
-  if (password && !options.skipPasswordPolicy) {
-    const passwordError = encryptionPasswordError(password);
-    if (passwordError) throw new Error(passwordError);
-  }
 
   const now = options.now ?? new Date();
   const today = toISODate(now);

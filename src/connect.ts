@@ -13,8 +13,8 @@ import {
 import {
   deleteGoogleDriveBackups,
   disconnectGoogleDrive,
-  exchangeDriveSessionCode,
   hasKnownDriveConnection,
+  setLocalDriveSession,
   startGoogleDriveAuthRedirect,
   verifyDriveAccess,
   type DriveBackupFile,
@@ -420,17 +420,12 @@ restoreForm.addEventListener('submit', (event) => {
     });
 });
 
-async function handleRedirectAuthResult(
-  authStatus: string,
-  detail: string,
-  code: string,
-): Promise<void> {
+function handleRedirectAuthResult(authStatus: string, detail: string, session: string): void {
   const params = new URLSearchParams(window.location.search);
+  if (session) setLocalDriveSession(session);
   params.delete('auth');
   params.delete('detail');
   params.delete('session');
-  params.delete('code');
-  params.delete('v');
   const query = params.toString();
   window.history.replaceState(
     null,
@@ -438,14 +433,6 @@ async function handleRedirectAuthResult(
     `${window.location.pathname}${query ? `?${query}` : ''}`,
   );
   if (authStatus === 'connected') {
-    if (code) {
-      setStatus('Finishing Google Drive sign-in…');
-      const exchanged = await exchangeDriveSessionCode(code);
-      if (!exchanged) {
-        showError('Could not finish Google Drive sign-in. Try again.');
-        return;
-      }
-    }
     clearOfflineMode();
     label.textContent = 'Checking backup…';
     void restoreFromDrive();
@@ -471,10 +458,10 @@ const initialParams = new URLSearchParams(window.location.search);
 const initialHashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
 const initialAuthStatus = initialParams.get('auth');
 if (initialAuthStatus) {
-  void handleRedirectAuthResult(
+  handleRedirectAuthResult(
     initialAuthStatus,
     initialParams.get('detail') ?? '',
-    initialHashParams.get('code') ?? initialParams.get('code') ?? '',
+    initialParams.get('session') ?? initialHashParams.get('session') ?? '',
   );
 } else if (initialParams.get('choose') === '1') {
   initialParams.delete('choose');

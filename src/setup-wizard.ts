@@ -10,7 +10,6 @@ import {
   showDriveProgressDone,
 } from './drive-progress';
 import { icons } from './icons';
-import { encryptionPasswordError } from './password-policy';
 import { TUTORIAL_SETUP_VALUES } from './tutorial-mode';
 import type { Settings } from './types';
 
@@ -68,7 +67,7 @@ const STEPS: WizardStep[] = [
   {
     eyebrow: 'Step 3 of 4 · PDF & backups',
     title: 'Set an encryption password',
-    body: 'PDF reports, backup files and Google Drive backups all use this encryption password. Use at least 12 characters and store it somewhere safe.',
+    body: 'PDF reports, backup files and Google Drive backups all use this encryption password. Store it somewhere safe.',
     fieldsHtml: (values) => `<div class="field">
       <label for="setup-password">Encryption password</label>
       <input class="input" id="setup-password" type="password" maxlength="256" placeholder="Enter an encryption password" autocomplete="new-password" spellcheck="false" autocapitalize="off" value="${escapeAttr(values.pdfPassword)}">
@@ -369,10 +368,8 @@ export function startSetupWizard(options: SetupWizardOptions): void {
     options.onDone(true);
   };
 
-  const MAX_BACKUP_FILE_BYTES = 25_000_000;
-
   const loadBackupBytes = async (bytes: Uint8Array, filename: string): Promise<void> => {
-    if (bytes.length > 25_000_000) {
+    if (bytes.length > 200_000_000) {
       throw new Error('That file is too large to be a backup from Vik’s Store Report.');
     }
     if (await backupNeedsPassword(bytes, filename)) {
@@ -418,9 +415,6 @@ export function startSetupWizard(options: SetupWizardOptions): void {
       'Reading the backup file and checking whether it needs your encryption password…',
     );
     try {
-      if (file.size > MAX_BACKUP_FILE_BYTES) {
-        throw new Error('That file is too large to be a backup from Vik’s Store Report.');
-      }
       await loadBackupBytes(new Uint8Array(await file.arrayBuffer()), file.name);
     } catch (error) {
       showError(error instanceof Error ? error.message : 'Could not import that backup.');
@@ -518,12 +512,8 @@ export function startSetupWizard(options: SetupWizardOptions): void {
     if (step === 1 && values.managerName.trim() === '') {
       return showError('Enter your name and surname.', '#setup-manager');
     }
-    if (step === 2) {
-      if (values.pdfPassword.trim() === '') {
-        return showError('Enter an encryption password for PDFs and backups.', '#setup-password');
-      }
-      const passwordError = encryptionPasswordError(values.pdfPassword);
-      if (passwordError) return showError(passwordError, '#setup-password');
+    if (step === 2 && values.pdfPassword.trim() === '') {
+      return showError('Enter an encryption password for PDFs and backups.', '#setup-password');
     }
     if (step === 3 && g4sChoice === '') {
       return showError('Choose yes or no.');

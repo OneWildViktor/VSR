@@ -1,7 +1,7 @@
 {
   "name": "viks-store-report",
   "private": true,
-  "version": "4.16.2-beta",
+  "version": "4.15.1-beta",
   "description": "Vik's Store Report — daily shop summaries, refunds and password-protected weekly PDF reports.",
   "license": "MIT",
   "author": "OneWildViktor (https://github.com/onewildviktor)",
@@ -12,7 +12,6 @@
     "preview": "vite preview --host",
     "start": "vite preview --host",
     "test": "vitest run",
-    "test:security": "SECURITY_AUDIT=1 vitest run tests/security-audit.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -27,8 +26,5 @@
     "vite": "^8.4.6",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"
-  },
-  "overrides": {
-    "glob": "15.0.21"
   }
 }

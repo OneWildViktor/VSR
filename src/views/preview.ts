@@ -11,7 +11,6 @@ import { shouldBackUpBeforeReport } from '../backup-status';
 import { backupToDriveNow, getDriveState } from '../drive-backup';
 import { hasKnownDriveConnection, uploadReportToDrive } from '../google-drive';
 import { isOfflineMode } from '../offline-mode';
-import { encryptionPasswordError } from '../password-policy';
 import {
   hideDriveProgress,
   setDriveProgressContent,
@@ -1165,7 +1164,6 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
       const bytes = await buildWeeklyReportPdf(ctx.data, weekStart, {
         receipts,
         encrypt: encryptPdf,
-        skipPasswordPolicy: tutorialMode,
       });
       if (tutorialMode) {
         const remaining = 650 - (performance.now() - generationStartedAt);
@@ -1240,13 +1238,6 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
     clearEncryptionError();
     const existingPassword = ctx.data.settings.pdfPassword.trim();
     if (existingPassword !== '') {
-      if (!tutorialMode) {
-        const existingError = encryptionPasswordError(existingPassword);
-        if (existingError) {
-          showEncryptionError(existingError);
-          return;
-        }
-      }
       closeEncryptionDialog();
       void generateReport(true);
       return;
@@ -1258,11 +1249,6 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
     const password = encryptionPasswordInput.value.slice(0, 256);
     if (password.trim() === '') {
       showEncryptionError('Enter an encryption password, or choose No encryption.', encryptionPasswordInput);
-      return;
-    }
-    const passwordError = encryptionPasswordError(password);
-    if (passwordError) {
-      showEncryptionError(passwordError, encryptionPasswordInput);
       return;
     }
     void (async () => {
