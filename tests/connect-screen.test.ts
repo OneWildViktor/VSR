@@ -56,9 +56,11 @@ describe('start screen', () => {
     expect(connect.indexOf('</main>')).toBeLessThan(connect.indexOf('<footer class="legal-links">'));
   });
 
-  it('uses the pulsing boot icon on login and keeps the GitHub profile link', () => {
+  it('keeps the login logo static and the GitHub profile link', () => {
     expect(connect).toContain('class="hero-logo"');
-    expect(connect).toContain('animation: boot-pulse 1.5s ease-in-out infinite;');
+    const heroLogoRule = connect.match(/\.hero-logo\s*\{[^}]*\}/s)?.[0] ?? '';
+    expect(heroLogoRule).toContain('width: 88px');
+    expect(heroLogoRule).not.toContain('animation');
     expect(connect).not.toContain('connect-version');
     expect(connect).not.toContain('app-update-btn');
     expect(connect).not.toContain('version-link');
@@ -78,6 +80,9 @@ describe('start screen', () => {
   it('reuses the in-app update handler without the old login dialog', () => {
     expect(connect).not.toContain('id="update-popup"');
     expect(connect).toContain('update-animation');
+    expect(connect).toMatch(
+      /\.update-animation-logo\s*\{[^}]*animation:\s*boot-pulse 1\.5s ease-in-out infinite;/s,
+    );
     expect(connectScript).toContain("import { initAppUpdateHandler } from './app-update'");
     expect(connectScript).toContain('void initAppUpdateHandler({ autoApply: true });');
     expect(connectScript).not.toContain('showUpdatePopup');

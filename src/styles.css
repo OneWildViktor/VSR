@@ -623,12 +623,6 @@ a {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .update-animation-logo {
-    animation: none;
-  }
-}
-
 .main {
   max-width: 1120px;
   margin: 0 auto;
@@ -3863,7 +3857,6 @@ textarea.report-textarea {
     scroll-behavior: auto !important;
   }
 
-  .boot-logo,
   .update-animation-logo {
     animation: boot-pulse 1.5s ease-in-out infinite !important;
   }
