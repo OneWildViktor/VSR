@@ -64,6 +64,7 @@ import { renderPreview } from './views/preview';
 import { renderSettings } from './views/settings';
 import { getTopbarControls } from './topbar-controls';
 import { renderWeekly } from './views/weekly';
+import './glass-theme.css';
 
 const TABS: Tab[] = ['daily', 'weekly', 'preview', 'settings'];
 const TAB_LABELS: Record<Tab, string> = {
