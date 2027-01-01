@@ -2,6 +2,20 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.14.0-beta] - 2027-01-01
+
+### Changed
+
+- Redesigned the login screen with a white canvas, glass card, Instrument Sans typography, and a still app logo; the pulse now appears only on the update screen.
+- Modernised the app with a neutral light/dark glass theme, restrained surfaces and radii, orange accents, and sentence-case labels.
+- Kept the About, boot, and update screens light in both light and dark themes.
+- Replaced native browser confirm prompts and legacy progress widgets with shared glass dialogs and overlays.
+- Consolidated the theme styles into the main stylesheet and removed unused legacy CSS.
+
+### Fixed
+
+- Fixed the onboarding backup-import success overlay so it appears above the setup wizard and clears cleanly.
+
 ## [4.13.37-beta] - 2027-01-01
 
 ### Fixed
