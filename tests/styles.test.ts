@@ -35,6 +35,15 @@ describe('app glass theme', () => {
     expect(glassTheme).toContain('prefers-reduced-motion: reduce');
   });
 
+  it('keeps update and boot overlays light in every theme', () => {
+    expect(indexHtml).toMatch(/\.boot-screen\s*\{[^}]*position:\s*fixed;[^}]*background:\s*#ffffff;[^}]*color-scheme:\s*light;/s);
+    expect(styles).toMatch(/\.update-animation\s*\{[^}]*#ffffff;[^}]*color-scheme:\s*light;/s);
+    expect(styles).toMatch(/\.update-animation-bar\s*\{[^}]*background:\s*rgba\(28, 24, 23, 0\.12\);/s);
+    expect(styles).toMatch(/\.update-animation-bar span\s*\{[^}]*background:\s*#1c1817;/s);
+    expect(glassTheme).not.toMatch(/\.update-animation\s*\{[^}]*var\(--bg\)/s);
+    expect(glassTheme).toContain('body:has(.boot-screen)');
+  });
+
   it('keeps the About dialog on its light palette regardless of theme', () => {
     expect(glassTheme).toMatch(/\.about-dialog\s*\{[^}]*color-scheme:\s*light;/s);
     expect(glassTheme).toMatch(/\.about-dialog\s*\{[^}]*--surface:\s*#ffffff;/s);

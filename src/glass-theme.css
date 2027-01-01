@@ -736,8 +736,10 @@ h1,
   background: var(--positive);
 }
 
-.update-animation {
-  background: var(--bg);
+/* Update and boot surfaces intentionally stay light in every theme. */
+body:has(.boot-screen) {
+  background-color: #ffffff;
+  color-scheme: light;
 }
 
 /* Dialogs and overlays keep real glass over content */
