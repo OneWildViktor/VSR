@@ -2,7 +2,7 @@ import { icons } from './icons';
 
 export type DriveProgressMode = 'backup' | 'restore' | 'done';
 
-let overlay: HTMLDivElement | null = null;
+let overlay: HTMLDialogElement | null = null;
 let titleEl: HTMLParagraphElement | null = null;
 let hintEl: HTMLParagraphElement | null = null;
 let iconEl: HTMLSpanElement | null = null;
@@ -10,13 +10,13 @@ let busyTarget: HTMLElement | null = null;
 
 function ensureOverlay(): void {
   if (overlay) return;
-  const el = document.createElement('div');
+  const el = document.createElement('dialog');
   el.className = 'drive-progress-overlay';
   el.id = 'drive-progress-overlay';
   el.setAttribute('role', 'status');
   el.setAttribute('aria-live', 'polite');
   el.setAttribute('aria-atomic', 'true');
-  el.hidden = true;
+  el.addEventListener('cancel', (event) => event.preventDefault());
   el.innerHTML = `<div class="drive-progress-panel">
     <div class="drive-progress-head">
       <span class="drive-progress-icon" id="drive-progress-icon" aria-hidden="true"></span>
@@ -57,21 +57,31 @@ export function showDriveProgress(
   ensureOverlay();
   if (!overlay) return;
   setDriveProgressContent(mode, title, hint);
-  overlay.hidden = false;
+  if (!overlay.open) {
+    if (typeof overlay.showModal === 'function') overlay.showModal();
+    else overlay.setAttribute('open', '');
+  }
   if (busyTarget && busyTarget !== target) busyTarget.removeAttribute('aria-busy');
   busyTarget = target ?? null;
   busyTarget?.setAttribute('aria-busy', 'true');
 }
 
 export function showDriveProgressDone(title: string, hint: string): Promise<void> {
+  ensureOverlay();
+  if (!overlay) return Promise.resolve();
   setDriveProgressContent('done', title, hint);
+  if (!overlay.open) {
+    if (typeof overlay.showModal === 'function') overlay.showModal();
+    else overlay.setAttribute('open', '');
+  }
   return new Promise((resolve) => {
     window.setTimeout(resolve, 650);
   });
 }
 
 export function hideDriveProgress(): void {
-  if (overlay) overlay.hidden = true;
+  if (overlay?.open && typeof overlay.close === 'function') overlay.close();
+  else overlay?.removeAttribute('open');
   if (busyTarget) {
     busyTarget.removeAttribute('aria-busy');
     busyTarget = null;

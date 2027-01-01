@@ -15,15 +15,18 @@ const connectScript = readFileSync(new URL('../src/connect.ts', import.meta.url)
 
 describe('consistent overlays', () => {
   it('uses the compact progress HUD everywhere instead of the old rings/arrows card', () => {
-    for (const source of [driveProgress, setupWizard, preview]) {
+    for (const source of [driveProgress, preview]) {
       expect(source).toContain('drive-progress-panel');
       expect(source).toContain('drive-progress-head');
       expect(source).not.toContain('drive-progress-visual');
       expect(source).not.toContain('drive-progress-ring');
       expect(source).not.toContain('drive-progress-arrow');
     }
+    expect(setupWizard).toContain('showDriveProgress');
+    expect(setupWizard).not.toContain('setup-progress-overlay');
+    expect(driveProgress).toContain("document.createElement('dialog')");
     expect(preview).not.toContain('tutorial-generating-spinner');
-    expect(preview).toContain('drive-progress-overlay tutorial-generating-overlay');
+    expect(preview).toContain('tutorial-generating-overlay');
   });
 
   it('replaces native browser confirm prompts with the shared glass dialog', () => {

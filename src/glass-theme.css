@@ -825,8 +825,13 @@ h1,
 
 .backups-overlay,
 .instance-blocked-overlay,
-.device-lock-dialog,
-.drive-progress-overlay {
+.device-lock-dialog {
+  background: var(--glass-backdrop);
+  -webkit-backdrop-filter: var(--glass-backdrop-blur);
+  backdrop-filter: var(--glass-backdrop-blur);
+}
+
+.drive-progress-overlay::backdrop {
   background: var(--glass-backdrop);
   -webkit-backdrop-filter: var(--glass-backdrop-blur);
   backdrop-filter: var(--glass-backdrop-blur);
@@ -926,10 +931,19 @@ h1,
 }
 
 .tutorial-generating-overlay {
+  position: fixed;
+  inset: 0;
   z-index: 95;
+  display: grid;
+  place-items: center;
+  padding: 20px;
   background: var(--glass-backdrop);
   -webkit-backdrop-filter: var(--glass-backdrop-blur);
   backdrop-filter: var(--glass-backdrop-blur);
+}
+
+.tutorial-generating-overlay[hidden] {
+  display: none;
 }
 
 /* Daily overlay details */

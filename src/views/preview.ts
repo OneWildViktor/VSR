@@ -621,7 +621,7 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
     </div>
     ${
       tutorialMode
-        ? `<div class="drive-progress-overlay tutorial-generating-overlay" id="tutorial-generating-overlay" hidden role="status" aria-live="polite" aria-atomic="true">
+        ? `<div class="tutorial-generating-overlay" id="tutorial-generating-overlay" hidden role="status" aria-live="polite" aria-atomic="true">
              <div class="drive-progress-panel">
                <div class="drive-progress-head">
                  <span class="drive-progress-icon" aria-hidden="true">${icons.report}</span>

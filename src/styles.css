@@ -3235,18 +3235,25 @@ textarea.report-textarea {
 .drive-progress-overlay {
   position: fixed;
   inset: 0;
-  z-index: 90;
-  display: grid;
-  place-items: center;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
   padding: 20px;
-  background: rgba(12, 12, 14, 0.22);
-  -webkit-backdrop-filter: blur(6px) saturate(1.1);
-  backdrop-filter: blur(6px) saturate(1.1);
-  animation: drive-overlay-in 0.18s ease both;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  overflow: hidden;
 }
 
-.drive-progress-overlay[hidden] {
+.drive-progress-overlay:not([open]) {
   display: none;
+}
+
+.drive-progress-overlay[open] {
+  display: grid;
+  place-items: center;
 }
 
 .drive-progress-panel {
@@ -3336,9 +3343,17 @@ textarea.report-textarea {
 }
 
 .drive-progress-overlay[data-mode='done'] .drive-progress-icon {
-  border-color: color-mix(in srgb, var(--positive) 24%, var(--line));
-  background: var(--positive-soft);
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--positive);
+}
+
+.drive-progress-overlay[data-mode='done'] .drive-progress-icon svg {
+  width: 20px;
+  height: 20px;
 }
 
 .drive-progress-overlay[data-mode='done'] .drive-progress-track span {
@@ -3378,7 +3393,6 @@ textarea.report-textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .drive-progress-overlay,
   .drive-progress-panel {
     animation: none;
   }

@@ -4,6 +4,11 @@ import {
   tryParseEncryptedBackupWithPassword,
   type ImportedBackup,
 } from './backup';
+import {
+  hideDriveProgress,
+  showDriveProgress,
+  showDriveProgressDone,
+} from './drive-progress';
 import { icons } from './icons';
 import { TUTORIAL_SETUP_VALUES } from './tutorial-mode';
 import type { Settings } from './types';
@@ -173,19 +178,7 @@ export function startSetupWizard(options: SetupWizardOptions): void {
         <button type="submit" class="btn primary" id="setup-import-password-submit">Unlock backup</button>
       </div>
     </form>
-  </dialog>
-  <div class="drive-progress-overlay" id="setup-progress-overlay" role="status" aria-live="polite" aria-atomic="true" hidden>
-    <div class="drive-progress-panel">
-      <div class="drive-progress-head">
-        <span class="drive-progress-icon" id="setup-progress-icon" aria-hidden="true">${icons.cloudDownload}</span>
-        <div class="drive-progress-copy">
-          <p class="drive-progress-title" id="setup-progress-title"></p>
-          <p class="drive-progress-hint" id="setup-progress-hint"></p>
-        </div>
-      </div>
-      <div class="drive-progress-track" aria-hidden="true"><span></span></div>
-    </div>
-  </div>`;
+  </dialog>`;
   document.body.appendChild(dialog);
 
   const form = dialog.querySelector<HTMLFormElement>('#setup-wizard-form')!;
@@ -218,35 +211,23 @@ export function startSetupWizard(options: SetupWizardOptions): void {
   const importPasswordCancel = dialog.querySelector<HTMLButtonElement>(
     '#setup-import-password-cancel',
   )!;
-  const progressOverlay = dialog.querySelector<HTMLDivElement>('#setup-progress-overlay')!;
-  const progressTitle = dialog.querySelector<HTMLParagraphElement>('#setup-progress-title')!;
-  const progressHint = dialog.querySelector<HTMLParagraphElement>('#setup-progress-hint')!;
-  const progressIcon = dialog.querySelector<HTMLSpanElement>('#setup-progress-icon')!;
   const tutorialEyebrow = dialog.querySelector<HTMLParagraphElement>('#tutorial-next-eyebrow');
   const tutorialBody = dialog.querySelector<HTMLParagraphElement>('#tutorial-next-body');
   const tutorialNextBtn = dialog.querySelector<HTMLButtonElement>('#tutorial-next-btn');
   const tutorialSkipBtn = dialog.querySelector<HTMLButtonElement>('#tutorial-skip-btn');
 
-  const showProgress = (mode: 'restore' | 'done', title: string, hint: string): void => {
-    progressOverlay.dataset.mode = mode;
-    progressTitle.textContent = title;
-    progressHint.textContent = hint;
-    progressIcon.innerHTML = mode === 'done' ? icons.check : icons.cloudDownload;
-    progressOverlay.hidden = false;
+  const showProgress = (title: string, hint: string): void => {
+    showDriveProgress('restore', title, hint);
     dialog.setAttribute('aria-busy', 'true');
   };
 
   const hideProgress = (): void => {
-    progressOverlay.hidden = true;
+    hideDriveProgress();
     dialog.removeAttribute('aria-busy');
   };
 
-  const showProgressDone = (title: string, hint: string): Promise<void> => {
-    showProgress('done', title, hint);
-    return new Promise((resolve) => {
-      window.setTimeout(resolve, 650);
-    });
-  };
+  const showProgressDone = (title: string, hint: string): Promise<void> =>
+    showDriveProgressDone(title, hint);
 
   const setBusy = (value: boolean): void => {
     busy = value;
@@ -430,7 +411,6 @@ export function startSetupWizard(options: SetupWizardOptions): void {
     clearError();
     importBtn.disabled = true;
     showProgress(
-      'restore',
       'Importing your backup',
       'Reading the backup file and checking whether it needs your encryption password…',
     );
@@ -463,7 +443,6 @@ export function startSetupWizard(options: SetupWizardOptions): void {
     importPasswordError.textContent = '';
     importPasswordSubmit.disabled = true;
     showProgress(
-      'restore',
       'Unlocking your backup',
       'Decrypting the backup file and preparing your data to import…',
     );
