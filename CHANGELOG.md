@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.35-beta] - 2027-01-01
+
+### Changed
+
+- Scrubbed public legal and deployment docs of internal hosting/architecture details (provider names, production token-broker hostname, storage implementation and Worker setup hints) while keeping required privacy, security and contact disclosures; updated legal effective date to 1 January 2027.
+
 ## [4.13.34-beta] - 2026-12-31
 
 ### Fixed

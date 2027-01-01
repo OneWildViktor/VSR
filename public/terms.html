@@ -201,7 +201,7 @@
       <article class="card">
         <p class="eyebrow">Legal</p>
         <h1>Terms of Service</h1>
-        <p class="updated">Effective date: 31 December 2026</p>
+        <p class="updated">Effective date: 1 January 2027</p>
 
         <p class="intro">
           These Terms of Service (“Terms”) govern your use of Vik’s Store Report (the “App”), operated by Viktor
@@ -252,8 +252,8 @@
           <li>Logging out of Google Drive removes the local copy of your data from this device while leaving the automatic backup and saved reports in Google Drive.</li>
           <li>
             Clearing browser or app storage, or uninstalling the App, does not delete backups or saved reports
-            in Google Drive or delete the Worker session. Use Log out first to remove this device’s data and
-            Worker session, or revoke access in your Google Account to disconnect the App everywhere.
+            in Google Drive or delete the token-broker session. Use Log out first to remove this device’s data
+            and token-broker session, or revoke access in your Google Account to disconnect the App everywhere.
           </li>
           <li>
             The App may export encrypted backup files. You choose where to save exported backups. I do not
@@ -286,20 +286,20 @@
             without encryption.
           </li>
           <li>
-            Google OAuth tokens are handled by a Cloudflare Worker token broker and stored in Cloudflare KV,
-            linked to a host-only HttpOnly browser session that expires after at most one year. To coordinate
-            multi-device presence and the active-device lock, Cloudflare also stores a one-way hash of your
-            Google Drive account identifier, a random browser device identifier, hashed session identifiers
-            and short-lived lock timestamps in a Durable Object; device presence records are pruned after 30
-            days of inactivity. The Worker does not store your App data or report PDFs; those remain in local
-            storage, your downloads and your Google Drive. Logging out in the App deletes this device’s stored
-            token session without revoking access on your other devices. Revoke access in your Google Account
-            to disconnect the App everywhere.
+            Google OAuth tokens are handled by a third-party token-broker service and stored in third-party
+            cloud infrastructure, linked to a host-only HttpOnly browser session that expires after at most
+            one year. To coordinate multi-device presence and the active-device lock, the service also stores
+            a one-way hash of your Google Drive account identifier, a random browser device identifier,
+            hashed session identifiers and short-lived lock timestamps; device presence records are pruned
+            after 30 days of inactivity. The service does not store your App data or report PDFs; those
+            remain in local storage, your downloads and your Google Drive. Logging out in the App deletes
+            this device’s stored token session without revoking access on your other devices. Revoke access
+            in your Google Account to disconnect the App everywhere.
           </li>
           <li>
-            Your use of Google Drive and Cloudflare is also governed by their respective terms and policies.
-            Google Drive and Cloudflare are third-party services and I do not control their availability,
-            features, quotas or data practices.
+            Your use of Google Drive and of third-party hosting or token-broker services is also governed by
+            their respective terms and policies. I do not control the availability, features, quotas or data
+            practices of those third-party services.
           </li>
           <li>
             Google Drive connections can fail, be interrupted or be revoked by you or Google. I am not

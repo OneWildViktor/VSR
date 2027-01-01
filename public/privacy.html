@@ -209,7 +209,7 @@
       <article class="card">
         <p class="eyebrow">Legal</p>
         <h1>Privacy Policy</h1>
-        <p class="updated">Effective date: 31 December 2026</p>
+        <p class="updated">Effective date: 1 January 2027</p>
 
         <p class="intro">
           Vik’s Store Report keeps your working data on your device. You can optionally connect your own
@@ -285,27 +285,27 @@
             is connected, is also automatically uploaded to <strong>Saved reports</strong>.
           </li>
           <li>
-            Google OAuth is handled by a small token-broker Worker hosted on Cloudflare at
-            <code>vsr-auth.onewildviktor.uk</code>. The Worker holds the Google OAuth client secret and stores
-            the Google refresh token in Cloudflare KV under a hashed session identifier, linked to a host-only
-            HttpOnly session cookie for the Worker. Sessions expire after at most one year. The App receives
-            only short-lived Google access tokens in browser memory and uses them to call Google Drive directly.
-            The App also stores its current Worker session identifier in browser local storage so it can
-            authenticate requests to the Worker. The Worker does not store your App data, backups, report PDFs,
-            receipts or encryption password.
+            Google OAuth is handled by a small third-party token-broker service. The service holds the
+            Google OAuth client secret and stores the Google refresh token under a hashed session
+            identifier, linked to a host-only HttpOnly session cookie for the service. Sessions expire
+            after at most one year. The App receives only short-lived Google access tokens in browser
+            memory and uses them to call Google Drive directly. The App also stores its current
+            token-broker session identifier in browser local storage so it can authenticate requests to
+            the service. The service does not store your App data, backups, report PDFs, receipts or
+            encryption password.
           </li>
           <li>
             To recognise when the same Google account is connected on more than one device and keep one
-            device active at a time, the Worker also stores a one-way hash of your Google Drive account
-            identifier, read from the Drive API using the existing <code>drive.file</code> permission.
-            Session presence and a short-lived active-device lock are coordinated in a Cloudflare Durable
-            Object keyed by that hash. The browser generates and stores a random device identifier, and the
-            Worker stores it with hashed session identifiers and lock timestamps for this coordination.
-            Device presence records are pruned after 30 days of inactivity. While the App is open it keeps a
-            WebSocket connection to that Durable Object for real-time lock updates; only lease state is sent
-            over it, never App data, backups or report PDFs. This is used only to show a multi-device notice
-            and lock other devices until you switch. The Worker does not retrieve or store your Google name or
-            email address.
+            device active at a time, the token-broker service also stores a one-way hash of your Google
+            Drive account identifier, read from the Drive API using the existing
+            <code>drive.file</code> permission. Session presence and a short-lived active-device lock are
+            coordinated by the service using that hash. The browser generates and stores a random device
+            identifier, and the service stores it with hashed session identifiers and lock timestamps for
+            this coordination. Device presence records are pruned after 30 days of inactivity. While the
+            App is open it keeps a real-time connection to the service for lock updates; only lease state
+            is sent over it, never App data, backups or report PDFs. This is used only to show a
+            multi-device notice and lock other devices until you switch. The service does not retrieve or
+            store your Google name or email address.
           </li>
           <li>
             The App does not request your Google profile or email address. Google authentication is handled by
@@ -314,10 +314,10 @@
           </li>
           <li>
             You can log out of Google Drive in the App, which removes the local copy of your data from this
-            device and asks the Worker to delete this device’s stored token session. Logging out on one device
-            does not revoke the App’s access for your other devices. You can revoke the App’s access for all
-            devices through your Google Account permissions page, and you can delete the VSR Backups folder,
-            automatic backup or saved reports directly in Google Drive.
+            device and asks the token-broker service to delete this device’s stored token session. Logging
+            out on one device does not revoke the App’s access for your other devices. You can revoke the
+            App’s access for all devices through your Google Account permissions page, and you can delete
+            the VSR Backups folder, automatic backup or saved reports directly in Google Drive.
           </li>
         </ul>
         <div class="note">
@@ -335,14 +335,14 @@
           local-only mode is enabled. These are not cookies and are necessary for the App to work.
         </p>
         <p>
-          When you connect Google Drive, the token-broker Worker at
-          <code>vsr-auth.onewildviktor.uk</code> sets two strictly necessary host-only cookies:
+          When you connect Google Drive, the token-broker service sets two strictly necessary host-only
+          cookies:
         </p>
         <ul>
           <li>
-            <code>vsr_drive_session</code> keeps your Google Drive OAuth session linked to the Worker. It is
-            HttpOnly, Secure and SameSite=Lax and lasts for up to one year. It is cleared when you log out or
-            when Google access expires.
+            <code>vsr_drive_session</code> keeps your Google Drive OAuth session linked to the token-broker
+            service. It is HttpOnly, Secure and SameSite=Lax and lasts for up to one year. It is cleared when
+            you log out or when Google access expires.
           </li>
           <li>
             <code>vsr_drive_state</code> protects the Google sign-in flow against CSRF and expires after about
@@ -390,8 +390,8 @@
           <li>
             Clearing your browser or app storage, or uninstalling the App, removes the local copy and session
             cookie from your device but does not delete backups or saved reports in your Google Drive or delete
-            the Worker session. Use Log out before clearing storage to remove this device’s data and Worker
-            session, or revoke access in your Google Account to disconnect the App everywhere.
+            the token-broker session. Use Log out before clearing storage to remove this device’s data and
+            token-broker session, or revoke access in your Google Account to disconnect the App everywhere.
           </li>
           <li>
             Because I do not hold a copy of your data on my own servers, there is no server copy for me to
@@ -429,8 +429,8 @@
 
         <h2>9. Hosting and technical logs</h2>
         <p>
-          When you visit the App website or use Google Drive sign-in, the hosting infrastructure (Oracle Cloud
-          for the App website and Cloudflare for the OAuth token-broker Worker) may automatically record
+          When you visit the App website or use Google Drive sign-in, the third-party hosting providers for
+          the App website and the OAuth token-broker service may automatically record
           standard technical information such as your IP address, browser user agent, requested page and
           timestamp in server logs for security and operation. These logs are not used for analytics or
           advertising and are retained only as long as needed for those purposes.

@@ -13,7 +13,7 @@ describe('legal pages', () => {
   it('ships the privacy policy with Google Limited Use disclosure and contact details', () => {
     const privacy = readPublicFile('privacy.html');
     expect(privacy).toContain('Privacy Policy');
-    expect(privacy).toContain('31 December 2026');
+    expect(privacy).toContain('1 January 2027');
     expect(privacy).toContain('viktor@onewildviktor.uk');
     expect(privacy).toContain('drive.file');
     expect(privacy).toContain('Google API Services User Data Policy');
@@ -25,9 +25,8 @@ describe('legal pages', () => {
     expect(privacy).not.toContain('fully offline');
     expect(privacy).not.toContain('Connecting Google Drive is required to use the App');
     expect(privacy).not.toContain('local-first reporting app');
-    expect(privacy).toContain('vsr-auth.onewildviktor.uk');
-    expect(privacy).toContain('Cloudflare KV');
-    expect(privacy).toContain('Delete all data in the App deletes the local database');
+    expect(flat(privacy)).toContain('third-party token-broker service');
+    expect(flat(privacy)).toContain('Delete all data in the App deletes the local database');
     expect(flat(privacy)).toContain('not encrypted at rest');
     expect(flat(privacy)).toContain('Delete local data only');
     expect(flat(privacy)).toContain('host-only');
@@ -36,8 +35,7 @@ describe('legal pages', () => {
     expect(flat(privacy)).toContain('vsr_drive_session');
     expect(flat(privacy)).toContain('vsr_drive_state');
     expect(flat(privacy)).toContain('one-way hash of your Google Drive account identifier');
-    expect(flat(privacy)).toContain('Cloudflare Durable Object');
-    expect(flat(privacy)).toContain('WebSocket connection');
+    expect(flat(privacy)).toContain('real-time connection');
     expect(flat(privacy)).toContain('random device identifier');
     expect(flat(privacy)).toContain('strictly necessary');
     expect(flat(privacy)).toContain('VSR Backups');
@@ -46,6 +44,15 @@ describe('legal pages', () => {
     expect(flat(privacy)).toContain('No encryption');
     expect(flat(privacy)).not.toContain('is not uploaded to Google Drive');
     expect(flat(privacy)).not.toContain('report-snapshots');
+    for (const internal of [
+      'Oracle Cloud',
+      'Cloudflare',
+      'Durable Object',
+      'WebSocket',
+      'vsr-auth.onewildviktor.uk',
+    ]) {
+      expect(privacy).not.toContain(internal);
+    }
   });
 
   it('links Privacy Policy and Terms of Service from the persistent site footer', () => {
@@ -96,11 +103,11 @@ describe('legal pages', () => {
   it('ships the terms of service with governing law and backup responsibilities', () => {
     const terms = readPublicFile('terms.html');
     expect(terms).toContain('Terms of Service');
-    expect(terms).toContain('31 December 2026');
+    expect(terms).toContain('1 January 2027');
     expect(terms).toContain('viktor@onewildviktor.uk');
     expect(terms).toContain('England and Wales');
     expect(terms).toContain('cannot be reset or recovered');
-    expect(terms).toContain('Cloudflare Worker token broker');
+    expect(flat(terms)).toContain('third-party token-broker service');
     expect(terms).toContain('MIT License');
     expect(terms).toContain('https://github.com/OneWildViktor/VSR/blob/main/LICENSE');
     expect(flat(terms)).toContain('Deployment help is available for hire');
@@ -117,5 +124,13 @@ describe('legal pages', () => {
     expect(flat(terms)).toContain('14 weeks or older are automatically deleted');
     expect(flat(terms)).toContain('No encryption');
     expect(flat(terms)).not.toContain('report-snapshots');
+    for (const internal of [
+      'Oracle Cloud',
+      'Cloudflare',
+      'Durable Object',
+      'vsr-auth.onewildviktor.uk',
+    ]) {
+      expect(terms).not.toContain(internal);
+    }
   });
 });

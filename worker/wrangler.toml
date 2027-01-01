@@ -2,13 +2,12 @@ name = "vsr-auth"
 main = "src/index.js"
 compatibility_date = "2026-12-29"
 
-# Replace with your own Cloudflare KV namespace ID created for this Worker.
+# Replace with your own KV namespace ID created for this Worker.
 [[kv_namespaces]]
 binding = "OAUTH_KV"
 id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
 
-# One SQLite-backed Durable Object per hashed Google account coordinates
-# cross-device presence and the active-device lock on the Workers Free plan.
+# Per-account state coordinates cross-device presence and the active-device lock.
 [[durable_objects.bindings]]
 name = "ACCOUNT_COORDINATOR"
 class_name = "AccountCoordinator"
@@ -20,6 +19,5 @@ storage = "sqlite"
 [vars]
 APP_ORIGIN = "https://your-app.example"
 REDIRECT_URI = "https://your-worker.example/oauth/callback"
-# Add your Google OAuth client ID as GOOGLE_CLIENT_ID (plain var) and
-# GOOGLE_CLIENT_SECRET (secret) in Cloudflare. Local and LAN development origins
-# are accepted from APP_ORIGINS unless ALLOW_LOCAL_DEV = "false".
+# Configure Google OAuth credentials (GOOGLE_CLIENT_ID as a var, GOOGLE_CLIENT_SECRET as a secret)
+# and allowed origins in your deployment environment. Set ALLOW_LOCAL_DEV = "false" when not needed.
