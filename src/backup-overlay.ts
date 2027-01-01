@@ -1,6 +1,7 @@
 import type { AppContext } from './app';
 import { todayISO } from './dates';
 import { esc, guardDialogBackdrop, isDialogBackdropClick } from './dom';
+import { confirmAction } from './confirm';
 import { icons } from './icons';
 import {
   backupNeedsPassword,
@@ -514,7 +515,19 @@ function initBackupOverlayContent(
     const confirmation = options.skipConfirmation
       ? null
       : buildRestorePrompt(ctx.data, currentReceipts, imported, source);
-    if (confirmation && !window.confirm(confirmation)) return;
+    if (
+      confirmation &&
+      !(await confirmAction({
+        title: 'Replace this device’s data?',
+        message: confirmation,
+        eyebrow: source.fromDrive ? 'Google Drive backup' : 'Backup file',
+        confirmLabel: source.fromDrive ? 'Restore backup' : 'Import backup',
+        danger: true,
+        icon: source.fromDrive ? icons.cloudDownload : icons.upload,
+      }))
+    ) {
+      return;
+    }
     if (await ctx.replaceData(imported.data, imported.receipts)) {
       localConnectRestorePending = false;
       if (source.fromDrive) clearPendingAutoBackup();
@@ -763,7 +776,7 @@ function initBackupOverlayContent(
   });
   localConflictDialog.addEventListener('close', syncModalOpen);
 
-  driveCard.addEventListener('click', (event) => {
+  driveCard.addEventListener('click', async (event) => {
     const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button');
     if (!button) return;
     const action = button.id;
@@ -817,9 +830,15 @@ function initBackupOverlayContent(
       })();
     } else if (action === 'drive-disconnect-btn') {
       if (
-        !window.confirm(
-          'Log out of Google Drive?\n\nThis removes the local copy of your data from this device. Your encrypted backup remains in your Google Drive.',
-        )
+        !(await confirmAction({
+          title: 'Log out of Google Drive?',
+          message:
+            'This removes the local copy of your data from this device. Your encrypted backup remains in your Google Drive.',
+          eyebrow: 'Google Drive',
+          confirmLabel: 'Log out',
+          danger: true,
+          icon: icons.cloudDownload,
+        }))
       ) {
         return;
       }

@@ -176,16 +176,13 @@ export function startSetupWizard(options: SetupWizardOptions): void {
   </dialog>
   <div class="drive-progress-overlay" id="setup-progress-overlay" role="status" aria-live="polite" aria-atomic="true" hidden>
     <div class="drive-progress-panel">
-      <div class="drive-progress-visual" aria-hidden="true">
-        <span class="drive-progress-ring"></span>
-        <span class="drive-progress-ring"></span>
-        <span class="drive-progress-icon" id="setup-progress-icon">${icons.cloudDownload}</span>
-        <span class="drive-progress-arrow drive-progress-arrow-1"></span>
-        <span class="drive-progress-arrow drive-progress-arrow-2"></span>
-        <span class="drive-progress-arrow drive-progress-arrow-3"></span>
+      <div class="drive-progress-head">
+        <span class="drive-progress-icon" id="setup-progress-icon" aria-hidden="true">${icons.cloudDownload}</span>
+        <div class="drive-progress-copy">
+          <p class="drive-progress-title" id="setup-progress-title"></p>
+          <p class="drive-progress-hint" id="setup-progress-hint"></p>
+        </div>
       </div>
-      <p class="drive-progress-title" id="setup-progress-title"></p>
-      <p class="drive-progress-hint" id="setup-progress-hint"></p>
       <div class="drive-progress-track" aria-hidden="true"><span></span></div>
     </div>
   </div>`;

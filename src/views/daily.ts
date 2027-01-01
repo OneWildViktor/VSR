@@ -1,5 +1,6 @@
 import './daily.css';
 import type { AppContext } from '../app';
+import { confirmAction } from '../confirm';
 import { addDays, isValidISODate, startOfWeek, todayISO, weekDates } from '../dates';
 import {
   esc,
@@ -1308,13 +1309,19 @@ export function renderDaily(root: HTMLElement, ctx: AppContext): void {
       ?.focus();
   };
 
-  const deleteViewedRefund = (): void => {
+  const deleteViewedRefund = async (): Promise<void> => {
     if (!refundState || refundState.mode !== 'view') return;
     const draft = drafts.find((item) => item.key === refundState!.draftKey);
     if (!draft) return;
-    const ok = window.confirm(
-      `Remove this ${draft.type === 'store' ? 'till event' : 'refund'} from the daily summary?\n\nThis change is kept in the daily form until you save the day.`,
-    );
+    const kindLabel = draft.type === 'store' ? 'till event' : 'refund';
+    const ok = await confirmAction({
+      title: `Remove this ${kindLabel}?`,
+      message: 'This change is kept in the daily form until you save the day.',
+      eyebrow: 'Daily summary',
+      confirmLabel: `Remove ${kindLabel}`,
+      danger: true,
+      icon: icons.trash,
+    });
     if (!ok) return;
     const index = drafts.findIndex((item) => item.key === draft.key);
     if (index >= 0) drafts.splice(index, 1);
@@ -1718,7 +1725,7 @@ export function renderDaily(root: HTMLElement, ctx: AppContext): void {
       } else if (action === 'edit') {
         openRefundEditFromView();
       } else if (action === 'delete-view') {
-        deleteViewedRefund();
+        void deleteViewedRefund();
       } else if (action === 'remove-attachment') {
         if (!refundState || refundState.mode !== 'edit') return;
         const attachmentId = actionBtn.dataset.attachmentId ?? '';
@@ -1857,7 +1864,14 @@ export function renderDaily(root: HTMLElement, ctx: AppContext): void {
       const entry = data.entries[chosen];
       if (!entry) return;
       const label = formatDateFull(chosen);
-      const ok = window.confirm(`Delete the daily summary for ${label}?\n\nThis can't be undone.`);
+      const ok = await confirmAction({
+        title: 'Delete this daily summary?',
+        message: `${label} will be removed permanently. This can’t be undone.`,
+        eyebrow: 'Daily summary',
+        confirmLabel: 'Delete summary',
+        danger: true,
+        icon: icons.trash,
+      });
       if (!ok) return;
       const receiptIds = entry.refunds.flatMap(refundReceiptIds);
       delete data.entries[chosen];

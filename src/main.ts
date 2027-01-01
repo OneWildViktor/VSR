@@ -16,6 +16,7 @@ import {
 import { startOfWeek, todayISO } from './dates';
 import { initAppUpdateHandler, showPendingUpdateAnimation } from './app-update';
 import { esc, isDialogBackdropClick } from './dom';
+import { confirmAction } from './confirm';
 import { icons } from './icons';
 import {
   deleteReceipts,
@@ -443,7 +444,19 @@ function initDriveConflictDialog(): void {
       fromDrive: true,
       modifiedTime: file.modifiedTime,
     });
-    if (confirmation && !window.confirm(confirmation)) return;
+    if (
+      confirmation &&
+      !(await confirmAction({
+        title: 'Restore Drive backup?',
+        message: confirmation,
+        eyebrow: 'Google Drive backup',
+        confirmLabel: 'Restore backup',
+        danger: true,
+        icon: icons.cloudDownload,
+      }))
+    ) {
+      return;
+    }
     if (!(await ctx.replaceData(imported.data, imported.receipts))) {
       showError('Could not replace this device’s data with the Drive backup.');
       return;

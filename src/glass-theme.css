@@ -75,6 +75,9 @@
   --glass-row-hover: rgba(217, 88, 36, 0.04);
   --glass-backdrop: rgba(12, 12, 14, 0.34);
   --glass-backdrop-blur: blur(8px);
+  --confirm-danger-bg: #b42318;
+  --confirm-danger-hover: #971c13;
+  --confirm-danger-fg: #ffffff;
 }
 
 :root[data-theme='dark'] {
@@ -128,6 +131,9 @@
   --glass-table-total-bg: rgba(255, 255, 255, 0.045);
   --glass-row-hover: rgba(255, 255, 255, 0.03);
   --glass-backdrop: rgba(0, 0, 0, 0.58);
+  --confirm-danger-bg: #b83b32;
+  --confirm-danger-hover: #c9483f;
+  --confirm-danger-fg: #ffffff;
 }
 
 /* Canvas */
@@ -672,8 +678,62 @@ h1,
 
 /* Footers and feedback */
 .connection-status {
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
-  backdrop-filter: blur(14px) saturate(1.2);
+  justify-content: flex-start;
+  gap: 10px;
+  width: max-content;
+  max-width: min(440px, calc(100vw - 24px));
+  padding: 10px 15px 12px 14px;
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  background: var(--glass-dialog-bg);
+  color: var(--ink);
+  box-shadow: var(--glass-shadow-soft);
+  font-weight: 560;
+  text-align: left;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+.connection-status::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--muted) 16%, transparent);
+}
+
+.connection-status[data-state='offline'],
+.connection-status[data-state='reconnected'] {
+  border-color: var(--glass-border);
+  background: var(--glass-dialog-bg);
+  color: var(--ink);
+}
+
+.connection-status[data-state='offline']::before {
+  background: var(--danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 16%, transparent);
+}
+
+.connection-status[data-state='reconnected']::before {
+  background: var(--positive);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--positive) 16%, transparent);
+}
+
+.connection-status-progress {
+  bottom: 4px;
+  height: 2px;
+  border-radius: 999px;
+  opacity: 0.55;
+}
+
+.connection-status[data-state='offline'] .connection-status-progress {
+  background: var(--danger);
+}
+
+.connection-status[data-state='reconnected'] .connection-status-progress {
+  background: var(--positive);
 }
 
 .update-animation {
@@ -699,8 +759,7 @@ h1,
 }
 
 .tour-card,
-.tutorial-flow-card,
-.tutorial-generating-panel {
+.tutorial-flow-card {
   border: 1px solid var(--glass-border);
   border-radius: 18px;
   background: var(--glass-dialog-bg);
@@ -709,6 +768,51 @@ h1,
     var(--glass-shadow);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
+}
+
+.drive-progress-panel {
+  border-radius: 18px;
+}
+
+.confirm-dialog {
+  width: min(420px, calc(100vw - 32px));
+}
+
+.confirm-dialog .backup-dialog-head {
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.confirm-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.confirm-dialog-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+
+.confirm-dialog-message {
+  white-space: pre-line;
+}
+
+.confirm-dialog-actions {
+  margin-top: 2px;
+}
+
+.btn.confirm-danger {
+  border-color: transparent;
+  background: var(--confirm-danger-bg);
+  color: var(--confirm-danger-fg);
+  box-shadow: var(--glass-primary-shadow);
+}
+
+.btn.confirm-danger:hover:not(:disabled) {
+  background: var(--confirm-danger-hover);
 }
 
 .section-modal::backdrop,
@@ -822,6 +926,7 @@ h1,
 }
 
 .tutorial-generating-overlay {
+  z-index: 95;
   background: var(--glass-backdrop);
   -webkit-backdrop-filter: var(--glass-backdrop-blur);
   backdrop-filter: var(--glass-backdrop-blur);

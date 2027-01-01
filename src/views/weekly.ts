@@ -1,4 +1,5 @@
 import type { AppContext } from '../app';
+import { confirmAction } from '../confirm';
 import { addDays, isDateInWeek, isValidISODate, startOfWeek, todayISO, weekDates } from '../dates';
 import { esc, guardDialogBackdrop, isDialogBackdropClick, parseNumberInput } from '../dom';
 import { currencySymbol, formatDayMedium, formatMoney, formatWeekRange } from '../format';
@@ -1293,7 +1294,7 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
     true,
   );
 
-  sectionModalBody.addEventListener('click', (event) => {
+  sectionModalBody.addEventListener('click', async (event) => {
     const target = event.target as HTMLElement;
     if (!weekEditable) {
       if (
@@ -1316,7 +1317,15 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
     const kind = removeBtn.dataset.removeEntry as EntryKind;
     const id = removeBtn.dataset.entryId ?? '';
     if (!ENTRY_META[kind] || !id) return;
-    if (!window.confirm(ENTRY_META[kind].removeQuestion)) return;
+    const confirmed = await confirmAction({
+      title: ENTRY_META[kind].removeQuestion,
+      message: 'This removes it from this week’s report.',
+      eyebrow: ENTRY_META[kind].eyebrow,
+      confirmLabel: 'Remove',
+      danger: true,
+      icon: icons.trash,
+    });
+    if (!confirmed) return;
     const report = ensureReport();
     if (kind === 'maintenance') {
       report.maintenance = report.maintenance.filter((entry) => entry.id !== id);

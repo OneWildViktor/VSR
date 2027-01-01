@@ -44,9 +44,56 @@ const replaceDriveBtn = document.querySelector<HTMLButtonElement>('#replace-driv
 const otherAccountBtn = document.querySelector<HTMLButtonElement>('#restore-other-account-btn')!;
 const startFreshBtn = document.querySelector<HTMLButtonElement>('#restore-start-fresh-btn')!;
 const offlineStartBtn = document.querySelector<HTMLButtonElement>('#offline-start-btn')!;
+const confirmDialog = document.querySelector<HTMLDialogElement>('#confirm-dialog')!;
+const confirmForm = document.querySelector<HTMLFormElement>('#confirm-form')!;
+const confirmEyebrow = document.querySelector<HTMLParagraphElement>('#confirm-dialog-eyebrow')!;
+const confirmTitle = document.querySelector<HTMLHeadingElement>('#confirm-dialog-title')!;
+const confirmMessage = document.querySelector<HTMLParagraphElement>('#confirm-dialog-message')!;
+const confirmCancelBtn = document.querySelector<HTMLButtonElement>('#confirm-cancel')!;
+const confirmSubmitBtn = document.querySelector<HTMLButtonElement>('#confirm-submit')!;
 
 let pendingBackup: DriveBackupFile | null = null;
 let openingTimer: number | undefined;
+let confirmResolve: ((confirmed: boolean) => void) | null = null;
+
+function settleConfirm(confirmed: boolean): void {
+  if (confirmDialog.open) confirmDialog.close();
+  const resolve = confirmResolve;
+  confirmResolve = null;
+  resolve?.(confirmed);
+}
+
+confirmCancelBtn.addEventListener('click', () => settleConfirm(false));
+confirmForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  settleConfirm(true);
+});
+confirmDialog.addEventListener('cancel', (event) => {
+  event.preventDefault();
+  settleConfirm(false);
+});
+confirmDialog.addEventListener('click', (event) => {
+  if (event.target === confirmDialog) settleConfirm(false);
+});
+
+function askConfirm(
+  title: string,
+  message: string,
+  confirmLabel: string,
+  eyebrow = 'Please confirm',
+): Promise<boolean> {
+  confirmEyebrow.textContent = eyebrow;
+  confirmTitle.textContent = title;
+  confirmMessage.textContent = message;
+  confirmSubmitBtn.textContent = confirmLabel;
+  return new Promise((resolve) => {
+    confirmResolve = resolve;
+    confirmDialog.showModal();
+    requestAnimationFrame(() => {
+      if (confirmDialog.open) confirmCancelBtn.focus();
+    });
+  });
+}
 
 function resetConnectButton(): void {
   button.disabled = false;
@@ -311,20 +358,20 @@ otherAccountBtn.addEventListener('click', () => {
 });
 
 startFreshBtn.addEventListener('click', () => {
-  if (
-    !window.confirm(
-      'Start fresh?\n\nThis will permanently delete the existing backup from your Google Drive, then let you set up new data.',
-    )
-  ) {
-    return;
-  }
-  restoreError.hidden = true;
-  restoreError.textContent = '';
-  otherAccountBtn.disabled = true;
-  startFreshBtn.disabled = true;
-  restoreSubmit.disabled = true;
-  setStatus('Deleting the old Google Drive backup…');
   void (async () => {
+    const confirmed = await askConfirm(
+      'Start fresh?',
+      'This will permanently delete the existing backup from your Google Drive, then let you set up new data.',
+      'Delete backup & start fresh',
+      'Google Drive backup',
+    );
+    if (!confirmed) return;
+    restoreError.hidden = true;
+    restoreError.textContent = '';
+    otherAccountBtn.disabled = true;
+    startFreshBtn.disabled = true;
+    restoreSubmit.disabled = true;
+    setStatus('Deleting the old Google Drive backup…');
     try {
       await deleteGoogleDriveBackups();
       await replaceDatabaseData(emptyData(), []);

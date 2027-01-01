@@ -18,16 +18,13 @@ function ensureOverlay(): void {
   el.setAttribute('aria-atomic', 'true');
   el.hidden = true;
   el.innerHTML = `<div class="drive-progress-panel">
-    <div class="drive-progress-visual" aria-hidden="true">
-      <span class="drive-progress-ring"></span>
-      <span class="drive-progress-ring"></span>
-      <span class="drive-progress-icon" id="drive-progress-icon"></span>
-      <span class="drive-progress-arrow drive-progress-arrow-1"></span>
-      <span class="drive-progress-arrow drive-progress-arrow-2"></span>
-      <span class="drive-progress-arrow drive-progress-arrow-3"></span>
+    <div class="drive-progress-head">
+      <span class="drive-progress-icon" id="drive-progress-icon" aria-hidden="true"></span>
+      <div class="drive-progress-copy">
+        <p class="drive-progress-title" id="drive-progress-title"></p>
+        <p class="drive-progress-hint" id="drive-progress-hint"></p>
+      </div>
     </div>
-    <p class="drive-progress-title" id="drive-progress-title"></p>
-    <p class="drive-progress-hint" id="drive-progress-hint"></p>
     <div class="drive-progress-track" aria-hidden="true"><span></span></div>
   </div>`;
   document.body.appendChild(el);
