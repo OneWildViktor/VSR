@@ -45,7 +45,7 @@ import {
 } from './cross-device-lock';
 import { acquireInstanceLock } from './instance-lock';
 import { markOnboardingSeen, startOnboardingTour, shouldShowOnboarding } from './onboarding';
-import { isOfflineMode } from './offline-mode';
+import { isOfflineMode, clearOfflineMode } from './offline-mode';
 import { collectExpiredAttachmentIds } from './retention';
 import { shouldShowSetupWizard, startSetupWizard } from './setup-wizard';
 import { collectReceiptIds, countWeeklyReports, emptyData, normalizeData } from './store';
@@ -879,7 +879,20 @@ async function bootstrap(): Promise<void> {
     startupOnboarding();
     return;
   }
-  if (offlineMode) document.body.classList.add('offline-mode');
+  let localSetupEntry = false;
+  if (offlineMode) {
+    const currentUrl = new URL(window.location.href);
+    if (currentUrl.searchParams.get('local') === '1') {
+      localSetupEntry = true;
+      currentUrl.searchParams.delete('local');
+      window.history.replaceState(
+        null,
+        '',
+        `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`,
+      );
+    }
+    document.body.classList.add('offline-mode');
+  }
   let showConnectionOfflineBanner = false;
   if (!offlineMode) {
     const driveConnection = await verifyDriveAccess();
@@ -904,6 +917,11 @@ async function bootstrap(): Promise<void> {
   } catch (error) {
     console.error(error);
     loadErrorMessage = 'Could not open the local database. Your data cannot be loaded or saved.';
+  }
+  if (offlineMode && !localSetupEntry && shouldShowSetupWizard(data.settings)) {
+    clearOfflineMode();
+    window.location.replace(new URL('./connect.html?choose=1', window.location.href).toString());
+    return;
   }
   applyTheme(data.settings.theme);
   watchSystemTheme(() => data.settings.theme);

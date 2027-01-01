@@ -101,15 +101,15 @@ function openRestoreChoiceDialog(): void {
   });
 }
 
-function goToApp(delay = 0): void {
+function goToApp(delay = 0, target = './index.html'): void {
   clearTutorialMode();
   window.clearTimeout(openingTimer);
   if (delay > 0) {
     openingTimer = window.setTimeout(() => {
-      window.location.replace('./index.html');
+      window.location.replace(target);
     }, delay);
   } else {
-    window.location.replace('./index.html');
+    window.location.replace(target);
   }
 }
 
@@ -267,7 +267,7 @@ offlineStartBtn.addEventListener('click', () => {
   offlineStartBtn.disabled = true;
   offlineStartBtn.textContent = 'Opening…';
   setStatus('Data stays on this device and automatic backups are off.');
-  goToApp(250);
+  goToApp(250, './index.html?local=1');
 });
 
 keepLocalBtn.addEventListener('click', () => {

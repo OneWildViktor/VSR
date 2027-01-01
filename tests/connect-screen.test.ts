@@ -152,4 +152,14 @@ describe('backups overlay', () => {
     expect(mainScript).toContain('localOnlyBtn.outerHTML =');
     expect(mainScript).toContain("showConnectionStatus('Connected to Google Drive')");
   });
+
+  it('returns incomplete local setup back to login on refresh or reopen', () => {
+    expect(connectScript).toContain("goToApp(250, './index.html?local=1')");
+    expect(mainScript).toContain("currentUrl.searchParams.get('local') === '1'");
+    expect(mainScript).toContain('shouldShowSetupWizard(data.settings)');
+    expect(mainScript).toContain('clearOfflineMode();');
+    expect(mainScript).toContain(
+      "window.location.replace(new URL('./connect.html?choose=1', window.location.href).toString());",
+    );
+  });
 });

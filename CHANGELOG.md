@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.13.37-beta] - 2027-01-01
+
+### Fixed
+
+- Local session setup now returns to the login screen if refreshed or reopened before the setup wizard is completed; only the initial Local session only entry passes the one-time local setup flag.
+
 ## [4.13.36-beta] - 2027-01-01
 
 ### Changed
