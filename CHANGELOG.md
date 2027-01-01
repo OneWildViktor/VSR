@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.14.2-beta] - 2027-01-01
+
+### Added
+
+- Added the **beta** label beside the login screen title, matching the in-app header.
+
 ## [4.14.1-beta] - 2027-01-01
 
 ### Fixed

@@ -51,7 +51,12 @@ describe('start screen', () => {
   it('uses the About-style hero and moves legal links outside the card', () => {
     expect(connect).not.toContain('<h1>Get started</h1>');
     expect(connect).not.toContain('Get started ·');
-    expect(connect).toContain('<h1 class="hero-title">Vik’s Store Report</h1>');
+    expect(connect).toContain(
+      '<h1 class="hero-title">Vik’s Store Report<sup class="hero-beta">beta</sup></h1>',
+    );
+    const heroBetaRule = connect.match(/\.hero-beta\s*\{[^}]*\}/s)?.[0] ?? '';
+    expect(heroBetaRule).toContain('vertical-align: super');
+    expect(heroBetaRule).toContain('color: var(--brand-strong)');
     expect(connect).toContain('Shop report generator');
     expect(connect.indexOf('</main>')).toBeLessThan(connect.indexOf('<footer class="legal-links">'));
   });
