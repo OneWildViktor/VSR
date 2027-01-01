@@ -2,6 +2,12 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.14.1-beta] - 2027-01-01
+
+### Fixed
+
+- Report generation now finishes any pending Google Drive backup and uploads the PDF to Drive before showing the report download dialog, under a single **Generating report** progress panel.
+
 ## [4.14.0-beta] - 2027-01-01
 
 ### Changed

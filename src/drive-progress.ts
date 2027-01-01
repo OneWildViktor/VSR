@@ -1,6 +1,6 @@
 import { icons } from './icons';
 
-export type DriveProgressMode = 'backup' | 'restore' | 'done';
+export type DriveProgressMode = 'backup' | 'restore' | 'report' | 'done';
 
 let overlay: HTMLDialogElement | null = null;
 let titleEl: HTMLParagraphElement | null = null;
@@ -45,11 +45,17 @@ export function setDriveProgressContent(
   titleEl.textContent = title;
   hintEl.textContent = hint;
   iconEl.innerHTML =
-    mode === 'backup' ? icons.cloud : mode === 'restore' ? icons.cloudDownload : icons.check;
+    mode === 'backup'
+      ? icons.cloud
+      : mode === 'restore'
+        ? icons.cloudDownload
+        : mode === 'report'
+          ? icons.report
+          : icons.check;
 }
 
 export function showDriveProgress(
-  mode: 'backup' | 'restore',
+  mode: 'backup' | 'restore' | 'report',
   title: string,
   hint: string,
   target?: HTMLElement,

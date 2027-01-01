@@ -29,6 +29,21 @@ describe('consistent overlays', () => {
     expect(preview).toContain('tutorial-generating-overlay');
   });
 
+  it('waits for backup and Drive report upload before enabling the report download dialog', () => {
+    expect(driveProgress).toContain("mode: 'backup' | 'restore' | 'report'");
+    expect(driveProgress).toContain('icons.report');
+    expect(preview).toContain("showDriveProgress(\n          'report',\n          'Generating report'");
+    expect(preview).not.toContain('showDriveProgressDone');
+    expect(preview).not.toContain('Backing up your data');
+    expect(preview).not.toContain('void uploadReportToDrive(');
+    const uploadIndex = preview.indexOf('await uploadReportToDrive(');
+    const linkIndex = preview.indexOf('reportDownloadLink.href = reportPdfUrl;');
+    const dialogIndex = preview.indexOf('reportDialog.showModal()');
+    expect(uploadIndex).toBeGreaterThan(-1);
+    expect(linkIndex).toBeGreaterThan(uploadIndex);
+    expect(dialogIndex).toBeGreaterThan(linkIndex);
+  });
+
   it('replaces native browser confirm prompts with the shared glass dialog', () => {
     expect(confirmSource).toContain('export function confirmAction');
     expect(confirmSource).toContain('backup-dialog confirm-dialog');

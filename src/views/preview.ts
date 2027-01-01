@@ -13,8 +13,8 @@ import { hasKnownDriveConnection, uploadReportToDrive } from '../google-drive';
 import { isOfflineMode } from '../offline-mode';
 import {
   hideDriveProgress,
+  setDriveProgressContent,
   showDriveProgress,
-  showDriveProgressDone,
 } from '../drive-progress';
 import {
   formatCompactMoney,
@@ -1054,7 +1054,6 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
   guardDialogBackdrop(encryptionDialog);
 
   let reportPdfUrl: string | null = null;
-  let driveReportUploadId = 0;
 
   const closeReportDialog = (): void => {
     if (reportDialog.open) reportDialog.close();
@@ -1114,32 +1113,28 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
     try {
       if (tutorialMode) {
         if (tutorialGenerating) tutorialGenerating.hidden = false;
-      } else if (
+      } else {
+        showDriveProgress(
+          'report',
+          'Generating report',
+          driveConnected ? 'Building and saving your PDF report…' : 'Building your PDF report…',
+        );
+      }
+
+      if (
+        !tutorialMode &&
         shouldBackUpBeforeReport(getDriveState(), {
           offline: offlineMode,
           tutorial: tutorialMode,
           hasPassword: ctx.data.settings.pdfPassword.trim() !== '',
         })
       ) {
-        showDriveProgress(
-          'backup',
-          'Backing up your data',
-          'Creating a fresh encrypted Google Drive backup before generating your report…',
-        );
         try {
           const result = await backupToDriveNow({ allowUpdate: false });
           if (result === 'restored') return;
           if (result === 'paused' && isCrossDeviceLocked()) return;
-          if (result === 'uploaded') {
-            await showDriveProgressDone(
-              'Data backed up',
-              'Your latest data has just been backed up to Google Drive.',
-            );
-          }
         } catch (error) {
           console.error(error);
-        } finally {
-          hideDriveProgress();
         }
       }
 
@@ -1180,35 +1175,46 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
       const filename = weeklyReportFilename(ctx.data, weekStart);
       if (reportPdfUrl) URL.revokeObjectURL(reportPdfUrl);
       reportPdfUrl = createBinaryFileUrl(bytes, 'application/pdf');
+
+      let driveReportStatus: { tone: 'success' | 'error'; text: string } | null = null;
+      if (driveConnected) {
+        if (!tutorialMode) {
+          setDriveProgressContent(
+            'report',
+            'Generating report',
+            'Saving your report to Google Drive…',
+          );
+        }
+        try {
+          await uploadReportToDrive(filename, bytes);
+          driveReportStatus = {
+            tone: 'success',
+            text: 'Saved to Google Drive in “VSR Backups / Saved reports”.',
+          };
+        } catch (error) {
+          console.error(error);
+          driveReportStatus = {
+            tone: 'error',
+            text: `Could not save to Google Drive: ${
+              error instanceof Error ? error.message : 'please try again.'
+            } Download the PDF below instead.`,
+          };
+        }
+      }
+
       reportDetails.textContent = `${filename} was generated. Download it below.`;
       reportDownloadLink.href = reportPdfUrl;
       reportDownloadLink.download = filename;
-      const uploadId = ++driveReportUploadId;
       reportDriveStatus.hidden = true;
       reportDriveStatus.textContent = '';
       reportDriveStatus.removeAttribute('data-tone');
-      if (driveConnected) {
+      if (driveReportStatus) {
         reportDriveStatus.hidden = false;
-        reportDriveStatus.dataset.tone = 'busy';
-        reportDriveStatus.textContent = 'Saving a copy to Google Drive…';
-        void uploadReportToDrive(filename, bytes).then(
-          () => {
-            if (uploadId !== driveReportUploadId || !reportDriveStatus.isConnected) return;
-            reportDriveStatus.dataset.tone = 'success';
-            reportDriveStatus.textContent =
-              'Saved to Google Drive in “VSR Backups / Saved reports”.';
-          },
-          (error) => {
-            console.error(error);
-            if (uploadId !== driveReportUploadId || !reportDriveStatus.isConnected) return;
-            reportDriveStatus.dataset.tone = 'error';
-            reportDriveStatus.textContent = `Could not save to Google Drive: ${
-              error instanceof Error ? error.message : 'please try again.'
-            } Download the PDF below instead.`;
-          },
-        );
+        reportDriveStatus.dataset.tone = driveReportStatus.tone;
+        reportDriveStatus.textContent = driveReportStatus.text;
       }
       if (root.isConnected && !reportDialog.open) {
+        if (!tutorialMode) hideDriveProgress();
         reportDialog.showModal();
         document.body.classList.add('modal-open');
       }
@@ -1219,6 +1225,7 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
       );
     } finally {
       if (tutorialGenerating) tutorialGenerating.hidden = true;
+      if (!tutorialMode) hideDriveProgress();
       if (generateBtn.isConnected) {
         generateBtn.disabled = false;
         generateBtn.classList.remove('is-busy');
