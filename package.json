@@ -12,6 +12,7 @@
     "preview": "vite preview --host",
     "start": "vite preview --host",
     "test": "vitest run",
+    "test:security": "SECURITY_AUDIT=1 vitest run tests/security-audit.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
