@@ -28,12 +28,10 @@ import {
   restoreDriveBackupBytes,
   scheduleAutoBackup,
 } from './drive-backup';
-import { DRIVE_BACKUP_FOLDER } from './drive-config';
 import {
   deleteGoogleDriveBackups,
   hasKnownDriveConnection,
   type DriveBackupInfo,
-  type DrivePresence,
 } from './google-drive';
 import { clearOfflineMode, isOfflineMode } from './offline-mode';
 import { saveBinaryFile } from './platform';
@@ -110,13 +108,6 @@ export function buildRestorePrompt(
       : null;
   }
   return buildRestoreConfirmation(currentData, currentReceipts.length, imported, source);
-}
-
-export function drivePresenceMessage(presence: DrivePresence | null | undefined): string {
-  const other = presence?.otherDevices ?? 0;
-  if (other <= 0) return '';
-  const devices = pluralize(other, 'other device', 'other devices');
-  return `This Google account is also signed in on ${devices}. Only one device can be active at a time.`;
 }
 
 function hasLocalContentData(data: AppData): boolean {
@@ -660,12 +651,10 @@ function initBackupOverlayContent(
     } else if (autoTime) {
       statusText = `Backed up ${esc(autoTime)}.`;
     } else {
-      statusText = 'Automatic backups start after your next change.';
+      statusText = 'No backup yet';
     }
-    const presenceNote = drivePresenceMessage(state.presence);
     driveCard.innerHTML = `<h3>Google Drive</h3>
-      <p class="backup-block-hint">Connected — backups are saved in “${esc(DRIVE_BACKUP_FOLDER)}”. ${statusText}</p>
-      ${presenceNote ? `<p class="backup-block-hint">${esc(presenceNote)}</p>` : ''}
+      <p class="backup-block-hint">${statusText}</p>
       <div class="backup-actions">
         <div class="backup-action">
           <button type="button" class="btn ghost" id="drive-backup-btn">${icons.upload}<span>Back up now</span></button>

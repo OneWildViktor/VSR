@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   addDays,
+  clampToCurrentWeek,
+  currentWeekStart,
   isDateInWeek,
+  isFutureWeek,
   isValidISODate,
   parseISODate,
   startOfWeek,
@@ -68,5 +71,35 @@ describe('date helpers', () => {
     expect(isDateInWeek('2026-12-27', '2026-12-21')).toBe(true);
     expect(isDateInWeek('2026-12-28', '2026-12-21')).toBe(false);
     expect(isDateInWeek('2026-12-20', '2026-12-21')).toBe(false);
+  });
+
+  it('finds the current week start for Monday and Sunday starts', () => {
+    // Saturday 2 Jan 2027
+    expect(currentWeekStart(1, '2027-01-02')).toBe('2026-12-28');
+    expect(currentWeekStart(0, '2027-01-02')).toBe('2026-12-27');
+    // Sunday 3 Jan 2027 ends the Monday-based week and starts the Sunday-based week
+    expect(currentWeekStart(1, '2027-01-03')).toBe('2026-12-28');
+    expect(currentWeekStart(0, '2027-01-03')).toBe('2027-01-03');
+    expect(currentWeekStart(1, '2027-01-04')).toBe('2027-01-04');
+  });
+
+  it('detects future weeks relative to the week containing today', () => {
+    const today = '2027-01-02';
+    // Monday-based: Sun 3 Jan still belongs to the current week.
+    expect(isFutureWeek('2027-01-02', 1, today)).toBe(false);
+    expect(isFutureWeek('2027-01-03', 1, today)).toBe(false);
+    expect(isFutureWeek('2027-01-04', 1, today)).toBe(true);
+    expect(isFutureWeek('2026-12-27', 1, today)).toBe(false);
+    // Sunday-based: Sat 2 Jan is the last day; Sun 3 Jan is the next week.
+    expect(isFutureWeek('2027-01-02', 0, today)).toBe(false);
+    expect(isFutureWeek('2027-01-03', 0, today)).toBe(true);
+  });
+
+  it('clamps future-week dates to today and leaves others unchanged', () => {
+    const today = '2027-01-02';
+    expect(clampToCurrentWeek('2026-12-15', 1, today)).toBe('2026-12-15');
+    expect(clampToCurrentWeek('2027-01-03', 1, today)).toBe('2027-01-03');
+    expect(clampToCurrentWeek('2027-01-04', 1, today)).toBe(today);
+    expect(clampToCurrentWeek('2027-01-03', 0, today)).toBe(today);
   });
 });

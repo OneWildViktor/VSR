@@ -50,6 +50,25 @@ describe('app glass theme', () => {
     expect(styles).toMatch(/\.about-dialog\s*\{[^}]*--ink:\s*#211b18;/s);
   });
 
+  it('keeps the preview summary hero light in light mode and dark in dark mode', () => {
+    expect(styles).toMatch(
+      /^\.summary-strip\s*\{[^}]*color:\s*var\(--ink\);[^}]*linear-gradient\(135deg, #ffffff 0%, #fdf8f4 55%, #fff1e7 100%\);/ms,
+    );
+    expect(styles).toMatch(
+      /\.summary-label,\s*\.summary-meta dt\s*\{\s*color:\s*var\(--muted\);/s,
+    );
+    expect(styles).toMatch(/\.delta-pill\.up\s*\{[^}]*color:\s*var\(--positive\);/s);
+    expect(styles).toMatch(/\.delta-pill\.down\s*\{[^}]*color:\s*var\(--danger\);/s);
+    expect(styles).toMatch(
+      /:root\[data-theme='dark'\] \.summary-strip\s*\{[^}]*linear-gradient\(135deg, #161617 0%, #1c1c1e 60%, #252527 100%\);/s,
+    );
+    expect(styles).toMatch(
+      /:root\[data-theme='dark'\] \.summary-label,\s*:root\[data-theme='dark'\] \.summary-meta dt\s*\{\s*color:\s*rgba\(255, 255, 255, 0\.62\);/s,
+    );
+    expect(styles).toMatch(/:root\[data-theme='dark'\] \.delta-pill\.up\s*\{[^}]*color:\s*#b9edcd;/s);
+    expect(styles).toMatch(/:root\[data-theme='dark'\] \.delta-pill\.down\s*\{[^}]*color:\s*#fca5a5;/s);
+  });
+
   it('uses the same app icon artwork across branding surfaces', () => {
     const about = readFileSync(new URL('../src/about.ts', import.meta.url), 'utf8');
     const appUpdate = readFileSync(new URL('../src/app-update.ts', import.meta.url), 'utf8');

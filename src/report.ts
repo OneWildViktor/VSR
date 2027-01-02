@@ -1357,7 +1357,7 @@ export async function buildWeeklyReportPdf(
         top += 8;
         ensureSpace(4 + missingCashDates.length * 12.5 + 4);
         for (const date of missingCashDates) {
-          drawText(page, `${formatPdfDay(date)} — cash reconciliation missing (expected on definitive report).`, {
+          drawText(page, `${formatPdfDay(date)} — cash reconciliation missing.`, {
             x: MARGIN + 4,
             baseline: top + 8.6,
             size: 8.2,
@@ -1386,7 +1386,7 @@ export async function buildWeeklyReportPdf(
         const stripH = 27;
         if (top + stripH > CONTENT_BOTTOM) addContinuationPage();
         topRoundRect(page, MARGIN, top, CONTENT_W, stripH, 10, C.white, C.line, 0.8);
-        drawText(page, 'G4S weekly collection', {
+        drawText(page, 'Courier cash collection', {
           x: MARGIN + 12,
           baseline: top + 16.5,
           size: 8.4,
@@ -1450,7 +1450,7 @@ export async function buildWeeklyReportPdf(
           });
         }
         g4sReceiptLink = { page, ...thumbLinkRect };
-        drawText(page, 'G4S weekly collection', {
+        drawText(page, 'Courier cash collection', {
           x: MARGIN + 12,
           baseline: top + 14.5,
           size: 6.8,
@@ -1763,8 +1763,7 @@ export async function buildWeeklyReportPdf(
     const sicknessBlocks = sicknessEntries.map((item) => {
       const cover = item.coverDetails.trim();
       const coverLines = cover ? wrapText(cover, fonts.regular, 9.2, CONTENT_W - 12) : [];
-      const blockHeight =
-        26 + (coverLines.length > 0 ? 11 + coverLines.length * 13.2 : 0);
+      const blockHeight = 26 + coverLines.length * 13.2;
       return { item, coverLines, blockHeight };
     });
     const legacyLines = sicknessLegacy
@@ -1818,14 +1817,6 @@ export async function buildWeeklyReportPdf(
       });
       top += 16;
       if (coverLines.length > 0) {
-        drawText(page, 'How the shift was covered', {
-          x: MARGIN + 12,
-          baseline: top + 7.2,
-          size: 6.6,
-          font: fonts.bold,
-          color: C.muted,
-        });
-        top += 11;
         for (const line of coverLines) {
           if (top + 13.2 > CONTENT_BOTTOM) addContinuationPage();
           drawText(page, line, {
@@ -2645,7 +2636,7 @@ export async function buildWeeklyReportPdf(
       addContinuationPage();
       top += 22;
       ensureSpace(21 + 120);
-      top = sectionHeading('Appendix: G4S weekly collection', top);
+      top = sectionHeading('Appendix: Courier cash collection', top);
       g4sAppendixTarget = { page, top };
       const g4sImage =
         g4sCollection.receiptId !== null
@@ -2656,7 +2647,7 @@ export async function buildWeeklyReportPdf(
         [g4sImage],
         isAttachmentExpired(g4sDate, today)
           ? EXPIRED_ATTACHMENT_MESSAGE
-          : 'G4S receipt image unavailable',
+          : 'Courier receipt image unavailable',
       );
     }
   }

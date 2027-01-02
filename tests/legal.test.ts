@@ -41,6 +41,9 @@ describe('legal pages', () => {
     expect(flat(privacy)).toContain('VSR Backups');
     expect(flat(privacy)).toContain('Saved reports');
     expect(flat(privacy)).toContain('14 weeks or older are automatically deleted');
+    expect(flat(privacy)).toContain('Courier cash collection details');
+    expect(flat(privacy)).toContain('courier cash collections');
+    expect(privacy).not.toContain('G4S');
     expect(flat(privacy)).toContain('No encryption');
     expect(flat(privacy)).not.toContain('is not uploaded to Google Drive');
     expect(flat(privacy)).not.toContain('report-snapshots');
@@ -122,6 +125,8 @@ describe('legal pages', () => {
     expect(flat(terms)).toContain('VSR Backups');
     expect(flat(terms)).toContain('Saved reports');
     expect(flat(terms)).toContain('14 weeks or older are automatically deleted');
+    expect(flat(terms)).toContain('courier cash collections');
+    expect(terms).not.toContain('G4S');
     expect(flat(terms)).toContain('No encryption');
     expect(flat(terms)).not.toContain('report-snapshots');
     for (const internal of [

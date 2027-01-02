@@ -9,17 +9,22 @@ export interface MoneyOptions {
   maximumFractionDigits?: number;
 }
 
-function isValidCurrency(currency: string): boolean {
-  if (!/^[A-Za-z]{3}$/.test(currency)) return false;
-  try {
-    const resolved = new Intl.NumberFormat('en-US', { style: 'currency', currency }).resolvedOptions();
-    return resolved.currency === currency.toUpperCase();
-  } catch {
-    return false;
-  }
+export const SUPPORTED_CURRENCIES = ['GBP', 'USD', 'EUR'] as const;
+export type SupportedCurrency = (typeof SUPPORTED_CURRENCIES)[number];
+export const DEFAULT_CURRENCY: SupportedCurrency = 'GBP';
+
+export function isSupportedCurrency(value: string): value is SupportedCurrency {
+  return (SUPPORTED_CURRENCIES as readonly string[]).includes(value);
 }
 
-export { isValidCurrency };
+/** Trim/uppercase supported values; anything else falls back to GBP. */
+export function normalizeCurrency(value: unknown): SupportedCurrency {
+  if (typeof value === 'string') {
+    const code = value.trim().toUpperCase();
+    if (isSupportedCurrency(code)) return code;
+  }
+  return DEFAULT_CURRENCY;
+}
 
 export function currencySymbol(currency: string, locale = DEFAULT_LOCALE): string {
   try {

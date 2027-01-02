@@ -1,20 +1,14 @@
 import type { AppContext } from '../app';
 import { startOfWeek, todayISO } from '../dates';
 import { esc } from '../dom';
-import { isValidCurrency } from '../format';
+import { SUPPORTED_CURRENCIES, isSupportedCurrency, normalizeCurrency } from '../format';
 import { icons } from '../icons';
 import type { WeekStartDay } from '../types';
-
-const CURRENCY_CODES = [
-  'GBP', 'USD', 'EUR', 'CAD', 'AUD', 'NZD', 'JPY', 'CNY', 'INR', 'CHF',
-  'SEK', 'NOK', 'DKK', 'PLN', 'CZK', 'HUF', 'RON', 'ZAR', 'BRL', 'MXN',
-  'SGD', 'HKD', 'AED', 'SAR', 'TRY', 'KRW', 'MYR', 'PHP', 'IDR', 'THB',
-  'VND', 'ILS', 'CLP', 'COP', 'PEN', 'ARS',
-];
 
 export function renderSettings(root: HTMLElement, ctx: AppContext): void {
   const { data } = ctx;
   const settings = data.settings;
+  const currentCurrency = normalizeCurrency(settings.currency);
 
   root.innerHTML = `
     <section class="page-head">
@@ -28,27 +22,27 @@ export function renderSettings(root: HTMLElement, ctx: AppContext): void {
             <span class="icon-tile" aria-hidden="true">${icons.store}</span>
             <div>
               <h2>Store details</h2>
-              <p class="muted">Shown at the top of every weekly report.</p>
             </div>
           </div>
 
           <div class="form-stack">
             <div class="field">
-              <label for="s-store">Store name <span class="label-note">required</span></label>
+              <label for="s-store">Store name</label>
               <input class="input" id="s-store" name="storeName" type="text" maxlength="120" placeholder="e.g. Riverside Books &amp; Coffee" value="${esc(settings.storeName)}">
             </div>
             <div class="field">
-              <label for="s-manager">Manager name <span class="label-note">required</span></label>
+              <label for="s-manager">Manager name</label>
               <input class="input" id="s-manager" name="managerName" type="text" maxlength="120" placeholder="e.g. Alex Morgan" value="${esc(settings.managerName)}">
             </div>
             <div class="field-grid">
               <div class="field">
                 <label for="s-currency">Currency</label>
-                <input class="input upper" id="s-currency" name="currency" type="text" maxlength="3" autocapitalize="characters" spellcheck="false" placeholder="GBP" value="${esc(settings.currency)}" list="currency-list">
-                <datalist id="currency-list">
-                  ${CURRENCY_CODES.map((code) => `<option value="${code}"></option>`).join('')}
-                </datalist>
-                <p class="field-hint">Three-letter ISO code, e.g. GBP, USD or EUR.</p>
+                <select class="input" id="s-currency" name="currency">
+                  ${SUPPORTED_CURRENCIES.map(
+                    (code) =>
+                      `<option value="${code}"${currentCurrency === code ? ' selected' : ''}>${code}</option>`,
+                  ).join('')}
+                </select>
               </div>
               <div class="field">
                 <label for="s-weekstart">Week starts on</label>
@@ -61,12 +55,12 @@ export function renderSettings(root: HTMLElement, ctx: AppContext): void {
             </div>
             <div class="store-deposits">
               <h3>Cash deposits</h3>
-              <p class="field-hint">Post Office deposits are always available on each daily summary. Turn on G4S if your store also has a weekly courier collection.</p>
+              <p class="field-hint">Post Office deposits are always available on each daily summary. Turn on courier cash collection if a courier collects cash from your store each week.</p>
               <label class="check-card" for="s-g4s">
                 <input type="checkbox" id="s-g4s" ${settings.g4sEnabled ? 'checked' : ''}>
                 <span>
-                  <strong>G4S weekly collection</strong>
-                  <small>Adds a G4S collection field to the weekly report. Collected once a week by courier.</small>
+                  <strong>Courier cash collection</strong>
+                  <small>Adds a weekly courier cash collection field to the weekly report.</small>
                 </span>
               </label>
             </div>
@@ -95,36 +89,17 @@ export function renderSettings(root: HTMLElement, ctx: AppContext): void {
       </div>
 
       <p class="form-error" id="settings-error" role="alert" hidden></p>
-
-      <div class="form-actions settings-save-status">
-        <span class="save-state" id="settings-save-state" aria-live="polite">Saved automatically</span>
-        <span class="hint">Changes save as you edit them.</span>
-      </div>
     </form>
   `;
 
   const form = root.querySelector<HTMLFormElement>('#settings-form')!;
   const storeInput = root.querySelector<HTMLInputElement>('#s-store')!;
   const managerInput = root.querySelector<HTMLInputElement>('#s-manager')!;
-  const currencyInput = root.querySelector<HTMLInputElement>('#s-currency')!;
+  const currencySelect = root.querySelector<HTMLSelectElement>('#s-currency')!;
   const weekStartSelect = root.querySelector<HTMLSelectElement>('#s-weekstart')!;
   const g4sInput = root.querySelector<HTMLInputElement>('#s-g4s')!;
   const themeSelect = root.querySelector<HTMLSelectElement>('#s-theme')!;
   const errorEl = root.querySelector<HTMLParagraphElement>('#settings-error')!;
-  const saveState = root.querySelector<HTMLSpanElement>('#settings-save-state')!;
-
-  let savedTimer: number | undefined;
-
-  const flashSaved = (): void => {
-    saveState.textContent = 'Saved';
-    saveState.classList.add('is-saved');
-    window.clearTimeout(savedTimer);
-    savedTimer = window.setTimeout(() => {
-      if (!saveState.isConnected) return;
-      saveState.textContent = 'Saved automatically';
-      saveState.classList.remove('is-saved');
-    }, 1600);
-  };
 
   const clearFormError = (): void => {
     if (errorEl.hidden) return;
@@ -154,7 +129,7 @@ export function renderSettings(root: HTMLElement, ctx: AppContext): void {
 
     const storeName = storeInput.value.trim().slice(0, 120);
     const managerName = managerInput.value.trim().slice(0, 120);
-    const currency = currencyInput.value.trim().toUpperCase();
+    const currency = currencySelect.value;
 
     if (!storeName) {
       showFormError('Enter a store name.', storeInput, false);
@@ -164,12 +139,8 @@ export function renderSettings(root: HTMLElement, ctx: AppContext): void {
       showFormError('Enter a manager name.', managerInput, false);
       return;
     }
-    if (!isValidCurrency(currency)) {
-      showFormError(
-        'Enter a valid three-letter currency code, like GBP, USD or EUR.',
-        currencyInput,
-        false,
-      );
+    if (!isSupportedCurrency(currency)) {
+      showFormError('Choose GBP, USD or EUR.', currencySelect, false);
       return;
     }
 
@@ -194,7 +165,7 @@ export function renderSettings(root: HTMLElement, ctx: AppContext): void {
     }
 
     void ctx.save().then((ok) => {
-      if (ok) flashSaved();
+      if (ok) window.dispatchEvent(new CustomEvent('vsr-settings-saved'));
     });
   };
 
@@ -203,9 +174,7 @@ export function renderSettings(root: HTMLElement, ctx: AppContext): void {
     persistSettings();
   });
 
-  form.addEventListener('change', (event) => {
-    const target = event.target as HTMLElement;
-    if (target === currencyInput) currencyInput.value = currencyInput.value.trim().toUpperCase();
+  form.addEventListener('change', () => {
     persistSettings();
   });
 

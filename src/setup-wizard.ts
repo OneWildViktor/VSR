@@ -29,13 +29,13 @@ export interface SetupWizardOptions {
   tutorial?: { onSkip: () => void };
 }
 
-const TUTORIAL_STEP_LABELS = ['Store', 'Store manager', 'PDF & backups', 'G4S'];
+const TUTORIAL_STEP_LABELS = ['Store', 'Store manager', 'PDF & backups', 'Courier cash collection'];
 
 const TUTORIAL_COPY = [
   'This is your store name — it appears at the top of every weekly report. We’ll use “Riverside Books & Coffee”.',
   'Next, your name and surname — this appears as “Prepared by” on reports. We’ll use “Vikram Patel”.',
   'Set an encryption password for PDFs and backups. For this tutorial it is shown in plain text and set to “1234”.',
-  'Finally, choose whether your store uses G4S weekly cash collection. For this tutorial, Yes is selected.',
+  'Finally, choose whether your store uses weekly courier cash collection. For this tutorial, Yes is selected.',
 ];
 
 interface WizardStep {
@@ -74,18 +74,18 @@ const STEPS: WizardStep[] = [
     </div>`,
   },
   {
-    eyebrow: 'Step 4 of 4 · G4S',
-    title: 'Does your store use G4S?',
-    body: 'G4S collects cash in a weekly courier collection. Post Office deposits are always available on daily summaries.',
+    eyebrow: 'Step 4 of 4 · Courier cash collection',
+    title: 'Does your store use courier cash collection?',
+    body: 'Courier cash collection means a courier collects your cash once a week. Post Office deposits are always available on daily summaries.',
     fieldsHtml: (_values, g4sChoice) => `<fieldset class="setup-deposit-fieldset">
-      <legend class="sr-only">Does your store use G4S?</legend>
+      <legend class="sr-only">Does your store use courier cash collection?</legend>
       <label class="check-card" for="setup-g4s-yes">
         <input type="radio" id="setup-g4s-yes" name="setup-g4s" value="yes"${g4sChoice === 'yes' ? ' checked' : ''}>
-        <span><strong>Yes</strong><small>Weekly cash collection by G4S courier.</small></span>
+        <span><strong>Yes</strong><small>Weekly cash collection by courier.</small></span>
       </label>
       <label class="check-card" for="setup-g4s-no">
         <input type="radio" id="setup-g4s-no" name="setup-g4s" value="no"${g4sChoice === 'no' ? ' checked' : ''}>
-        <span><strong>No</strong><small>No G4S weekly collection.</small></span>
+        <span><strong>No</strong><small>No weekly courier cash collection.</small></span>
       </label>
     </fieldset>`,
   },

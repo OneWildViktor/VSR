@@ -131,8 +131,13 @@ window.addEventListener('vsr-app-notice', (event) => {
   showTransientAppNotice(message);
 });
 
+window.addEventListener('vsr-settings-saved', () => {
+  showSettingsSavedStatus();
+});
+
 let appNoticeTimer: number | undefined;
 let connectionStatusTimer: number | undefined;
+let offlineConnectionMessage: string | null = null;
 let redirectingToConnect = false;
 
 window.addEventListener('vsr-drive-auth-required', () => {
@@ -823,6 +828,7 @@ function showConnectionOffline(message: string): void {
   const progress = document.querySelector<HTMLSpanElement>('.connection-status-progress');
   if (!banner || !text || !progress) return;
   clearConnectionStatusTimer();
+  offlineConnectionMessage = message;
   text.textContent = message;
   banner.dataset.state = 'offline';
   banner.hidden = false;
@@ -831,12 +837,13 @@ function showConnectionOffline(message: string): void {
   progress.style.animation = '';
 }
 
-function showConnectionStatus(message: string): void {
+function showConnectionStatus(message: string, preserveOffline = false): void {
   const banner = document.querySelector<HTMLDivElement>('#connection-status');
   const text = document.querySelector<HTMLSpanElement>('#connection-status-text');
   const progress = document.querySelector<HTMLSpanElement>('.connection-status-progress');
   if (!banner || !text || !progress) return;
   clearConnectionStatusTimer();
+  if (!preserveOffline) offlineConnectionMessage = null;
   text.textContent = message;
   banner.dataset.state = 'reconnected';
   banner.hidden = false;
@@ -845,12 +852,17 @@ function showConnectionStatus(message: string): void {
   progress.style.animation = '';
   connectionStatusTimer = window.setTimeout(() => {
     connectionStatusTimer = undefined;
-    banner.hidden = true;
+    if (offlineConnectionMessage) showConnectionOffline(offlineConnectionMessage);
+    else banner.hidden = true;
   }, 2000);
 }
 
 function showConnectionReconnected(): void {
   showConnectionStatus('Reconnected');
+}
+
+function showSettingsSavedStatus(): void {
+  showConnectionStatus('Changes saved', true);
 }
 
 window.addEventListener('hashchange', () => {

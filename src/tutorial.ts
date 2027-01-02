@@ -295,7 +295,7 @@ export function createTutorialData(now = new Date()): AppData {
     requests,
     maintenance,
     commentary:
-      'A solid trading week. Add Sunday’s takings and the G4S receipt photo before generating the final report.',
+      'A solid trading week. Add Sunday’s takings and the courier receipt photo before generating the final report.',
     weeklyTakings: null,
     totalPayrollCost: 4855.57,
     g4sCollection,

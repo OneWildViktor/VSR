@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_CURRENCY,
+  SUPPORTED_CURRENCIES,
   formatPdfCompact,
   formatPdfCompactMoney,
   formatPdfDay,
@@ -13,7 +15,8 @@ import {
   formatPdfWeekRange,
   formatSignedPercent,
   formatWeekRange,
-  isValidCurrency,
+  isSupportedCurrency,
+  normalizeCurrency,
 } from '../src/format';
 import { sanitizePdfText } from '../src/report';
 
@@ -66,13 +69,22 @@ describe('UI locale formatting', () => {
     expect(range.length).toBeGreaterThan(12);
   });
 
-  it('validates ISO-shaped currency codes', () => {
-    expect(isValidCurrency('USD')).toBe(true);
-    expect(isValidCurrency('eur')).toBe(true);
-    expect(isValidCurrency('US')).toBe(false);
-    expect(isValidCurrency('US1')).toBe(false);
-    expect(isValidCurrency('EURO')).toBe(false);
-    expect(isValidCurrency('')).toBe(false);
+  it('accepts only GBP, USD and EUR for the currency setting', () => {
+    expect(SUPPORTED_CURRENCIES).toEqual(['GBP', 'USD', 'EUR']);
+    expect(DEFAULT_CURRENCY).toBe('GBP');
+    expect(isSupportedCurrency('GBP')).toBe(true);
+    expect(isSupportedCurrency('USD')).toBe(true);
+    expect(isSupportedCurrency('EUR')).toBe(true);
+    expect(isSupportedCurrency('ZAR')).toBe(false);
+    expect(isSupportedCurrency('eur')).toBe(false);
+    expect(isSupportedCurrency('')).toBe(false);
+    expect(normalizeCurrency('GBP')).toBe('GBP');
+    expect(normalizeCurrency('usd')).toBe('USD');
+    expect(normalizeCurrency(' eur ')).toBe('EUR');
+    expect(normalizeCurrency('ZAR')).toBe('GBP');
+    expect(normalizeCurrency('')).toBe('GBP');
+    expect(normalizeCurrency(undefined)).toBe('GBP');
+    expect(normalizeCurrency(123)).toBe('GBP');
   });
 });
 

@@ -2,6 +2,16 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.15.2-beta] - 2027-01-02
+
+### Changed
+
+- Blocked navigation to future weeks across Daily, Weekly and Preview; next-week controls disable at the current week and date pickers cannot select a future week.
+- Simplified Settings: currency is now a GBP/USD/EUR dropdown (GBP default), redundant “required” labels and page subtitles are gone, save confirmation is a brief “Changes saved” toast, and G4S copy is now “Courier cash collection”.
+- Preview now places **Generate report** at the end of the review, removes **Back to the top**, lightens the weekly takings summary card in light mode, and trims the provisional-report wording.
+- Backups & data now shows only the last-backup line for the connected Google Drive card.
+- Weekly report sections now show best-day and two lowest-performing-day hints; sickness notes use a plain **Notes** field without a duplicate PDF heading.
+
 ## [4.15.1-beta] - 2027-01-01
 
 ### Fixed

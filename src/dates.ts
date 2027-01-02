@@ -59,3 +59,22 @@ export function isDateInWeek(iso: string, weekStart: string): boolean {
   const end = addDays(weekStart, 7);
   return iso >= weekStart && iso < end;
 }
+
+/** The start of the week that contains `today`. */
+export function currentWeekStart(weekStartsOn: WeekStartDay, today = todayISO()): string {
+  return startOfWeek(today, weekStartsOn);
+}
+
+/** True when `iso` falls in a week that starts after the week containing `today`. */
+export function isFutureWeek(iso: string, weekStartsOn: WeekStartDay, today = todayISO()): boolean {
+  return startOfWeek(iso, weekStartsOn) > startOfWeek(today, weekStartsOn);
+}
+
+/** Clamp a date so it can never land in a future week; future dates fall back to `today`. */
+export function clampToCurrentWeek(
+  iso: string,
+  weekStartsOn: WeekStartDay,
+  today = todayISO(),
+): string {
+  return isFutureWeek(iso, weekStartsOn, today) ? today : iso;
+}

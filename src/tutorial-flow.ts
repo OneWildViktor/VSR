@@ -28,7 +28,6 @@ type TutorialPhase =
   | 'preview'
   | 'preview-loading'
   | 'preview-explore'
-  | 'preview-top'
   | 'preview-generate'
   | 'preview-encrypt-opening'
   | 'preview-encrypt'
@@ -475,8 +474,6 @@ export function startTutorialFlow(): void {
         return Boolean(target.closest('.tab[data-tab="preview"]'));
       case 'preview-explore':
         return Boolean(target.closest('[data-receipt-slot]'));
-      case 'preview-top':
-        return Boolean(target.closest('#back-to-top'));
       case 'preview-generate':
         return Boolean(target.closest('#generate-pdf'));
       case 'preview-encrypt':
@@ -575,7 +572,7 @@ export function startTutorialFlow(): void {
         const title = inlineCard?.querySelector<HTMLElement>('.tutorial-flow-title');
         const body = inlineCard?.querySelector<HTMLElement>('.tutorial-flow-body');
         if (title) title.textContent = 'Saving collection';
-        if (body) body.innerHTML = 'The courier receipt is attached. Saving the G4S collection…';
+        if (body) body.innerHTML = 'The courier receipt is attached. Saving the courier cash collection…';
         window.setTimeout(() => waitForG4sSaved(), 0);
         return;
       }
@@ -590,12 +587,6 @@ export function startTutorialFlow(): void {
     } else if (phase === 'preview-explore') {
       const receiptSlot = target.closest('[data-receipt-slot]');
       if (receiptSlot) return;
-    } else if (phase === 'preview-top') {
-      const backToTop = target.closest<HTMLButtonElement>('#back-to-top');
-      if (backToTop) {
-        showPreviewGenerateStep();
-        return;
-      }
     } else if (phase === 'preview-generate') {
       const generateButton = target.closest<HTMLButtonElement>('#generate-pdf');
       if (generateButton && !generateButton.disabled) {
@@ -913,11 +904,11 @@ export function startTutorialFlow(): void {
       `
       <div class="tutorial-flow-spotlight" aria-hidden="true" hidden></div>
       <section class="tutorial-flow-card" role="dialog" aria-labelledby="tutorial-flow-title" tabindex="-1">
-        <p class="tutorial-flow-eyebrow">Tutorial · G4S</p>
-        <h2 class="tutorial-flow-title" id="tutorial-flow-title">Check the G4S warning</h2>
-        <p class="tutorial-flow-body">This highlighted <strong>G4S weekly collection</strong> warning is missing the courier receipt photo. Tap it to see what needs fixing.</p>
+        <p class="tutorial-flow-eyebrow">Tutorial · Courier cash collection</p>
+        <h2 class="tutorial-flow-title" id="tutorial-flow-title">Check the courier cash collection warning</h2>
+        <p class="tutorial-flow-body">This highlighted <strong>courier cash collection</strong> warning is missing the courier receipt photo. Tap it to see what needs fixing.</p>
         <div class="tutorial-flow-actions">
-          <span class="tutorial-flow-hint">Tap the G4S warning to continue</span>
+          <span class="tutorial-flow-hint">Tap the courier cash collection warning to continue</span>
         </div>
       </section>
       `,
@@ -960,8 +951,8 @@ export function startTutorialFlow(): void {
     if (amountInput) amountInput.disabled = true;
     const cardEl = showInlineCard(
       {
-        eyebrow: 'Tutorial · G4S',
-        title: 'What the G4S section is for',
+        eyebrow: 'Tutorial · Courier cash collection',
+        title: 'What the courier cash collection section is for',
         body: 'The highlighted <strong>collection date</strong> is the day the courier collected the cash, and <strong>total amount collected</strong> is the amount they took. For this example both are already filled in. Now press <strong>Add receipt photo</strong> to attach the courier receipt.',
       },
       false,
@@ -1072,53 +1063,27 @@ export function startTutorialFlow(): void {
     }
   };
 
-  const showPreviewTopStep = (): void => {
+  const showPreviewGenerateStep = (): void => {
     if (phase !== 'preview-explore') return;
     if (previewScrollHandler) {
       window.removeEventListener('scroll', previewScrollHandler);
       previewScrollHandler = null;
     }
-    const backToTop = document.querySelector<HTMLButtonElement>('#back-to-top');
-    if (!backToTop) {
-      cleanup();
-      return;
-    }
-    phase = 'preview-top';
-    attachOverlay(
-      backToTop,
-      `
-      <div class="tutorial-flow-spotlight" aria-hidden="true" hidden></div>
-      <section class="tutorial-flow-card" role="dialog" aria-labelledby="tutorial-flow-title" tabindex="-1">
-        <p class="tutorial-flow-eyebrow">Tutorial · Preview</p>
-        <h2 class="tutorial-flow-title" id="tutorial-flow-title">Back to the top</h2>
-        <p class="tutorial-flow-body">You’ve reached the bottom. Press the highlighted <strong>Back to the top</strong> button to return to the top and generate the report.</p>
-        <div class="tutorial-flow-actions">
-          <span class="tutorial-flow-hint">Press Back to the top to continue</span>
-        </div>
-      </section>
-      `,
-      '.tutorial-flow-card',
-    );
-  };
-
-  const showPreviewGenerateStep = (): void => {
-    if (phase !== 'preview-top') return;
-    if (previewScrollHandler) {
-      window.removeEventListener('scroll', previewScrollHandler);
-      previewScrollHandler = null;
-    }
     const generateButton = document.querySelector<HTMLButtonElement>('#generate-pdf');
-    if (!generateButton) {
+    const generateContainer = generateButton?.closest<HTMLElement>('.preview-generate');
+    if (!generateButton || !generateContainer) {
       cleanup();
       return;
     }
     document.querySelector('#preview-explore-card')?.remove();
     generateButton.hidden = false;
-    const hint = generateButton
-      .closest('.preview-generate')
-      ?.querySelector<HTMLElement>('.preview-generate-hint');
+    const hint = generateContainer.querySelector<HTMLElement>('.preview-generate-hint');
     if (hint) hint.hidden = false;
     phase = 'preview-generate';
+    generateButton.scrollIntoView({
+      block: 'center',
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+    });
     attachOverlay(
       generateButton,
       `
@@ -1149,7 +1114,7 @@ export function startTutorialFlow(): void {
     generateButton.hidden = true;
     const hint = generateContainer.querySelector<HTMLElement>('.preview-generate-hint');
     if (hint) hint.hidden = true;
-    generateContainer.querySelector('#preview-explore-card')?.remove();
+    document.querySelector('#preview-explore-card')?.remove();
     const exploreCard = document.createElement('section');
     exploreCard.id = 'preview-explore-card';
     exploreCard.className = 'preview-explore-card';
@@ -1159,13 +1124,15 @@ export function startTutorialFlow(): void {
       <h2>Explore this page</h2>
       <p>This is your report preview. It brings together your week’s figures, charts, refunds, attachments and report notes so you can check everything before creating the PDF. Scroll through to review it all.</p>
     `;
-    generateContainer.appendChild(exploreCard);
+    const previewContent = document.querySelector<HTMLElement>('#preview-content');
+    const anchor = previewContent ?? generateContainer;
+    anchor.parentElement?.insertBefore(exploreCard, anchor);
 
     const onScroll = (): void => {
       if (phase !== 'preview-explore') return;
       const doc = document.documentElement;
       if (window.innerHeight + window.scrollY >= doc.scrollHeight - 24) {
-        showPreviewTopStep();
+        showPreviewGenerateStep();
       }
     };
     previewScrollHandler = onScroll;
@@ -1174,7 +1141,7 @@ export function startTutorialFlow(): void {
       if (phase !== 'preview-explore') return;
       const doc = document.documentElement;
       if (doc.scrollHeight <= window.innerHeight + 24) {
-        showPreviewTopStep();
+        showPreviewGenerateStep();
       }
     });
   };

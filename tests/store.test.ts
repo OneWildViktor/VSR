@@ -59,6 +59,17 @@ describe('data normalisation', () => {
     }
   });
 
+  it('keeps only supported currencies and falls back to GBP', () => {
+    expect(normalizeData({ settings: { currency: 'USD' } }).settings.currency).toBe('USD');
+    expect(normalizeData({ settings: { currency: 'EUR' } }).settings.currency).toBe('EUR');
+    expect(normalizeData({ settings: { currency: 'GBP' } }).settings.currency).toBe('GBP');
+    expect(normalizeData({ settings: { currency: 'eur' } }).settings.currency).toBe('EUR');
+    for (const currency of ['ZAR', 'JPY', 'CAD', '', 'US', null, 42, undefined]) {
+      expect(normalizeData({ settings: { currency } }).settings.currency).toBe('GBP');
+    }
+    expect(normalizeData({}).settings.currency).toBe('GBP');
+  });
+
   it('sanitises settings and drops invalid entries', () => {
     const data = normalizeData({
       settings: {

@@ -134,7 +134,7 @@ describe('weekly report PDF', () => {
     expect(bytes.byteLength).toBeGreaterThan(20_000);
   });
 
-  it('embeds the G4S collection receipt photo in the report', async () => {
+  it('embeds the courier cash collection receipt photo in the report', async () => {
     const data = sampleData();
     data.settings.pdfPassword = '';
     const withG4s = receiptMap();
@@ -144,7 +144,7 @@ describe('weekly report PDF', () => {
     expect(bytesWith.byteLength).toBeGreaterThan(bytesWithout.byteLength + 5_000);
   });
 
-  it('renders labour cost percentage, structured sickness, G4S strip and till links', async () => {
+  it('renders labour cost percentage, structured sickness, courier cash collection strip and till links', async () => {
     const data = sampleData();
     data.settings.pdfPassword = '';
     const bytes = await buildWeeklyReportPdf(data, '2026-12-21', { receipts: receiptMap() });
@@ -154,8 +154,8 @@ describe('weekly report PDF', () => {
     // Labour cost percentage without exposing the payroll total.
     expect(text).toContain('24.0%');
     expect(text).not.toContain('4,855.57');
-    // G4S horizontal strip with date, amount.
-    expect(text).toContain('G4S weekly collection');
+    // Courier cash collection horizontal strip with date, amount.
+    expect(text).toContain('Courier cash collection');
     expect(text).toContain('1,450.00');
     // Narrative order and structured sickness entries.
     const reasonsIndex = text.indexOf('Reasons for being up or down vs previous week');
@@ -167,7 +167,6 @@ describe('weekly report PDF', () => {
     expect(roadworksIndex).toBeGreaterThan(highlightsIndex);
     expect(sicknessIndex).toBeGreaterThan(roadworksIndex);
     expect(text).toContain('Jamie');
-    expect(text).toContain('How the shift was covered');
     expect(text).toContain('Covered by seasonal staff.');
     // Daily summary heading includes takings and AOV.
     expect(text).toMatch(/Mon 21 Dec\s+·\s+£4,820\.50\s+·\s+£25\.92 AOV/);
@@ -178,7 +177,7 @@ describe('weekly report PDF', () => {
     expect(text).toContain('Staff updates: 2 notes.');
     expect(text).toContain('Post Office Deposits');
     expect(text).toContain('Total Post Office deposits');
-    expect(text).toContain('Appendix: G4S weekly collection');
+    expect(text).toContain('Appendix: Courier cash collection');
     expect(text).toContain('Appendix: Events receipts and attachments');
     expect(text).not.toContain('Event · Refund · Order TT-1042');
     expect(text).toContain('Refund · Order TT-1042');
@@ -202,7 +201,7 @@ describe('weekly report PDF', () => {
     expect(text).toContain('OneWildViktor');
   });
 
-  it('handles legacy till refund and legacy G4S collection with missing receipt', async () => {
+  it('handles legacy till refund and legacy courier cash collection with missing receipt', async () => {
     const data = sampleData();
     data.settings.pdfPassword = '';
     const entry = data.entries['2026-12-21'];
@@ -223,8 +222,35 @@ describe('weekly report PDF', () => {
     expect(text).toContain('missing');
     expect(text).toContain('900.00');
     // No structured or legacy sickness content -> Sickness section omitted entirely.
-    expect(text).not.toContain('How the shift was covered');
+    expect(text).not.toContain('Covered by seasonal staff.');
     expect(text).not.toMatch(/\bSickness\b/);
+  });
+
+  it('renders weekly notes under the Notes heading', async () => {
+    const data = sampleData();
+    data.settings.pdfPassword = '';
+    const report = data.weeklyReports['2026-12-21'];
+    report.sickness = [];
+    report.sicknessLegacy = '';
+    const bytes = await buildWeeklyReportPdf(data, '2026-12-21', { receipts: receiptMap() });
+    const text = extractPdfText(bytes);
+    if (!text) return;
+    expect(text).toContain(
+      'A strong Christmas trading week. Watch stock levels of gift sets and mince pies before the New Year weekend.',
+    );
+    expect(text).toContain('Notes');
+  });
+
+  it('renders sickness notes directly without a per-entry Notes label', async () => {
+    const data = sampleData();
+    data.settings.pdfPassword = '';
+    data.weeklyReports['2026-12-21'].commentary = '';
+    const bytes = await buildWeeklyReportPdf(data, '2026-12-21', { receipts: receiptMap() });
+    const text = extractPdfText(bytes);
+    if (!text) return;
+    expect(text).toContain('Jamie');
+    expect(text).toContain('Covered by seasonal staff.');
+    expect(text).not.toContain('Notes');
   });
 
   it('shows legacy sickness text in the Sickness section', async () => {
@@ -360,7 +386,7 @@ describe('weekly report PDF', () => {
     expect(text).not.toContain('Platform refunds');
   });
 
-  it('omits the G4S appendix when there is no G4S collection', async () => {
+  it('omits the courier cash collection appendix when there is no collection', async () => {
     const data = sampleData();
     data.settings.pdfPassword = '';
     data.settings.g4sEnabled = false;
@@ -368,7 +394,7 @@ describe('weekly report PDF', () => {
     const bytes = await buildWeeklyReportPdf(data, '2026-12-21', { receipts: receiptMap() });
     const text = extractPdfText(bytes);
     if (!text) return;
-    expect(text).not.toContain('Appendix: G4S weekly collection');
+    expect(text).not.toContain('Appendix: Courier cash collection');
   });
 
   it('builds a safe filename', () => {

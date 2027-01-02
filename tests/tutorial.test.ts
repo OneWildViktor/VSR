@@ -43,6 +43,8 @@ describe('tutorial mode', () => {
     expect(data.weeklyReports['2026-12-28'].weeklyTakings).toBeNull();
     expect(data.weeklyReports['2026-12-28'].g4sCollection?.date).toBe('2026-12-31');
     expect(data.weeklyReports['2026-12-28'].g4sCollection?.receiptId).toBeNull();
+    expect(data.weeklyReports['2026-12-28'].commentary).toContain('courier receipt photo');
+    expect(data.weeklyReports['2026-12-28'].commentary).not.toContain('G4S');
     expect(data.weeklyReports['2026-12-28'].sickness[0].date).toBe('2026-12-29');
     const storeRefund = data.entries['2026-12-28'].refunds.find(
       (refund) => refund.type === 'store',

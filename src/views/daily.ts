@@ -1,7 +1,16 @@
 import './daily.css';
 import type { AppContext } from '../app';
 import { confirmAction } from '../confirm';
-import { addDays, isValidISODate, startOfWeek, todayISO, weekDates } from '../dates';
+import {
+  addDays,
+  clampToCurrentWeek,
+  currentWeekStart,
+  isFutureWeek,
+  isValidISODate,
+  startOfWeek,
+  todayISO,
+  weekDates,
+} from '../dates';
 import {
   esc,
   guardDialogBackdrop,
@@ -175,7 +184,7 @@ function refundAttachmentBoxHtml(draft: RefundDraft): string {
         draft.processing
           ? `<span class="attachment-progress">${icons.spinner}<span>Preparing images…</span></span>`
           : isStore
-            ? `<span class="attachment-hint">At least one receipt photo is required</span>`
+            ? `<span class="attachment-hint">Add at least one receipt photo</span>`
             : `<span class="attachment-hint">Optional — e.g. order or refund screenshots</span>`
       }
     </div>
@@ -211,20 +220,20 @@ function refundFormFieldsHtml(draft: RefundDraft, symbol: string): string {
            </details>
          </div>
          <div class="field">
-           <label for="refund-order">Order number <span class="label-note">required</span></label>
+           <label for="refund-order">Order number</label>
            <input class="input" id="refund-order" type="text" maxlength="120" placeholder="e.g. TT-1042" value="${esc(draft.orderNumber)}" data-field="orderNumber" autocomplete="off" spellcheck="false">
          </div>
          <div class="field">
-           <label for="refund-explanation">Explanation <span class="label-note">required for till events</span></label>
+           <label for="refund-explanation">Explanation <span class="label-note">for till events</span></label>
            <textarea class="input refund-explanation" id="refund-explanation" rows="2" maxlength="2000" placeholder="Why was this till event logged?" data-field="explanation">${esc(draft.explanation)}</textarea>
          </div>
          <div class="field">
-           <span class="field-label">Receipt photos <span class="label-note">at least one required</span></span>
+           <span class="field-label">Receipt photos</span>
            <div id="refund-attachment-box">${refundAttachmentBoxHtml(draft)}</div>
          </div>`
       : `<div class="field-grid refund-platform-grid">
            <div class="field">
-             <label for="refund-order">Order number <span class="label-note">required</span></label>
+             <label for="refund-order">Order number</label>
              <input class="input" id="refund-order" type="text" maxlength="120" placeholder="e.g. 88213" value="${esc(draft.orderNumber)}" data-field="orderNumber" autocomplete="off" spellcheck="false">
            </div>
            <div class="field">
@@ -470,10 +479,14 @@ export function renderDaily(root: HTMLElement, ctx: AppContext): void {
   const currency = settings.currency;
   const symbol = currencySymbol(currency);
   const postOfficeEnabled = settings.postOfficeEnabled;
-  const date = isValidISODate(ui.dailyDate) ? ui.dailyDate : todayISO();
+  const today = todayISO();
+  const storedDate = isValidISODate(ui.dailyDate) ? ui.dailyDate : today;
+  const date = clampToCurrentWeek(storedDate, settings.weekStartsOn, today);
   ui.dailyDate = date;
 
   const weekStart = startOfWeek(date, settings.weekStartsOn);
+  const isCurrentWeek =
+    weekStart === currentWeekStart(settings.weekStartsOn, today);
   const weekLabel = formatWeekRange(weekStart);
   document.body.classList.remove('modal-open');
 
@@ -481,7 +494,6 @@ export function renderDaily(root: HTMLElement, ctx: AppContext): void {
     <div class="daily-shell">
       <section class="page-head">
         <p class="eyebrow">Daily summary</p>
-        <p class="lede">Weekly reports build themselves from these entries.</p>
       </section>
 
       <aside class="card week-card daily-week-card" aria-label="Entries for the selected week"></aside>
@@ -597,7 +609,7 @@ export function renderDaily(root: HTMLElement, ctx: AppContext): void {
         </div>
         <div class="week-nav">
           <button type="button" class="icon-btn" data-week-shift="-7" aria-label="Previous week" title="Previous week">${icons.chevronLeft}</button>
-          <button type="button" class="icon-btn" data-week-shift="7" aria-label="Next week" title="Next week">${icons.chevronRight}</button>
+          <button type="button" class="icon-btn" data-week-shift="7" aria-label="Next week" title="Next week" ${isCurrentWeek ? 'disabled' : ''}>${icons.chevronRight}</button>
         </div>
       </div>
 
@@ -1838,10 +1850,13 @@ export function renderDaily(root: HTMLElement, ctx: AppContext): void {
 
     const shiftBtn = target.closest<HTMLButtonElement>('[data-week-shift]');
     if (shiftBtn) {
+      if (shiftBtn.disabled) return;
       const shift = Number(shiftBtn.dataset.weekShift ?? '0');
       if (!Number.isFinite(shift) || shift === 0) return;
+      const nextDate = addDays(ui.dailyDate, shift);
+      if (isFutureWeek(nextDate, settings.weekStartsOn)) return;
       discardPendingUploads();
-      ui.dailyDate = addDays(ui.dailyDate, shift);
+      ui.dailyDate = nextDate;
       ctx.render();
       return;
     }

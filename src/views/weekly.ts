@@ -1,6 +1,16 @@
 import type { AppContext } from '../app';
 import { confirmAction } from '../confirm';
-import { addDays, isDateInWeek, isValidISODate, startOfWeek, todayISO, weekDates } from '../dates';
+import {
+  addDays,
+  clampToCurrentWeek,
+  currentWeekStart,
+  isDateInWeek,
+  isFutureWeek,
+  isValidISODate,
+  startOfWeek,
+  todayISO,
+  weekDates,
+} from '../dates';
 import { esc, guardDialogBackdrop, isDialogBackdropClick, parseNumberInput } from '../dom';
 import { currencySymbol, formatDayMedium, formatMoney, formatWeekRange } from '../format';
 import { icons } from '../icons';
@@ -139,6 +149,32 @@ function comparisonHint(comp: TakingsComparison, currency: string): string {
   return 'Compared with the previous week.';
 }
 
+export function bestDayHint(
+  bestDay: { date: string; grossSales: number } | null,
+  currency: string,
+): string {
+  if (!bestDay) return 'No daily takings recorded this week yet.';
+  return `Best day: ${formatDayMedium(bestDay.date)} · ${formatMoney(bestDay.grossSales, currency)} takings`;
+}
+
+export function worstDaysHint(
+  days: readonly { date: string; entry: { grossSales: number } | null }[],
+  currency: string,
+): string {
+  const recorded = days
+    .filter(
+      (day): day is { date: string; entry: { grossSales: number } } => day.entry !== null,
+    )
+    .map((day) => ({ date: day.date, grossSales: day.entry.grossSales }))
+    .sort((a, b) => a.grossSales - b.grossSales || a.date.localeCompare(b.date))
+    .slice(0, 2);
+  if (recorded.length === 0) return 'No daily takings recorded this week yet.';
+  const summary = recorded
+    .map((day) => `${formatDayMedium(day.date)} · ${formatMoney(day.grossSales, currency)}`)
+    .join(' · ');
+  return `Worst days: ${summary}`;
+}
+
 function entrySummaryHtml(
   kind: 'maintenance' | 'incidence' | 'staff' | 'request' | 'sickness',
   id: string,
@@ -269,7 +305,7 @@ function g4sTriggerHtml(
   }
   const icon = collection ? icons.check : icons.receipt;
   const body = `<span class="g4s-trigger-body">
-      <span class="g4s-trigger-label">G4S weekly collection</span>
+      <span class="g4s-trigger-label">Courier cash collection</span>
       <span class="g4s-trigger-status"><span class="g4s-trigger-icon" aria-hidden="true">${icon}</span>${esc(status)}</span>
       <span class="g4s-trigger-meta">${esc(meta)}</span>
     </span>
@@ -329,11 +365,13 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
   const currency = settings.currency;
   const symbol = currencySymbol(currency);
   const today = todayISO();
+  const storedWeekStart = isValidISODate(ui.weeklyWeekStart) ? ui.weeklyWeekStart : today;
   const weekStart = startOfWeek(
-    isValidISODate(ui.weeklyWeekStart) ? ui.weeklyWeekStart : today,
+    clampToCurrentWeek(storedWeekStart, settings.weekStartsOn, today),
     settings.weekStartsOn,
   );
   ui.weeklyWeekStart = weekStart;
+  const currentWeek = currentWeekStart(settings.weekStartsOn, today);
 
   const summary = summarizeWeek(data, weekStart);
   const comparison = compareTakings(data, weekStart);
@@ -342,9 +380,11 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
   const hasEntries = summary.recordedDays > 0;
   const hasTakingsData = summary.totalTakings !== null;
   const weekLabel = formatWeekRange(weekStart);
-  const isCurrentWeek = startOfWeek(today, settings.weekStartsOn) === weekStart;
+  const isCurrentWeek = currentWeek === weekStart;
   const weekEditable = isWeekEditable(weekStart, today);
   const comparisonSentence = comparisonHint(comparison, currency);
+  const bestDaySentence = bestDayHint(summary.bestDay, currency);
+  const worstDaysSentence = worstDaysHint(summary.days, currency);
   const previousWeeksCount = comparison.last13Weeks.weeksCount;
   const previousWeekStarts = Array.from({ length: 12 }, (_, index) =>
     addDays(weekStart, -7 * (index + 1)),
@@ -357,15 +397,14 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
     <section class="page-head weekly-head">
       <div>
         <p class="eyebrow">Weekly wrap-up</p>
-        <p class="lede">Log the week's total and write each report section.</p>
       </div>
     </section>
 
     <div class="week-toolbar" aria-label="Choose week">
       <div class="week-picker">
         <button type="button" class="icon-btn" id="prev-week" aria-label="Previous week" title="Previous week">${icons.chevronLeft}</button>
-        <input type="date" id="week-date-input" value="${weekStart}" aria-label="Pick any day to show its week">
-        <button type="button" class="icon-btn" id="next-week" aria-label="Next week" title="Next week">${icons.chevronRight}</button>
+        <input type="date" id="week-date-input" value="${weekStart}" max="${addDays(currentWeek, 6)}" aria-label="Pick any day to show its week">
+        <button type="button" class="icon-btn" id="next-week" aria-label="Next week" title="Next week" ${isCurrentWeek ? 'disabled' : ''}>${icons.chevronRight}</button>
       </div>
       <button type="button" class="btn ghost small" id="this-week" ${isCurrentWeek ? 'disabled' : ''}>This week</button>
       <div class="week-info">
@@ -385,7 +424,10 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
   const thisWeekBtn = root.querySelector<HTMLButtonElement>('#this-week')!;
 
   const goToWeek = (start: string): void => {
-    ui.weeklyWeekStart = start;
+    ui.weeklyWeekStart = startOfWeek(
+      clampToCurrentWeek(start, settings.weekStartsOn),
+      settings.weekStartsOn,
+    );
     ctx.render();
   };
   const goToDaily = (): void => {
@@ -394,7 +436,11 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
   };
 
   prevBtn.addEventListener('click', () => goToWeek(addDays(weekStart, -7)));
-  nextBtn.addEventListener('click', () => goToWeek(addDays(weekStart, 7)));
+  nextBtn.addEventListener('click', () => {
+    const next = addDays(weekStart, 7);
+    if (isFutureWeek(next, settings.weekStartsOn)) return;
+    goToWeek(next);
+  });
   thisWeekBtn.addEventListener('click', () => {
     const current = startOfWeek(today, settings.weekStartsOn);
     if (current !== weekStart) goToWeek(current);
@@ -402,6 +448,10 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
   weekDateInput.addEventListener('change', () => {
     const picked = weekDateInput.value;
     if (!isValidISODate(picked)) return;
+    if (isFutureWeek(picked, settings.weekStartsOn)) {
+      weekDateInput.value = weekStart;
+      return;
+    }
     goToWeek(startOfWeek(picked, settings.weekStartsOn));
   });
   const currentReport = (): WeeklyReport =>
@@ -439,7 +489,7 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
         ${
           showG4sField
             ? `<div class="field g4s-field">
-                 <span class="field-label">G4S weekly collection</span>
+                 <span class="field-label">Courier cash collection</span>
                  <div id="g4s-trigger-wrap">${g4sTriggerHtml(savedReport.g4sCollection, currency, weekStart, today, weekEditable)}</div>
                </div>`
             : ''
@@ -495,11 +545,13 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
         return `<div class="field">
             <label class="sr-only" for="weekly-highlights">Highlights from last week</label>
             ${reportTextareaHtml('weekly-highlights', 'highlights', savedReport.highlights, 3, 'Wins, standout products, events, customer feedback…')}
+            <p class="field-hint" data-best-day-hint>${esc(bestDaySentence)}</p>
           </div>`;
       case 'roadworks':
         return `<div class="field">
             <label class="sr-only" for="weekly-roadworks">Road works &amp; other issues affecting performance</label>
             ${reportTextareaHtml('weekly-roadworks', 'roadworks', savedReport.roadworks, 3, 'Road closures, weather, supply problems, competitors…')}
+            <p class="field-hint" data-worst-days-hint>${esc(worstDaysSentence)}</p>
           </div>`;
       case 'sickness':
         return `<div class="note-section-toolbar">
@@ -517,7 +569,7 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
           }`;
       case 'incidences':
         return `<div class="note-section-toolbar">
-            <p class="hint">Log each incidence against the day it happened — details are required.</p>
+            <p class="hint">Log each incidence against the day it happened — include the details.</p>
             ${weekEditable ? `<button type="button" class="btn ghost small" id="add-incidence-btn">${icons.plus}<span>Add incidence</span></button>` : ''}
           </div>
           <div id="incidence-list" class="incidence-list">${incidenceHtml(savedReport.incidences, weekEditable)}</div>`;
@@ -649,10 +701,10 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
         <div class="section-modal-head">
           <div class="section-modal-heading">
             <p class="section-modal-eyebrow">Weekly collection</p>
-            <h2 id="g4s-dialog-title">G4S weekly collection</h2>
+            <h2 id="g4s-dialog-title">Courier cash collection</h2>
           </div>
           <div class="section-modal-head-actions">
-            <button type="button" class="icon-btn" id="g4s-close" aria-label="Close G4S collection" title="Close">${icons.x}</button>
+            <button type="button" class="icon-btn" id="g4s-close" aria-label="Close courier cash collection" title="Close">${icons.x}</button>
           </div>
         </div>
         <div class="section-modal-body g4s-body">
@@ -671,13 +723,13 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
             </div>
           </div>
           <div class="field">
-            <span class="field-label">Courier receipt photo <span class="label-note">required</span></span>
+            <span class="field-label">Courier receipt photo</span>
             <div class="attachment-box">
               <div id="g4s-receipt-preview" class="attachment-thumbs" hidden></div>
               <div class="attachment-actions">
                 <label class="btn ghost small receipt-pick">
                   ${icons.receipt}<span id="g4s-receipt-label">Add receipt photo</span>
-                  <input type="file" id="g4s-receipt-file" accept="image/*" class="sr-only" aria-label="Upload G4S courier receipt photo">
+                  <input type="file" id="g4s-receipt-file" accept="image/*" class="sr-only" aria-label="Upload courier receipt photo">
                 </label>
                 <button type="button" class="btn ghost small" id="g4s-receipt-remove" hidden>Remove photo</button>
                 <span class="attachment-hint">A photo or scan of the courier receipt</span>
@@ -1034,11 +1086,11 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
       const item = id ? report.maintenance.find((entry) => entry.id === id) : undefined;
       fields = `<div class="form-stack">
         <div class="field">
-          <label for="entry-ticket">Ticket number <span class="label-note">required</span></label>
+          <label for="entry-ticket">Ticket number</label>
           <input class="input" id="entry-ticket" type="text" maxlength="120" placeholder="e.g. FM-2041" value="${esc(item?.ticket ?? '')}" autocomplete="off">
         </div>
         <div class="field">
-          <label for="entry-details">Details <span class="label-note">required</span></label>
+          <label for="entry-details">Details</label>
           <textarea class="input" id="entry-details" rows="4" maxlength="2000" placeholder="What needs fixing, where, and any update…">${esc(item?.details ?? '')}</textarea>
         </div>
       </div>`;
@@ -1051,7 +1103,7 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
           <select class="input" id="entry-date">${dateSelectOptions(selectedDate)}</select>
         </div>
         <div class="field">
-          <label for="entry-details">Details <span class="label-note">required</span></label>
+          <label for="entry-details">Details</label>
           <textarea class="input" id="entry-details" rows="4" maxlength="2000" placeholder="What happened, where, and any action taken…">${esc(item?.details ?? '')}</textarea>
         </div>
       </div>`;
@@ -1063,7 +1115,7 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
           <input class="input" id="entry-name" type="text" maxlength="120" placeholder="e.g. Maya — bookseller" value="${esc(item?.name ?? '')}" autocomplete="off">
         </div>
         <div class="field">
-          <label for="entry-details">Performance &amp; scheduling notes <span class="label-note">required</span></label>
+          <label for="entry-details">Performance &amp; scheduling notes</label>
           <textarea class="input" id="entry-details" rows="4" maxlength="2000" placeholder="Performance, scheduling, hours and cover…">${esc(item?.details ?? '')}</textarea>
         </div>
       </div>`;
@@ -1071,7 +1123,7 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
       const item = id ? report.requests.find((entry) => entry.id === id) : undefined;
       fields = `<div class="form-stack">
         <div class="field">
-          <label for="entry-details">Request <span class="label-note">required</span></label>
+          <label for="entry-details">Request</label>
           <textarea class="input" id="entry-details" rows="4" maxlength="2000" placeholder="Any direct request made to your line manager…">${esc(item?.details ?? '')}</textarea>
         </div>
       </div>`;
@@ -1084,11 +1136,11 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
           <select class="input" id="entry-date">${dateSelectOptions(selectedDate)}</select>
         </div>
         <div class="field">
-          <label for="entry-employee">Employee name <span class="label-note">required</span></label>
+          <label for="entry-employee">Employee name</label>
           <input class="input" id="entry-employee" type="text" maxlength="120" placeholder="Who was off sick?" value="${esc(item?.employeeName ?? '')}" autocomplete="off">
         </div>
         <div class="field">
-          <label for="entry-details">How the shift was covered (if it was)</label>
+          <label for="entry-details">Notes</label>
           <textarea class="input" id="entry-details" rows="4" maxlength="2000" placeholder="Cover arranged, shift swapped, shift not covered…">${esc(item?.coverDetails ?? '')}</textarea>
         </div>
       </div>`;
@@ -1349,7 +1401,7 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
     });
   });
 
-  // G4S weekly collection dialog
+  // Courier cash collection dialog
   const g4sDialog = content.querySelector<HTMLDialogElement>('#g4s-dialog')!;
   guardDialogBackdrop(g4sDialog);
   const g4sForm = content.querySelector<HTMLFormElement>('#g4s-form')!;
@@ -1376,7 +1428,7 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
     const ids = [...g4sPendingUploads];
     g4sPendingUploads.clear();
     void deleteReceipts(ids).catch((error) =>
-      console.warn('Could not remove unsaved G4S receipt', error),
+      console.warn('Could not remove unsaved courier receipt', error),
     );
   };
 
@@ -1416,7 +1468,7 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
     g4sReceiptRemove.hidden = false;
     g4sReceiptLabel.textContent = 'Replace receipt photo';
     if (g4sReceiptPreview) {
-      g4sReceiptPreviewEl.innerHTML = `<div class="attachment-thumb-wrap"><img class="attachment-thumb" src="${esc(g4sReceiptPreview.dataUrl)}" alt="G4S courier receipt photo"></div><span class="g4s-receipt-name">${esc(g4sReceiptPreview.name)}</span>`;
+      g4sReceiptPreviewEl.innerHTML = `<div class="attachment-thumb-wrap"><img class="attachment-thumb" src="${esc(g4sReceiptPreview.dataUrl)}" alt="Courier receipt photo"></div><span class="g4s-receipt-name">${esc(g4sReceiptPreview.name)}</span>`;
     } else if (g4sReceiptMissing) {
       g4sReceiptPreviewEl.innerHTML = `<span class="attachment-missing">${icons.alert}<span>Receipt image missing</span></span>`;
     } else {
@@ -1436,7 +1488,7 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
         g4sReceiptMissing = true;
       }
     } catch (error) {
-      console.warn('Could not load G4S receipt photo', error);
+      console.warn('Could not load courier receipt photo', error);
       if (!g4sDialog.open || g4sReceiptId !== id) return;
       g4sReceiptMissing = true;
     }
@@ -1559,7 +1611,7 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
     if (g4sPendingUploads.has(id)) {
       g4sPendingUploads.delete(id);
       void deleteReceipts([id]).catch((error) =>
-        console.warn('Could not remove unsaved G4S receipt', error),
+        console.warn('Could not remove unsaved courier receipt', error),
       );
     }
     g4sReceiptId = null;
@@ -1625,7 +1677,7 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
     if (g4sDialog.open) g4sDialog.close();
     if (oldSavedId && oldSavedId !== next.receiptId) {
       void deleteReceipts([oldSavedId]).catch((error) =>
-        console.warn('Could not remove replaced G4S receipt', error),
+        console.warn('Could not remove replaced courier receipt', error),
       );
     }
     updateG4sSummary();
@@ -1654,7 +1706,7 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
     if (g4sDialog.open) g4sDialog.close();
     if (oldSavedId) {
       void deleteReceipts([oldSavedId]).catch((error) =>
-        console.warn('Could not remove G4S receipt', error),
+        console.warn('Could not remove courier receipt', error),
       );
     }
     updateG4sSummary();
@@ -1669,12 +1721,12 @@ export function renderWeekly(root: HTMLElement, ctx: AppContext): void {
       const record = await getReceipt(id);
       if (!slot.isConnected || slot.dataset.g4sThumb !== id) return;
       if (record) {
-        slot.innerHTML = `<img class="g4s-thumb-img" src="${esc(record.dataUrl)}" alt="G4S courier receipt" title="${esc(record.name)}">`;
+        slot.innerHTML = `<img class="g4s-thumb-img" src="${esc(record.dataUrl)}" alt="Courier receipt" title="${esc(record.name)}">`;
       } else {
         slot.innerHTML = `<span class="g4s-thumb-missing">Receipt missing</span>`;
       }
     } catch (error) {
-      console.warn('Could not load G4S receipt thumbnail', error);
+      console.warn('Could not load courier receipt thumbnail', error);
     }
   }
 

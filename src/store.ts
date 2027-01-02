@@ -1,4 +1,5 @@
 import { isDateInWeek, isValidISODate } from './dates';
+import { DEFAULT_CURRENCY, normalizeCurrency } from './format';
 import { makeId } from './ids';
 import {
   APP_VERSION,
@@ -43,7 +44,7 @@ function defaultSettings(): Settings {
   return {
     storeName: '',
     managerName: '',
-    currency: 'GBP',
+    currency: DEFAULT_CURRENCY,
     weekStartsOn: 1,
     theme: 'light',
     pdfPassword: '',
@@ -98,10 +99,7 @@ function normalizeSettings(raw: unknown): Settings {
   const defaults = defaultSettings();
   if (!isRecord(raw)) return defaults;
   const weekStartsOn: WeekStartDay = raw.weekStartsOn === 0 ? 0 : 1;
-  const currency =
-    typeof raw.currency === 'string' && /^[A-Za-z]{3}$/.test(raw.currency.trim())
-      ? raw.currency.trim().toUpperCase()
-      : defaults.currency;
+  const currency = normalizeCurrency(raw.currency);
   const theme: ThemePreference =
     raw.theme === 'system' || raw.theme === 'dark' ? raw.theme : 'light';
   return {

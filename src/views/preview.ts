@@ -1,10 +1,18 @@
 import type { AppContext } from '../app';
-import { addDays, isDateInWeek, isValidISODate, startOfWeek, todayISO } from '../dates';
+import {
+  addDays,
+  clampToCurrentWeek,
+  currentWeekStart,
+  isDateInWeek,
+  isFutureWeek,
+  isValidISODate,
+  startOfWeek,
+  todayISO,
+} from '../dates';
 import {
   esc,
   guardDialogBackdrop,
   isDialogBackdropClick,
-  prefersReducedMotion,
 } from '../dom';
 import { isCrossDeviceLocked } from '../cross-device-lock';
 import { shouldBackUpBeforeReport } from '../backup-status';
@@ -392,7 +400,7 @@ function buildG4sSummary(
   if (!collection) {
     return `<div class="g4s-line g4s-structured">
       <div class="g4s-info">
-        <span class="g4s-label">G4S weekly collection</span>
+        <span class="g4s-label">Courier cash collection</span>
         <strong class="g4s-none">Not recorded</strong>
         <span class="g4s-meta">No courier collection logged for this week.</span>
       </div>
@@ -419,7 +427,7 @@ function buildG4sSummary(
     : `<span class="g4s-receipt-missing">No receipt photo</span>`;
   return `<div class="g4s-line g4s-structured${missing.length > 0 ? ' is-incomplete' : ''}">
     <div class="g4s-info">
-      <span class="g4s-label">G4S weekly collection</span>
+      <span class="g4s-label">Courier cash collection</span>
       <strong>${collection.amount === null ? DASH : esc(formatMoney(collection.amount, currency))}</strong>
       <span class="g4s-meta">${esc(meta)}</span>
     </div>
@@ -489,11 +497,13 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
   const settings = data.settings;
   const currency = settings.currency;
   const today = todayISO();
+  const storedWeekStart = isValidISODate(ui.weeklyWeekStart) ? ui.weeklyWeekStart : today;
   const weekStart = startOfWeek(
-    isValidISODate(ui.weeklyWeekStart) ? ui.weeklyWeekStart : today,
+    clampToCurrentWeek(storedWeekStart, settings.weekStartsOn, today),
     settings.weekStartsOn,
   );
   ui.weeklyWeekStart = weekStart;
+  const currentWeek = currentWeekStart(settings.weekStartsOn, today);
 
   const summary = summarizeWeek(data, weekStart);
   const comparison = compareTakings(data, weekStart);
@@ -504,7 +514,7 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
   const hasPassword = settings.pdfPassword.trim().length > 0;
   const missingCashDates = missingCashReconciliationDates(summary);
   const weekLabel = formatWeekRange(weekStart);
-  const isCurrentWeek = startOfWeek(today, settings.weekStartsOn) === weekStart;
+  const isCurrentWeek = currentWeek === weekStart;
 
   const issues: PreviewIssue[] = [];
   if (
@@ -544,7 +554,7 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
            ${icons.alert}
            <div>
              <strong>Provisional report</strong>
-             <p>Cash reconciliation missing for ${missingCashDates.map((date) => esc(formatDayMedium(date))).join(', ')} (expected on definitive report).</p>
+             <p>Cash reconciliation missing for ${missingCashDates.map((date) => esc(formatDayMedium(date))).join(', ')}.</p>
            </div>
          </div>`
       : '';
@@ -590,13 +600,6 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
       <div class="preview-heading">
         <p class="eyebrow">Review &amp; export</p>
       </div>
-      <div class="preview-actions">
-        <div class="preview-generate">
-          <button type="button" class="btn primary" id="generate-pdf">${hasPassword ? icons.lock : icons.download}<span>Generate report</span></button>
-          <span class="hint preview-generate-hint">A4 PDF · choose encryption when generating</span>
-          <p class="form-error preview-generate-error" id="preview-generate-error" role="alert" hidden></p>
-        </div>
-      </div>
     </section>
 
     ${provisionalWarning}
@@ -605,8 +608,8 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
     <div class="week-toolbar" aria-label="Choose week">
       <div class="week-picker">
         <button type="button" class="icon-btn" id="prev-week" aria-label="Previous week" title="Previous week">${icons.chevronLeft}</button>
-        <input type="date" id="week-date-input" value="${weekStart}" aria-label="Pick any day to show its week">
-        <button type="button" class="icon-btn" id="next-week" aria-label="Next week" title="Next week">${icons.chevronRight}</button>
+        <input type="date" id="week-date-input" value="${weekStart}" max="${addDays(currentWeek, 6)}" aria-label="Pick any day to show its week">
+        <button type="button" class="icon-btn" id="next-week" aria-label="Next week" title="Next week" ${isCurrentWeek ? 'disabled' : ''}>${icons.chevronRight}</button>
       </div>
       <button type="button" class="btn ghost small" id="this-week" ${isCurrentWeek ? 'disabled' : ''}>This week</button>
       <div class="week-info">
@@ -616,8 +619,12 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
     </div>
 
     <div id="preview-content"></div>
-    <div class="preview-back-to-top">
-      <button type="button" class="btn ghost" id="back-to-top">${icons.chevronUp}<span>Back to the top</span></button>
+    <div class="preview-actions">
+      <div class="preview-generate">
+        <button type="button" class="btn primary" id="generate-pdf">${hasPassword ? icons.lock : icons.download}<span>Generate report</span></button>
+        <span class="hint preview-generate-hint">A4 PDF · choose encryption when generating</span>
+        <p class="form-error preview-generate-error" id="preview-generate-error" role="alert" hidden></p>
+      </div>
     </div>
     ${
       tutorialMode
@@ -713,7 +720,10 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
   const thisWeekBtn = root.querySelector<HTMLButtonElement>('#this-week')!;
 
   const goToWeek = (start: string): void => {
-    ui.weeklyWeekStart = start;
+    ui.weeklyWeekStart = startOfWeek(
+      clampToCurrentWeek(start, settings.weekStartsOn),
+      settings.weekStartsOn,
+    );
     ctx.render();
   };
   const goToWeekly = (section?: string): void => {
@@ -726,7 +736,11 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
   };
 
   prevBtn.addEventListener('click', () => goToWeek(addDays(weekStart, -7)));
-  nextBtn.addEventListener('click', () => goToWeek(addDays(weekStart, 7)));
+  nextBtn.addEventListener('click', () => {
+    const next = addDays(weekStart, 7);
+    if (isFutureWeek(next, settings.weekStartsOn)) return;
+    goToWeek(next);
+  });
   thisWeekBtn.addEventListener('click', () => {
     const current = startOfWeek(today, settings.weekStartsOn);
     if (current !== weekStart) goToWeek(current);
@@ -734,6 +748,10 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
   weekDateInput.addEventListener('change', () => {
     const picked = weekDateInput.value;
     if (!isValidISODate(picked)) return;
+    if (isFutureWeek(picked, settings.weekStartsOn)) {
+      weekDateInput.value = weekStart;
+      return;
+    }
     goToWeek(startOfWeek(picked, settings.weekStartsOn));
   });
 
@@ -1027,12 +1045,6 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
     }
   };
 
-  root.querySelector<HTMLButtonElement>('#back-to-top')?.addEventListener('click', () => {
-    window.scrollTo({
-      top: 0,
-      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-    });
-  });
   const generateBtn = root.querySelector<HTMLButtonElement>('#generate-pdf')!;
   const generateError = root.querySelector<HTMLParagraphElement>('#preview-generate-error')!;
   const clearGenerateError = (): void => {
