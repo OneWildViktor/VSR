@@ -1983,7 +1983,7 @@ export async function buildWeeklyReportPdf(
     addContinuationPage();
 
     top += 24;
-    ensureSpace(21 + 46 + 18 + 58);
+    ensureSpace(21 + 38 + 18 + 58);
     top = sectionHeading('Events and Refunds', top);
 
     {
@@ -1997,7 +1997,7 @@ export async function buildWeeklyReportPdf(
           );
       const summaryCardW =
         (CONTENT_W - gap * (visibleRefundTypes.length - 1)) / visibleRefundTypes.length;
-      const summaryCardH = 46;
+      const summaryCardH = 38;
       visibleRefundTypes.forEach((type, index) => {
         const x = MARGIN + index * (summaryCardW + gap);
       const totals = summary.refunds.byType[type];
@@ -2005,7 +2005,7 @@ export async function buildWeeklyReportPdf(
       const cardLabel = type === 'store' ? 'Till' : REFUND_TYPE_LABELS[type];
       const cardLabelOpts = {
         x: x + 11,
-        baseline: top + 14,
+        baseline: top + 13.5,
         size: fitTextSize(cardLabel, fonts.bold, 7.4, summaryCardW - 22, 5.8),
         font: fonts.bold,
       };
@@ -2016,21 +2016,10 @@ export async function buildWeeklyReportPdf(
       const value = hasData ? formatPdfMoney(totals.total, currency) : '—';
       drawText(page, value, {
         x: x + 11,
-        baseline: top + 29.5,
+        baseline: top + 28.5,
         size: fitTextSize(value, fonts.bold, 12.5, summaryCardW - 22, 8),
         font: fonts.bold,
         color: hasData && totals.total > 0 ? C.ink : C.faint,
-      });
-      const countWord = type === 'store' ? 'event' : 'refund';
-      const countLabel = hasData
-        ? `${totals.count} ${countWord}${totals.count === 1 ? '' : 's'}`
-        : '—';
-      drawText(page, countLabel, {
-        x: x + 11,
-        baseline: top + 40,
-        size: 7.2,
-        font: fonts.regular,
-        color: C.faint,
       });
     });
     top += summaryCardH + 14;
@@ -2069,7 +2058,7 @@ export async function buildWeeklyReportPdf(
 
       top += 12;
       ensureSpace(18 + headerH + rowH + 4);
-      drawText(page, 'Till events', {
+      drawText(page, 'Till', {
         x: MARGIN,
         baseline: top + 9,
         size: 9.4,
@@ -2082,7 +2071,7 @@ export async function buildWeeklyReportPdf(
       storeRefunds.forEach(({ date, refund }, index) => {
         if (top + rowH > CONTENT_BOTTOM) {
           addContinuationPage();
-          drawText(page, 'Till events (continued)', {
+          drawText(page, 'Till (continued)', {
             x: MARGIN,
             baseline: top + 9,
             size: 9.4,
@@ -2140,7 +2129,7 @@ export async function buildWeeklyReportPdf(
 
       top += 10;
       ensureSpace(18 + 36);
-      drawText(page, 'Till events notes', {
+      drawText(page, 'Till notes', {
         x: MARGIN,
         baseline: top + 9,
         size: 9.4,

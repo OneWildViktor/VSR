@@ -52,7 +52,7 @@ export const PLATFORM_REFUND_STATUSES = [
 export type PlatformRefundStatus = (typeof PLATFORM_REFUND_STATUSES)[number];
 
 export const REFUND_TYPE_LABELS: Record<RefundType, string> = {
-  store: 'Till events',
+  store: 'Till',
   deliveroo: 'Deliveroo',
   ubereats: 'Uber Eats',
   justeat: 'Just Eat',

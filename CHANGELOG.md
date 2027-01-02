@@ -2,6 +2,13 @@
 
 Notable updates to Vik’s Store Report.
 
+## [4.15.3-beta] - 2027-01-02
+
+### Fixed
+
+- Fixed Google Drive backup sync after another device overrides the backup: returning devices with no pending local changes now restore the newer backup data and timestamps together, while devices with unsynced edits keep local data and remain paused as a conflict.
+- Simplified refund breakdowns: Preview shows “N entries logged”, per-category count lines are removed from Preview and PDF summaries, and till rows/headings now simply read “Till”.
+
 ## [4.15.2-beta] - 2027-01-02
 
 ### Changed

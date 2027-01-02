@@ -182,11 +182,15 @@ describe('weekly report PDF', () => {
     expect(text).not.toContain('Event · Refund · Order TT-1042');
     expect(text).toContain('Refund · Order TT-1042');
     expect(text).toContain('Staff Updates');
-    // Till event rows include order numbers, with platform refunds after till events.
+    // Till rows include order numbers, with platform refunds after till rows.
     expect(text).toContain('TT-1042');
     expect(text).toContain('TT-1047');
     expect(text).toContain('Till');
-    expect(text).toContain('2 events');
+    expect(text).toContain('Till notes');
+    expect(text).not.toContain('Till events');
+    expect(text).not.toContain('2 events');
+    expect(text).not.toContain('1 refund');
+    expect(text).not.toContain('0 refunds');
     expect(text).toContain('Refund · Order TT-1042');
     expect(text).toContain('Deliveroo');
     expect(text).toContain('Uber Eats');
@@ -344,7 +348,8 @@ describe('weekly report PDF', () => {
     expect(text).not.toContain('No staff updates recorded.');
     expect(text).not.toContain('No requests recorded.');
     expect(text).not.toContain('No notes recorded.');
-    expect(text).not.toContain('Till events notes');
+    expect(text).not.toContain('Till notes');
+    expect(text).not.toContain('Till events');
     expect(text).not.toContain('Platform refunds');
     expect(text).not.toContain('Appendix: Events receipts and attachments');
   });
@@ -358,7 +363,7 @@ describe('weekly report PDF', () => {
     const pages = text.split('\f');
     const refundsPage = pages.find(
       (page) =>
-        page.includes('Till events notes') &&
+        page.includes('Till notes') &&
         page.includes('Platform refunds') &&
         page.includes('Platform refund notes'),
     );
@@ -378,7 +383,8 @@ describe('weekly report PDF', () => {
     const text = extractPdfText(bytes);
     if (!text) return;
     expect(text).toContain('Till');
-    expect(text).toContain('2 events');
+    expect(text).not.toContain('2 events');
+    expect(text).not.toContain('Till events');
     expect(text).toContain('Refund · Order TT-1042');
     expect(text).not.toContain('Deliveroo');
     expect(text).not.toContain('Uber Eats');

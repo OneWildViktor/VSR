@@ -311,3 +311,179 @@ describe('Google Drive backup conflicts', () => {
     expect(mocks.uploadAutomaticBackup).not.toHaveBeenCalled();
   });
 });
+
+describe('Google Drive remote overwrite on another device', () => {
+  const T1 = '2026-12-30T10:00:00.000Z';
+  const T2 = '2026-12-30T11:00:00.000Z';
+
+  async function seedDeviceAtBaselineT1(): Promise<void> {
+    expect(await driveBackup.backupToDriveNow()).toBe('uploaded');
+    expect(driveBackup.getDriveState().pending).toBe(false);
+    expect(storage.get('vsr:drive:remote-baseline')).toBe(
+      JSON.stringify({ fileId: 'file-1', modifiedTime: T1 }),
+    );
+  }
+
+  function mockRemoteOverride(): void {
+    mocks.getDriveBackupInfo.mockResolvedValue({
+      connected: true,
+      automaticFilePresent: true,
+      automaticFileId: 'file-1',
+      automaticModified: T2,
+    });
+    mocks.restoreDriveBackup.mockResolvedValue({
+      bytes: new Uint8Array([9, 8, 7]),
+      filename: 'automatic-backup.zip',
+      modifiedTime: T2,
+      fileId: 'file-1',
+    });
+  }
+
+  it('auto-restores updated data and receipt callback with T2 baseline and timestamps when there are no pending edits', async () => {
+    await seedDeviceAtBaselineT1();
+    mockRemoteOverride();
+    let localData = 'T1 data';
+    const restoreHandler = vi.fn(
+      async (file: { bytes: Uint8Array; filename: string; modifiedTime?: string }) => {
+        expect(file.bytes).toEqual(new Uint8Array([9, 8, 7]));
+        expect(file.filename).toBe('automatic-backup.zip');
+        expect(file.modifiedTime).toBe(T2);
+        localData = 'T2 data';
+        return true;
+      },
+    );
+    driveBackup.setDriveAutoRestoreHandler(restoreHandler);
+
+    await driveBackup.refreshDriveBackupInfo();
+
+    expect(restoreHandler).toHaveBeenCalledTimes(1);
+    expect(localData).toBe('T2 data');
+    expect(mocks.uploadAutomaticBackup).toHaveBeenCalledTimes(1);
+    expect(storage.get('vsr:drive:remote-baseline')).toBe(
+      JSON.stringify({ fileId: 'file-1', modifiedTime: T2 }),
+    );
+    const state = driveBackup.getDriveState();
+    expect(state).toMatchObject({
+      conflict: null,
+      pending: false,
+      automaticModified: T2,
+      lastBackupAt: T2,
+    });
+    expect(storage.get('vsr:drive:last-backup')).toBe(T2);
+    expect(getBackupStatusDisplay(state)).toMatchObject({
+      tone: 'idle',
+      text: /^Last backup /,
+      title: /^Last backup: /,
+    });
+  });
+
+  it('pauses without replacing pending local edits and keeps the baselined timestamp', async () => {
+    await seedDeviceAtBaselineT1();
+    const lastBackupBefore = driveBackup.getDriveState().lastBackupAt;
+    driveBackup.scheduleAutoBackup();
+    mockRemoteOverride();
+    const localData = 'T1 data with unsynced edit';
+    const restoreHandler = vi.fn(async () => true);
+    driveBackup.setDriveAutoRestoreHandler(restoreHandler);
+
+    await driveBackup.refreshDriveBackupInfo();
+
+    expect(restoreHandler).not.toHaveBeenCalled();
+    expect(mocks.restoreDriveBackup).not.toHaveBeenCalled();
+    expect(localData).toBe('T1 data with unsynced edit');
+    expect(storage.get('vsr:drive:remote-baseline')).toBe(
+      JSON.stringify({ fileId: 'file-1', modifiedTime: T1 }),
+    );
+    const state = driveBackup.getDriveState();
+    expect(state).toMatchObject({
+      pending: true,
+      automaticModified: T1,
+      lastBackupAt: lastBackupBefore,
+      conflict: {
+        hasRemoteBackup: true,
+        remoteModified: T2,
+        baselineModified: T1,
+      },
+    });
+    expect(getBackupStatusDisplay(state)).toMatchObject({
+      tone: 'paused',
+      text: 'Backup paused',
+    });
+  });
+
+  it('pauses without claiming the remote timestamp when auto-restore cannot safely finish', async () => {
+    await seedDeviceAtBaselineT1();
+    const lastBackupBefore = driveBackup.getDriveState().lastBackupAt;
+    mockRemoteOverride();
+    driveBackup.setDriveAutoRestoreHandler(vi.fn(async () => false));
+
+    await driveBackup.refreshDriveBackupInfo();
+
+    expect(mocks.restoreDriveBackup).toHaveBeenCalledTimes(1);
+    const state = driveBackup.getDriveState();
+    expect(state).toMatchObject({
+      conflict: {
+        hasRemoteBackup: true,
+        remoteModified: T2,
+        baselineModified: T1,
+      },
+      automaticModified: T1,
+      lastBackupAt: lastBackupBefore,
+    });
+    expect(storage.get('vsr:drive:remote-baseline')).toBe(
+      JSON.stringify({ fileId: 'file-1', modifiedTime: T1 }),
+    );
+    expect(getBackupStatusDisplay(state)).toMatchObject({
+      tone: 'paused',
+      text: 'Backup paused',
+    });
+  });
+
+  it('does not auto-restore while locked to another active device', async () => {
+    await seedDeviceAtBaselineT1();
+    mockRemoteOverride();
+    mocks.isCrossDeviceLocked.mockReturnValue(true);
+    const restoreHandler = vi.fn(async () => true);
+    driveBackup.setDriveAutoRestoreHandler(restoreHandler);
+
+    await driveBackup.refreshDriveBackupInfo();
+
+    expect(restoreHandler).not.toHaveBeenCalled();
+    expect(mocks.restoreDriveBackup).not.toHaveBeenCalled();
+    expect(driveBackup.getDriveState()).toMatchObject({
+      conflict: {
+        hasRemoteBackup: true,
+        remoteModified: T2,
+        baselineModified: T1,
+      },
+      automaticModified: T1,
+    });
+  });
+
+  it('keeps timestamps and status consistent after resolving with the Drive backup', async () => {
+    await seedDeviceAtBaselineT1();
+    driveBackup.scheduleAutoBackup();
+    mockRemoteOverride();
+    driveBackup.setDriveAutoRestoreHandler(vi.fn(async () => true));
+    await driveBackup.refreshDriveBackupInfo();
+
+    driveBackup.adoptRemoteBackupBaseline({ fileId: 'file-1', modifiedTime: T2 });
+    driveBackup.clearPendingAutoBackup();
+
+    const state = driveBackup.getDriveState();
+    expect(state).toMatchObject({
+      conflict: null,
+      pending: false,
+      automaticModified: T2,
+      lastBackupAt: T2,
+    });
+    expect(storage.get('vsr:drive:remote-baseline')).toBe(
+      JSON.stringify({ fileId: 'file-1', modifiedTime: T2 }),
+    );
+    expect(storage.get('vsr:drive:pending')).toBeUndefined();
+    expect(getBackupStatusDisplay(state)).toMatchObject({
+      tone: 'idle',
+      text: /^Last backup /,
+    });
+  });
+});

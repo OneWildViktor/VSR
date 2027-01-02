@@ -33,6 +33,7 @@ import {
   refreshDriveBackupInfo,
   restoreDriveBackupBytes,
   scheduleAutoBackup,
+  setDriveAutoRestoreHandler,
   setDriveConflictHandler,
   type DriveConflictChoice,
   type DriveConflictInfo,
@@ -532,6 +533,29 @@ function initDriveConflictDialog(): void {
     }
   };
 
+  const autoRestoreBackup = async (
+    file: Awaited<ReturnType<typeof restoreDriveBackupBytes>>,
+  ): Promise<boolean> => {
+    try {
+      let imported: ImportedBackup | null = null;
+      if (await backupNeedsPassword(file.bytes, file.filename)) {
+        imported = await tryParseEncryptedBackupWithPassword(
+          file.bytes,
+          file.filename,
+          ctx.data.settings.pdfPassword,
+        );
+      } else {
+        imported = await parseBackupFile(file.bytes, file.filename);
+      }
+      if (!imported || getDriveState().pending || isCrossDeviceLocked()) return false;
+      if (!(await ctx.replaceData(imported.data, imported.receipts))) return false;
+      ctx.render();
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   const showConflictDialog = (info: DriveConflictInfo): Promise<DriveConflictChoice> =>
     new Promise((resolve) => {
       if (resolver) {
@@ -577,6 +601,7 @@ function initDriveConflictDialog(): void {
   });
 
   setDriveConflictHandler(showConflictDialog);
+  setDriveAutoRestoreHandler(autoRestoreBackup);
 }
 
 function activateRegularModeFromLocal(): void {

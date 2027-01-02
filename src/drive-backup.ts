@@ -39,6 +39,7 @@ export interface DriveConflictInfo {
 export type DriveConflictChoice = 'local' | 'remote' | 'cancel';
 export type DriveBackupResult = 'uploaded' | 'restored' | 'paused';
 export type DriveConflictHandler = (conflict: DriveConflictInfo) => Promise<DriveConflictChoice>;
+export type DriveAutoRestoreHandler = (file: DriveBackupFile) => Promise<boolean>;
 
 export interface DriveState {
   connected: boolean | null;
@@ -58,6 +59,8 @@ let backingUp = false;
 let conflict: DriveConflictInfo | null = null;
 let presence: DrivePresence | null = null;
 let conflictHandler: DriveConflictHandler | null = null;
+let autoRestoreHandler: DriveAutoRestoreHandler | null = null;
+let autoRestoring = false;
 let timer: number | undefined;
 let running = false;
 let listenersAttached = false;
@@ -136,6 +139,20 @@ export function setDriveConflictHandler(handler: DriveConflictHandler | null): v
   conflictHandler = handler;
 }
 
+export function setDriveAutoRestoreHandler(handler: DriveAutoRestoreHandler | null): void {
+  autoRestoreHandler = handler;
+}
+
+function recordRestoredBackup(modifiedTime?: string | null): void {
+  if (modifiedTime) {
+    automaticModified = modifiedTime;
+    lastBackupAt = modifiedTime;
+  } else {
+    lastBackupAt = new Date().toISOString();
+  }
+  if (lastBackupAt) storageSet(LAST_BACKUP_KEY, lastBackupAt);
+}
+
 /** Record the remote backup version that this device is now in sync with. */
 export function adoptRemoteBackupBaseline(file: {
   fileId?: string | null;
@@ -145,6 +162,7 @@ export function adoptRemoteBackupBaseline(file: {
     fileId: file.fileId ?? null,
     modifiedTime: file.modifiedTime ?? null,
   });
+  recordRestoredBackup(file.modifiedTime);
   conflict = null;
   emitState();
 }
@@ -288,14 +306,82 @@ async function uploadPreparedBackup(
   }
 }
 
+type AutoRestoreAttempt = 'restored' | 'busy' | 'failed';
+
+async function restoreRemoteBackupAutomatically(
+  remote: RemoteBackupRevision,
+  detected: DriveConflictInfo,
+): Promise<AutoRestoreAttempt> {
+  if (autoRestoring) return 'busy';
+  if (
+    pending ||
+    !autoRestoreHandler ||
+    !detected.hasRemoteBackup ||
+    remote.fileId === null ||
+    isOfflineMode() ||
+    isTutorialMode() ||
+    backingUp ||
+    isCrossDeviceLocked()
+  ) {
+    return 'failed';
+  }
+  autoRestoring = true;
+  try {
+    const leased = await ensureActiveCrossDeviceLease();
+    if (!leased || isCrossDeviceLocked() || pending) return 'failed';
+    const currentBaseline = readRemoteBaseline();
+    if (currentBaseline && sameRevision(currentBaseline, remote)) return 'busy';
+    const file = await restoreDriveBackup();
+    if (pending || isCrossDeviceLocked()) return 'failed';
+    const restored = await autoRestoreHandler(file);
+    if (!restored) return 'failed';
+    const adopted: RemoteBackupRevision = {
+      fileId: file.fileId ?? remote.fileId,
+      modifiedTime: file.modifiedTime ?? remote.modifiedTime,
+    };
+    writeRemoteBaseline(adopted);
+    recordRestoredBackup(adopted.modifiedTime);
+    conflict = null;
+    clearBackupTimer();
+    return 'restored';
+  } catch (error) {
+    if (error instanceof DriveAuthError) connected = false;
+    return 'failed';
+  } finally {
+    autoRestoring = false;
+  }
+}
+
 export async function refreshDriveBackupInfo(): Promise<DriveBackupInfo> {
   const info = await getDriveBackupInfo();
   connected = info.connected;
-  automaticModified = info.automaticModified;
   if (info.presence) presence = info.presence;
   else if (!info.connected) presence = null;
-  if (info.connected && info.automaticFilePresent !== undefined && readRemoteBaseline() === null) {
-    writeRemoteBaseline(baselineFromInfo(info));
+  if (!info.connected) {
+    automaticModified = undefined;
+  } else if (info.automaticFilePresent !== undefined) {
+    const baseline = readRemoteBaseline();
+    const remote = baselineFromInfo(info);
+    if (baseline === null) {
+      writeRemoteBaseline(remote);
+      automaticModified = info.automaticModified;
+      conflict = null;
+    } else if (sameRevision(remote, baseline)) {
+      automaticModified = info.automaticModified ?? baseline.modifiedTime ?? undefined;
+      conflict = null;
+    } else {
+      const detected: DriveConflictInfo = {
+        hasRemoteBackup: remote.fileId !== null,
+        remoteModified: remote.modifiedTime ?? undefined,
+        baselineModified: baseline.modifiedTime ?? undefined,
+      };
+      const attempt = await restoreRemoteBackupAutomatically(remote, detected);
+      if (attempt === 'failed') {
+        conflict = detected;
+        automaticModified = baseline.modifiedTime ?? undefined;
+        clearBackupTimer();
+      }
+    }
   }
   emitState();
   return info;
@@ -377,12 +463,13 @@ export async function restoreDriveBackupBytes(
 ): Promise<DriveBackupFile> {
   try {
     const file = await restoreDriveBackup();
-    automaticModified = file.modifiedTime;
     if (options.adoptBaseline !== false) {
+      automaticModified = file.modifiedTime;
       writeRemoteBaseline({
         fileId: file.fileId ?? null,
         modifiedTime: file.modifiedTime ?? null,
       });
+      recordRestoredBackup(file.modifiedTime);
       conflict = null;
     }
     emitState();
@@ -482,6 +569,8 @@ export function resetDriveBackupStateForTests(): void {
   conflict = null;
   presence = null;
   conflictHandler = null;
+  autoRestoreHandler = null;
+  autoRestoring = false;
   running = false;
   clearBackupTimer();
 }

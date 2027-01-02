@@ -2241,11 +2241,6 @@ textarea.report-textarea {
   text-overflow: ellipsis;
 }
 
-.refund-chip-count {
-  font-size: 11.5px;
-  color: var(--faint);
-}
-
 .refund-log {
   display: flex;
   flex-direction: column;

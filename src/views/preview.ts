@@ -182,11 +182,9 @@ function expiredReceiptSlotHtml(id: string, extraClass = ''): string {
 function buildRefundLog(summary: WeekSummary, currency: string, today: string): string {
   const chips = REFUND_TYPES.map((type) => {
     const totals = summary.refunds.byType[type];
-    const countWord = type === 'store' ? 'event' : 'refund';
     return `<div class="refund-chip">
       <span class="refund-chip-label">${esc(REFUND_TYPE_LABELS[type])}</span>
       <strong>${esc(formatMoney(totals.total, currency))}</strong>
-      <span class="refund-chip-count">${totals.count} ${countWord}${totals.count === 1 ? '' : 's'}</span>
     </div>`;
   }).join('');
 
@@ -976,7 +974,7 @@ export function renderPreview(root: HTMLElement, ctx: AppContext): void {
           <div class="card-head">
             <div>
               <h2>Refunds &amp; events this week</h2>
-              <p class="muted">${summary.refunds.count} refund${summary.refunds.count === 1 ? '' : 's'} logged</p>
+              <p class="muted">${summary.refunds.count} ${summary.refunds.count === 1 ? 'entry' : 'entries'} logged</p>
             </div>
           </div>
           ${buildRefundLog(summary, currency, today)}
